@@ -31,7 +31,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
   let page = '';
   function open(render, name) {
     if (modal.hidden) { lastFocus = document.activeElement; onOpen(); } page = name;
-    modal.hidden = false; render(); letter.scrollTop = 0; letter.focus({ preventScroll: true });
+    modal.hidden = false; render(); bodyEl.scrollTop = 0; letter.focus({ preventScroll: true });
   }
   function close() { if (modal.hidden) return; modal.hidden = true; page = ''; bodyEl.replaceChildren(); onClose(); if (lastFocus && lastFocus.isConnected && lastFocus.closest('.dock')) lastFocus.focus({ preventScroll: true }); }
   $('modalClose').addEventListener('click', close);
@@ -97,7 +97,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
       b.disabled = !!(has || locked);
       return el('div', `good${has ? ' has' : ''}`, icon(g.id, 60), el('div', '', el('b', '', g.name), el('p', '', locked ? (g.id === 'rod2' ? '먼저 뒤뚱에게 낚싯대를 받아야 해요.' : '먼저 가방 주머니를 사야 해요.') : g.note), price(g.price)), b);
     })), el('span', 'lbl top', '씨앗과 묘목'), el('div', 'shop-list two', Object.entries(SEEDS).map(([id, cost]) => {
-      const has = countOf(id), b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { const y = letter.scrollTop; if (save.coins < cost) { audio.nibble(); buy(`${ISLAND.coin}이 ${won(cost - save.coins)}개 모자라요.`); return; } onCoins(-cost); addItem(id); audio.pick(); buy(`${josa(ITEMS[id].name, '을', '를')} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); letter.scrollTop = y; });
+      const has = countOf(id), b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { const y = bodyEl.scrollTop; if (save.coins < cost) { audio.nibble(); buy(`${ISLAND.coin}이 ${won(cost - save.coins)}개 모자라요.`); return; } onCoins(-cost); addItem(id); audio.pick(); buy(`${josa(ITEMS[id].name, '을', '를')} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); bodyEl.scrollTop = y; });
       b.setAttribute('aria-label', `${ITEMS[id].name} 사기`); return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), price(cost)), b);
     })), el('p', 'hint', '꾸미개와 가구는 만들기에서 직접 만들 수 있어요!'));
   }
@@ -105,7 +105,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
   /* ---------- 만들기 ---------- */
   let tab = 'wear';
   function craft(said) {
-    const tabs = el('div', 'tabs', ['wear', 'decor', 'food'].map((k) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, KINDS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; audio.paper(); craft(); letter.scrollTop = 0; }); return b; }));
+    const tabs = el('div', 'tabs', ['wear', 'decor', 'food'].map((k) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, KINDS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
     const ids = Object.keys(RECIPES).filter((id) => ITEMS[id].kind === tab), able = (id) => Object.entries(RECIPES[id]).every(([x, n]) => countOf(x) >= n);
     show(...head('만들기', said || { wear: '재료를 모아 쓰고 들 꾸미개를 만들어요.', decor: '마을과 집 안에 놓을 가구와 장식을 만들어요.', food: '팔면 재료보다 비싸고, 먹으면 걸음이 빨라져요.' }[tab]), tabs, el('div', 'shop-list', ids.sort((a, b) => able(b) - able(a)).map((id) => {
       const ok = able(id), it = ITEMS[id], has = countOf(id);
@@ -248,6 +248,6 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
 
   const pages = { bag, sell, buy, book, map, craft, home, board, people, gift, town, errand, donate };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
-  function refresh() { if ((page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = letter.scrollTop; pages[page](); letter.scrollTop = y; } }
+  function refresh() { if ((page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
   return { get open() { return !modal.hidden; }, close, refresh, show: (name, arg) => open(() => pages[name](arg), name) };
 }

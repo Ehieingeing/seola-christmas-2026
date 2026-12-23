@@ -1,4 +1,5 @@
 /* 말풍선, 편지 창(방명록·메뉴·일정), 방명록 저장 */
+import { viewport } from './uiscale.js';
 import { EVENT, ATTEND, LIMITS, SUPABASE, CAST, VILLAGERS, PLACE_INFO, REPORT, FIRST_MEETING } from './config.js';
 
 const $ = (id) => document.getElementById(id);
@@ -121,12 +122,7 @@ export function createModals({ onSent, onLetters, onOpen, onClose }) {
     (first || modal.querySelector('.letter')).focus({ preventScroll: true });
   }
   function syncViewport() {
-    const vv = window.visualViewport;
-    const height = vv ? vv.height : window.innerHeight;
-    const top = vv ? vv.offsetTop : 0;
-    const root = document.documentElement.style;
-    root.setProperty('--vv-h', Math.round(height) + 'px');
-    root.setProperty('--vv-top', Math.round(top) + 'px');
+    const height = viewport();
     modal.classList.toggle('kb', touchDevice && height < window.screen.height * .6);
   }
   if (window.visualViewport) {
