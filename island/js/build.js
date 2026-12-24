@@ -52,7 +52,7 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
       out.push(act(tool.from ? '여기로 옮기기' : '여기에 놓기', 'green', put, !res || !res.ok || busy));
     }
     out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', close)); btns.replaceChildren(...out);
-    whyEl.textContent = !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구를 눌러 주세요.' : '옮길 나무, 집, 장식을 눌러 주세요. 나무는 누구나 옮길 수 있어요.') : tool.mode === 'erase' ? '치울 것을 누르거나 문질러 주세요.' : !res ? '' : res.ok ? `초록색이에요! ${touchDevice ? '놓기를 눌러 주세요.' : '눌러서 놓아 주세요.'}` : `빨간색이에요. ${res.why}.`;
+    whyEl.textContent = !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구를 눌러 주세요.' : '옮길 나무, 집, 장식을 눌러 주세요. 나무는 누구나 옮길 수 있어요.') : tool.mode === 'erase' ? '치울 것을 누르거나 문질러 주세요.' : !res ? '' : res.ok ? `초록색이에요! ${touchDevice ? '놓기를 눌러 주세요.' : '눌러서 놓아 주세요.'}${res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
     whyEl.className = `why${tool && tool.kind && res ? (res.ok ? ' good' : ' bad') : ''}`;
   }
 
@@ -66,6 +66,7 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
   function check() {
     if (!tool || !tool.kind) { res = null; return; }
     res = place.test(tool.kind, tool.data, at.x, at.z, at.r, tool.from);
+    if (place.duck) place.duck(res.trees || []);
     res.cells.slice(0, 220).forEach(([x, z, w, d, ok], i) => { o3.position.set(x, .075, z); o3.scale.set(w * .92, 1, d * .92); o3.updateMatrix(); cells.setMatrixAt(i, o3.matrix); cells.setColorAt(i, CELL[ok ? 1 : 0]); });
     cells.count = Math.min(220, res.cells.length); cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true;
     Object.values(GHOST).forEach((m) => m.color.copy(res.ok ? GOOD : BAD)); ghost.position.set(at.x, 0, at.z); ghost.rotation.y = -at.r * Math.PI / 2; drawButtons();
@@ -79,7 +80,7 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
   }
   /* 처음에는 가까운 빈자리에서 시작해요 */
   function findSpot(s) { for (let r = 1; r < 30; r++) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = snap(tool.kind, s.x + Math.cos(a) * r), z = snap(tool.kind, s.z + Math.sin(a) * r); if (Math.abs(x) <= place.limit[0] && Math.abs(z) <= place.limit[1] && place.test(tool.kind, tool.data, x, z, at.r, tool.from).ok) { moveTo(x, z, true); return; } } }
-  function drop(quiet) { clearGhost(); if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
+  function drop(quiet) { clearGhost(); if (place.duck) place.duck([]); if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
   function turn() { if (!tool || !tool.kind || ['house', 'site', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = (at.r + 1) % 4; audio.paper(); check(); }
   async function put() {
     if (!tool || !tool.kind || busy || !res) return; if (!res.ok) { audio.nibble(); return; }

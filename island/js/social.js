@@ -6,6 +6,7 @@ import { ITEMS, EMOTES, TEXT } from './data.js';
 import { iconMaterial } from './icons.js';
 import { save, addItem, spend, roomFor, touch } from './save.js';
 import { live, me, myName, line, loadWorld } from './net.js';
+import { check } from './sync.js';
 import { josa } from './panels.js';
 
 const $ = (id) => document.getElementById(id);
@@ -131,6 +132,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
 
   /* ---------- 받은 소식 ---------- */
   function hear(m) {
+    if (m.t === 's' && m.o === me.id) check();      /* 내 캐릭터가 다른 화면에서도 움직여요 */
     if (m.t === 'joined') { sentAt = -9; tell(true); loadWorld(); onCount(peers.size); return; }
     if (m.t === 'lost') { [...peers.keys()].forEach((id) => leave(id, true)); onCount(0); return; }
     if (m.t === 'world') { clearTimeout(hear.timer); hear.timer = setTimeout(loadWorld, 250); return; }

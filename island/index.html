@@ -39,11 +39,30 @@
 <canvas id="view" tabindex="0" aria-label="종이섬. 방향키로 걷고 스페이스 키로 줍거나 말을 걸어요."></canvas>
 <div class="grade" aria-hidden="true"><div class="warm"></div><div class="light"></div><div class="vignette"></div></div>
 
+<!-- 처음 온 사람에게 하는 인사 (캐릭터를 고르기 전에) -->
+<section class="picker hello" id="hello" role="dialog" aria-labelledby="helloTitle" hidden>
+  <div class="picker-card">
+    <h1 id="helloTitle"></h1>
+    <div class="hello-art" id="helloArt" aria-hidden="true"></div>
+    <div id="helloText"></div>
+    <button class="btn green" type="button" id="helloBtn">섬으로 들어가기</button>
+  </div>
+</section>
+
 <!-- 캐릭터 고르기 -->
 <section class="picker" id="picker" hidden>
   <div class="picker-card">
     <h1>누가 종이섬에 살까요?</h1>
     <div class="picks" id="picks"></div>
+  </div>
+</section>
+
+<!-- 같은 캐릭터가 다른 화면에서 들어왔을 때 -->
+<section class="picker moved" id="moved" role="alertdialog" aria-labelledby="movedText" hidden>
+  <div class="picker-card">
+    <h1 id="movedText"></h1>
+    <p id="movedNote">여기까지 한 것은 저장해 두었어요.</p>
+    <button class="btn green" type="button" id="movedBtn">여기서 이어하기</button>
   </div>
 </section>
 
@@ -59,17 +78,22 @@
     <div class="star-count coin-count" id="coinCount" aria-label="솔방울"><span id="coinText">0</span></div>
   </div>
   <nav class="dock" id="dock" aria-label="섬 메뉴">
-    <button class="chip" type="button" data-panel="bag" style="--r:-2deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 Q8 2.5 12 2.5 Q16 2.5 16 8" fill="none" stroke="#5B4636" stroke-width="2"/><path d="M4 8 H20 L21.5 20 Q21.5 22 19.5 22 H4.5 Q2.5 22 2.5 20Z" fill="#F7B25C"/><rect x="7" y="13" width="10" height="6" rx="1" fill="#FBD08F"/></svg>가방</button>
-    <button class="chip" type="button" id="buildBtn" style="--r:1.5deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 L12 4 L21 12Z" fill="#E8685C"/><path d="M5.5 12 H18.5 V21 H5.5Z" fill="#FFF4E2" stroke="#5B4636" stroke-width="1.4"/><path d="M10 21 V15 H14 V21Z" fill="#C97B3F"/><path d="M19 2 V8 M16 5 H22" stroke="#3FAE5A" stroke-width="2.4" stroke-linecap="round"/></svg>꾸미기</button>
-    <button class="chip" type="button" data-panel="craft" style="--r:1deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9 L21 16 L17.5 19.5 L10.5 12.5Z" fill="#D9A15E"/><path d="M3 9 L9 3 L15 5 L13 7 L14.5 8.5 L9 14Z" fill="#8FA3C7"/></svg>만들기</button>
-    <button class="chip" type="button" data-panel="book" style="--r:1.5deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 Q8 2.5 12 5 Q16 2.5 21 4 V20 Q16 18.5 12 21 Q8 18.5 3 20Z" fill="#4FB38A"/><path d="M12 5 V21" stroke="#FFFDF6" stroke-width="1.6"/></svg>도감</button>
-    <button class="chip" type="button" data-panel="map" style="--r:-1deg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5 L9 3 L15 5.5 L21.5 3 V18.5 L15 21 L9 18.5 L2.5 21Z" fill="#9BD477"/><path d="M9 3 V18.5 M15 5.5 V21" stroke="#5B4636" stroke-width="1.4"/><circle cx="12" cy="11" r="2.6" fill="#E8483C"/></svg>지도</button>
-    <button class="chip" type="button" data-panel="people" style="--r:1.5deg" aria-label="친구들"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4.2" fill="#6FB7E8"/><path d="M1.5 21 Q2 13.5 9 13.5 Q16 13.5 16.5 21Z" fill="#6FB7E8"/><circle cx="17.5" cy="9.5" r="3.2" fill="#F58FB0"/><path d="M17.8 14.5 Q22.5 15 22.8 21 H18.4 Q18.3 17 16 14.8Z" fill="#F58FB0"/></svg><span id="crowdText">1명</span></button>
+    <button class="chip menu-btn" type="button" id="menuBtn" aria-expanded="false" aria-controls="menuList"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6.5 L20 5.5 M4 12.5 L20 11.8 M4 18.5 L20 18" stroke="#E8483C" stroke-width="3" stroke-linecap="round"/><path class="cross" d="M5.5 5.5 L18.5 18.5 M18.5 5.5 L5.5 18.5" stroke="#E8483C" stroke-width="3.2" stroke-linecap="round"/></svg>메뉴<i class="count" id="menuCount" hidden></i></button>
+    <div class="spring" id="menuList" inert>
+    <i class="coil" aria-hidden="true"></i>
+    <button class="chip" type="button" data-panel="bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8 Q8 2.5 12 2.5 Q16 2.5 16 8" fill="none" stroke="#5B4636" stroke-width="2"/><path d="M4 8 H20 L21.5 20 Q21.5 22 19.5 22 H4.5 Q2.5 22 2.5 20Z" fill="#F7B25C"/><rect x="7" y="13" width="10" height="6" rx="1" fill="#FBD08F"/></svg>가방</button>
+    <button class="chip" type="button" id="buildBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12 L12 4 L21 12Z" fill="#E8685C"/><path d="M5.5 12 H18.5 V21 H5.5Z" fill="#FFF4E2" stroke="#5B4636" stroke-width="1.4"/><path d="M10 21 V15 H14 V21Z" fill="#C97B3F"/><path d="M19 2 V8 M16 5 H22" stroke="#3FAE5A" stroke-width="2.4" stroke-linecap="round"/></svg>꾸미기</button>
+    <button class="chip" type="button" data-panel="craft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 9 L21 16 L17.5 19.5 L10.5 12.5Z" fill="#D9A15E"/><path d="M3 9 L9 3 L15 5 L13 7 L14.5 8.5 L9 14Z" fill="#8FA3C7"/></svg>만들기</button>
+    <button class="chip" type="button" data-panel="book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 Q8 2.5 12 5 Q16 2.5 21 4 V20 Q16 18.5 12 21 Q8 18.5 3 20Z" fill="#4FB38A"/><path d="M12 5 V21" stroke="#FFFDF6" stroke-width="1.6"/></svg>도감</button>
+    <button class="chip" type="button" data-panel="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5 L9 3 L15 5.5 L21.5 3 V18.5 L15 21 L9 18.5 L2.5 21Z" fill="#9BD477"/><path d="M9 3 V18.5 M15 5.5 V21" stroke="#5B4636" stroke-width="1.4"/><circle cx="12" cy="11" r="2.6" fill="#E8483C"/></svg>지도</button>
+    <button class="chip" type="button" data-panel="people" aria-label="친구들"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4.2" fill="#6FB7E8"/><path d="M1.5 21 Q2 13.5 9 13.5 Q16 13.5 16.5 21Z" fill="#6FB7E8"/><circle cx="17.5" cy="9.5" r="3.2" fill="#F58FB0"/><path d="M17.8 14.5 Q22.5 15 22.8 21 H18.4 Q18.3 17 16 14.8Z" fill="#F58FB0"/></svg><span id="crowdText">친구들 1명</span></button>
+    </div>
   </nav>
   <button class="goal" id="goal" type="button" aria-label="할 일"><i>할 일</i><span></span></button>
   <div class="tip hidden" id="tip"></div>
   <div class="notes" id="notes" aria-live="polite"></div>
   <button class="act-btn" id="actBtn" type="button"><span>점프</span></button>
+  <button class="chip home-btn" id="homeBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5 L12 3.5 L22 12.5Z" fill="#E8685C"/><path d="M5 12.5 H19 V21 H5Z" fill="#FFF4E2" stroke="#5B4636" stroke-width="1.5"/><path d="M10 21 V15 H14 V21Z" fill="#C97B3F"/></svg>집 짓기</button>
   <button class="chip chat-btn" id="chatBtn" type="button" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 H21 V16 H11 L6 21 V16 H3Z" fill="#FFCF33"/><path d="M7 8.5 H17 M7 12 H14" stroke="#5B4636" stroke-width="1.8" stroke-linecap="round"/></svg>말하기</button>
   <div class="stick" id="stick" aria-hidden="true"><i></i></div>
 </div>

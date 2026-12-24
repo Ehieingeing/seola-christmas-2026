@@ -2,7 +2,8 @@
 import { CAST, VILLAGERS } from '../../js/config.js';
 import { ITEMS, KINDS, SHOP, SEEDS, GOALS, ISLAND, BRIDGE_COST, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, BOOK, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon } from './icons.js';
-import { save, touch, takeItems, addItem, countOf, spend, cloudSave, cloudLoad, readCode, showCode } from './save.js';
+import { save, touch, takeItems, addItem, countOf, spend } from './save.js';
+import { cloud, push, switchCharacter } from './sync.js';
 import { SAND, GRASS, POND, PLACE, ROADS, riverX, riverHalf } from './land.js';
 import { world, me, houses, myHouse, myName, setHome, siteOf, isOpen, donate as sendDonation, writePost, removePost, bridgeBuilt, live, line } from './net.js';
 import { stars } from './town.js';
@@ -11,6 +12,7 @@ import { pick } from './season.js';
 
 const $ = (id) => document.getElementById(id);
 export const won = (n) => n.toLocaleString('ko-KR');
+export const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }); };
 export function el(tag, cls, ...kids) {
   const e = document.createElement(tag); if (cls) e.className = cls;
   kids.flat().forEach((k) => { if (k !== null && k !== undefined && k !== false) e.append(k); });
@@ -33,7 +35,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
     if (modal.hidden) { lastFocus = document.activeElement; onOpen(); } page = name;
     modal.hidden = false; render(); bodyEl.scrollTop = 0; letter.focus({ preventScroll: true });
   }
-  function close() { if (modal.hidden) return; modal.hidden = true; page = ''; bodyEl.replaceChildren(); onClose(); if (lastFocus && lastFocus.isConnected && lastFocus.closest('.dock')) lastFocus.focus({ preventScroll: true }); }
+  function close() { if (modal.hidden) return; modal.hidden = true; page = ''; bodyEl.replaceChildren(); onClose(); if (lastFocus && lastFocus.isConnected && lastFocus.closest('.dock')) $('menuBtn').focus({ preventScroll: true }); }
   $('modalClose').addEventListener('click', close);
   let downOnBack = false;
   modal.addEventListener('pointerdown', (e) => { downOnBack = e.target === modal; });
@@ -141,7 +143,6 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
 
   /* ---------- 게시판 ---------- */
   let color = 0, draft = '';
-  const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.floor(m / 60)}시간 전` : new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }); };
   function board(said) {
     const t = el('textarea'); t.maxLength = TEXT.post; t.rows = 2; t.placeholder = '오늘 섬에서 있었던 일을 적어 보세요'; t.value = draft; t.setAttribute('aria-label', '게시판에 남길 글'); t.addEventListener('input', () => { draft = t.value; });
     const dabs = el('div', 'paint', NOTE_COLORS.map((c, i) => { const b = el('button', `dab${i === color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', `쪽지 색 ${i + 1}`); b.addEventListener('click', () => { color = i; board(); }); return b; }));
@@ -161,7 +162,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rename(); } });
     show(...head('친구들', said || (live.on ? `지금 섬에 ${list.length + 1}명이 있어요.` : '다른 친구들과 연결하는 중이에요...')), el('div', 'rename', el('span', 'lbl', '내 이름'), input, btn('바꾸기', 'green', rename)),
       el('div', 'shop-list', list.map((p) => el('div', 'good', Object.assign(new Image(48, 48), { src: CAST[p.who].src, alt: '', className: 'face' }), el('div', '', el('b', '', p.name), p.near ? null : el('p', '', p.room ? '건물 안에 있어요' : '바깥에 있어요')), p.near ? btn('만나러 가기', 'green', () => { close(); p.go(); }) : null))),
-      el('p', 'hint', list.length ? '가까이 가면 하이파이브, 선물, 가위바위보를 할 수 있어요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'));
+      el('p', 'hint', list.length ? '가까이 가면 하이파이브, 선물, 가위바위보를 할 수 있어요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'), record());
   }
   function gift({ name, send }) {
     const all = [...save.bag.map((b) => [b.id, b.n]), ...Object.entries(save.stash)].filter(([id, n]) => ITEMS[id] && (!inStash(id) || n > (save.wear[ITEMS[id].slot] === id ? 1 : 0)));
@@ -199,7 +200,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
     label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); label('꽃들판', 29, -2); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
-    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)), goalList(), cloud());
+    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)), goalList());
   }
   function goalList() {
     return el('div', 'goals', el('span', 'lbl', '할 일'), GOALS.map((g) => el('div', save.goals[g.id] ? 'done' : '', el('i', '', save.goals[g.id] ? '✓' : ''), g.id === 'bridge' && !save.goals.bridge && world.bridge ? `${g.text} (${won(world.bridge)} / ${won(BRIDGE_COST)})` : g.text)));
@@ -237,13 +238,11 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
     })) : el('p', 'hint', old.length ? '가방에 있는 건 벌써 모두 전시되어 있어요. 새로운 걸 찾아 와 주세요!' : f === 'museum' ? '기증할 것이 없어요. 반짝이는 땅을 파거나 바닷가와 숲을 돌아보세요!' : '기증할 물고기가 없어요. 낚시하고 다시 와 주세요!'));
   }
 
-  /* ---------- 이어하기 코드 ---------- */
-  function cloud() {
-    if (world.mode !== 'shared') return el('p', 'hint', '섬은 이 기기에 저절로 저장돼요.');
-    const note = el('p', 'hint', readCode() ? `내 코드: ${showCode(readCode())}` : '코드를 만들면 다른 기기에서도 이어 할 수 있어요.');
-    const input = el('input'); input.type = 'text'; input.maxLength = 16; input.placeholder = 'ABCD-EFGH-JKLM'; input.autocomplete = 'off'; input.setAttribute('aria-label', '이어하기 코드');
-    return el('div', 'cloud', el('span', 'lbl', '이어하기'), note, el('div', 'btns', btn(readCode() ? '지금 섬 저장하기' : '코드 만들기', 'green', async (e) => { const b = e.currentTarget; b.disabled = true; try { note.textContent = `저장했어요! 내 코드: ${showCode(await cloudSave())}`; audio.pick(); } catch (err) { console.error(err); note.textContent = '저장하지 못했어요. 잠시 뒤에 다시 해 주세요.'; } b.disabled = false; }),
-      input, btn('불러오기', 'plain', async () => { try { if (await cloudLoad(input.value)) location.reload(); else note.textContent = '그 코드로 저장된 섬이 없어요. 글자를 다시 확인해 주세요.'; } catch (err) { console.error(err); note.textContent = '불러오지 못했어요. 잠시 뒤에 다시 해 주세요.'; } })), el('p', 'hint', '불러오면 이 기기의 섬이 그 섬으로 바뀌어요.'));
+  /* ---------- 캐릭터 기록 ---------- */
+  function record() {
+    const name = CAST[save.who].name, note = el('p', 'hint'), say = () => { note.textContent = cloud.state === 'on' ? `${cloud.at ? `${ago(cloud.at)} 저장했어요. ` : ''}다른 폰이나 브라우저에서도 ${josa(name, '을', '를')} 고르면 여기서부터 이어져요.` : '지금은 이 기기에만 저장하고 있어요. 인터넷이 연결되면 저절로 올려요.'; };
+    say(); push().then(say);
+    return el('div', 'cloud', el('span', 'lbl', `${name}의 섬 기록`), note, el('div', 'btns', btn('다른 캐릭터로 바꾸기', 'plain', (e) => { e.currentTarget.disabled = true; note.textContent = '저장하고 있어요...'; switchCharacter(); })));
   }
 
   const pages = { bag, sell, buy, book, map, craft, home, board, people, gift, town, errand, donate };

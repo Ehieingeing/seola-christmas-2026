@@ -69,9 +69,12 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   }
 
   /* ---------- 전체 다시 놓기 ---------- */
-  let trees = [], colliders = [], spots = [], areas = [], held = null;
+  let trees = [], roster = [], colliders = [], spots = [], areas = [], held = null, ducked = '';
   /* 옮기려고 집은 것은 미리보기만 보이게 숨겨요 */
   function hold(h) { const id = h ? h.id : null; if (id === held) return; held = id; sync(); }
+  /* 집 자리를 고르는 동안, 뽑힐 나무는 미리 숨겨요 */
+  function duck(list) { const key = list.map((t) => t.id).join(); if (key === ducked) return; ducked = key; sync(); }
+  const big = (kind) => kind === 'house' || kind === 'site', over = (a, x, z, w, d) => Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05;
   const block = (t, w, d, dz = 0) => colliders.push({ x: t.x, z: t.z + dz, hx: w, hz: d, a: 0 });
   function sync() {
     const groups = new Map(), add = (key, item) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }, moved = new Map(), live = new Set(), alive = new Set(), fresh = [];
@@ -94,6 +97,9 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) block(t, Math.max(.1, (odd ? d : w) / 2 - .26), Math.max(.1, (odd ? w : d) / 2 - .26));
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
+    /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */
+    const planted = trees.filter((t) => t.thing).map((t) => ({ x: t.x, z: t.z, w: 1.5, d: 1.5 })), solid = areas.filter((a) => a.l), homes = areas.filter((a) => big(a.t.k)), hide = ducked.split(',');
+    roster = trees.filter((t) => t.id === held || !(t.thing ? homes : [...solid, ...planted]).some((a) => over(a, t.x, t.z, 1.5, 1.5))); trees = roster.filter((t) => t.id === held || !hide.includes(t.id));
     trees.forEach((t) => { grow(t); if (t.id === held) { areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); return; } if (t.stage === 0) add('sapling', t); else add(t.kind === 'pine' ? 'pine' : `leafy:${t.kind}`, t); if (t.kind !== 'pine') add(`fruit:${t.kind}`, t.fruit); if (t.stage) colliders.push({ x: t.x, z: t.z, r: .26 * t.s }); areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); });
     builds.forEach((b, id) => { if (!alive.has(id)) { drop(b.group); builds.delete(id); } });
     /* 놓은 것 밑의 풀과 꽃은 숨겨요 */
@@ -109,14 +115,15 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   /* ---------- 놓아도 되는지: 칸마다 살펴보고, 안 되면 까닭도 알려줘요 ---------- */
   function test(kind, data, x, z, r, self) {
     const [w0, d0, l] = sizeOf(kind, data), w = r % 2 ? d0 : w0, d = r % 2 ? w0 : d0, cells = []; let why = '';
-    const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && (a.l === l || a.l === 2 || l === 2) && Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05);
+    const pull = big(kind) ? roster.filter((t) => over({ x, z, w, d }, t.x, t.z, 1.5, 1.5)) : [];
+    const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && over(a, x, z, w, d));
     const nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d / .5)), sx = w / nx, sz = d / nz;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
       const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = terrain(cx, cz, kind) || (near.some((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06) ? '다른 것과 겹쳐요' : '');
       if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]);
     }
     if (near.length && !why) { why = '다른 것과 겹쳐요'; cells.forEach((c) => { c[4] = false; }); }
-    return { ok: !why, why, cells };
+    return { ok: !why, why, cells, trees: why ? [] : pull };
   }
   const at = (x, z) => areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => b.l - a.l || a.w * a.d - b.w * b.d)[0];
   const covered = (x, z) => areas.some((a) => Math.abs(a.x - x) < a.w / 2 + .4 && Math.abs(a.z - z) < a.d / 2 + .4);
@@ -137,7 +144,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hold, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    sync, tick, test, at, covered, hold, duck, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
     frame(dt, view) {
       builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 4 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
     }

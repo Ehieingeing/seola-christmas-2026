@@ -13,25 +13,27 @@ export const canFound = (f) => stars().stars >= (TOWN[f].stars || 1);
 export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, onSite, onWork, getRoom }) {
   const pay = (t, sign) => { if (t.cost) coins(sign * t.cost); if (t.item) { if (sign < 0) spend(t.item); else addItem(t.item); } };
   const townPlace = {
-    inside: false, scene, limit: [38, 25], tabs: ['move', 'tree', 'farm', 'path', 'fence', 'decor', 'home'], test: town.test, hold: (h) => town.hold(h),
+    inside: false, scene, limit: [38, 25], tabs: ['move', 'tree', 'farm', 'path', 'fence', 'decor', 'home'], test: town.test, hold: (h) => town.hold(h), duck: (list) => town.duck(list),
     at(x, z) { const a = town.at(x, z); return a ? a.tree || a.t : null; },
     canMove: (h) => (h.spot ? h.own && !(h.thing && h.thing.temp) : h.o === me.id && !h.temp && ['house', 'site', 'decor', 'fence'].includes(h.k)),
     canErase: (h) => (h.spot ? !h.base && h.own && !h.thing.temp : h.o === me.id && !h.temp && h.k !== 'house' && !(h.k === 'site' && h.data.paid)),
     whyNot(h) { const o = h.spot ? h.thing && h.thing.o : h.o, n = h.spot ? h.thing && h.thing.n : h.n; if (o && o !== me.id && !(h.spot && h.base)) return `${n}님이 놓은 거라 주인만 바꿀 수 있어요`; if ((h.spot ? h.thing : h).temp) return FAIL.wait; if (h.spot) return '처음부터 있던 나무는 치울 수 없고 옮길 수만 있어요'; if (h.k === 'house') return '집은 치울 수 없고 옮길 수만 있어요'; if (h.k === 'site') return '솔방울이 모인 시설은 치울 수 없어요'; return '이건 치우고 다시 놓아 주세요'; },
     grab: (h) => (h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
     houseTools() {
-      const mine = myHouse(), out = []; if (save.kit) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
+      const mine = myHouse(), out = []; if (save.kit || !mine) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
       Object.keys(TOWN).forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f)) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); }); return out;
     },
     async put(t, x, z, r) {
-      const h = t.from;
+      const h = t.from, pulled = ['house', 'site'].includes(t.kind) ? town.test(t.kind, t.data, x, z, r, h).trees : [];
+      /* 뽑힌 나무 가운데 심은 나무는 묘목으로 돌려받아요 */
+      const uproot = () => { pulled.filter((q) => !q.base).forEach((q) => addItem(`t-${q.kind}`)); };
       if (h) {
         const thing = h.spot ? h.thing && world.things.get(h.thing.id) : world.things.get(h.id), res = await (h.spot && !thing ? addThing('tree', { k: h.kind }, x, z, 0, h.id) : moveThing(thing, x, z, r));
-        if (res !== 'ok') { tip(failText(res)); audio.nibble(); return false; } audio.pick(); if (h.spot) goalStep('move'); if (t.kind === 'house') onHouse(false); return true;
+        if (res !== 'ok') { tip(failText(res)); audio.nibble(); return false; } audio.pick(); if (h.spot) goalStep('move'); uproot(); if (t.kind === 'house') onHouse(false); return true;
       }
       pay(t, -1); const data = t.kind === 'tree' ? { k: t.data.k } : t.data, res = await addThing(t.kind, data, x, z, r);
       if (res !== 'ok') { pay(t, 1); tip(failText(res)); audio.nibble(); return false; }
-      if (t.kind === 'house') onHouse(true); else if (t.kind === 'site') onSite(t.data.f); else onWork(t.kind); return true;
+      uproot(); if (t.kind === 'house') onHouse(true); else if (t.kind === 'site') onSite(t.data.f); else onWork(t.kind); return true;
     },
     erase(h) {
       const thing = h.spot ? h.thing : h, back = h.spot ? `t-${h.kind}` : h.k === 'decor' || h.k === 'flower' ? h.data.i : null; if (back && !addItem(back)) { tip('가방이 꽉 차서 치울 수 없어요'); return; }
@@ -49,5 +51,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     async put(t, x, z, r) { const next = [t.data.i, x, z, r]; pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick(); return true; },
     erase(h) { addItem(h.data.i); store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); } }); }
   };
-  return { townPlace, homePlace };
+  /* 첫 집 짓기: 다른 메뉴 없이 집 자리만 골라요 */
+  const firstPlace = { ...townPlace, tabs: ['home'], houseTools: () => townPlace.houseTools().filter((t) => t.kind === 'house') };
+  return { townPlace, homePlace, firstPlace };
 }

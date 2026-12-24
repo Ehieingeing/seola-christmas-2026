@@ -46,8 +46,8 @@ function takeWorld(w) {
 }
 
 /* ---------- 서버 ---------- */
-export async function rpc(name, body = {}) {
-  const res = await fetch(`${SUPABASE.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPABASE.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export async function rpc(name, body = {}, opts = {}) {
+  const res = await fetch(`${SUPABASE.url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPABASE.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...opts });
   if (!res.ok) { const e = new Error(`${name} failed: HTTP ${res.status}`); e.status = res.status; throw e; }
   const text = await res.text(); return text ? JSON.parse(text) : null;
 }
@@ -60,16 +60,17 @@ const device = {
   island_world() { return { ...this.read(), full: true, now: Date.now() / 1000 }; },
   /* 서버의 island_edit와 같은 규칙이에요 */
   island_edit(b) {
-    const w = this.read(), at = Math.floor(Date.now() / 1000), clash = (t, id) => w.things.some((q) => q.id !== id && overlap(q, t));
+    const w = this.read(), at = Math.floor(Date.now() / 1000), big = (k) => k === 'house' || k === 'site', clash = (t, id) => w.things.some((q) => q.id !== id && !(q.k === 'tree' && big(t.k || t.kind)) && overlap(q, t));
+    const uproot = (t) => { if (big(t.k || t.kind)) w.things = w.things.filter((q) => q.k !== 'tree' || !overlap(q, t)); };
     const out = b.p_ops.map((op) => {
       const t = w.things.find((q) => q.id === op.id), own = t && t.o === me.id;
       if (op.op === 'add') {
         if (clash(op, 0) || w.things.some((q) => (op.kind === 'house' && q.k === 'house' && q.o === me.id) || (op.kind === 'site' && q.k === 'site' && q.data.f === op.data.f) || (op.ref && q.ref === op.ref))) return 'taken';
         const data = op.kind === 'site' ? { f: op.data.f, paid: 0 } : op.kind === 'tree' && !op.ref ? { k: op.data.k, at } : op.kind === 'field' ? {} : op.data;
-        w.things.push({ id: w.next++, k: op.kind, ref: op.ref, o: me.id, n: b.p_name, v: b.p_who, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d, l: op.l, data }); return 'ok';
+        uproot(op); w.things.push({ id: w.next++, k: op.kind, ref: op.ref, o: me.id, n: b.p_name, v: b.p_who, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d, l: op.l, data }); return 'ok';
       }
       if (!t) return 'no';
-      if (op.op === 'move' && (own || t.ref)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); return 'ok'; }
+      if (op.op === 'move' && (own || t.ref)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); uproot(t); return 'ok'; }
       if (op.op === 'set' && own && t.k === 'house') { t.data = op.data; t.n = b.p_name; t.v = b.p_who; return 'ok'; }
       if (op.op === 'del' && own && !t.ref && t.k !== 'house' && !(t.k === 'site' && t.data.paid)) { w.things = w.things.filter((q) => q !== t); return 'ok'; }
       if (op.op === 'sow' && own && t.k === 'field' && !t.data.c) { t.data = { c: op.c, at }; return 'ok'; }

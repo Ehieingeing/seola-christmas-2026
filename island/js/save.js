@@ -1,17 +1,19 @@
-/* 저장: 이 기기에 바로 저장하고, 이어하기 코드를 만들면 다른 기기에서도 불러올 수 있어요 */
+/* 저장: 캐릭터마다 이 기기에 바로 저장해요. 서버에 올리고 이어받는 일은 sync.js가 해요 */
 import { BAG, ITEMS, inStash } from './data.js';
 
-const params = new URLSearchParams(location.search), here = ['localhost', '127.0.0.1'].includes(location.hostname);
+const params = new URLSearchParams(location.search);
+export const here = ['localhost', '127.0.0.1'].includes(location.hostname);
 /* 내 컴퓨터에서는 실제 마을을 건드리지 않아요 (?live를 붙이면 진짜 서버). ?as=2 는 두 번째 사람으로 시험하기 */
 export const local = here && !params.has('live');
-const SUFFIX = here && /^\d$/.test(params.get('as') || '') ? `-as${params.get('as')}` : '';
-const KEY = `seola-island-v1${SUFFIX}`, CODE_KEY = `seola-island-code${SUFFIX}`;
+export const SUFFIX = here && /^\d$/.test(params.get('as') || '') ? `-as${params.get('as')}` : '';
+/* 2026-12-24에 섬을 새로 시작해서, 그 전 기록(seola-island-v1)은 지우지 않고 읽지만 않아요 */
+const WHO_KEY = `seola-island-who${SUFFIX}`, slotOf = (who) => `seola-island-v2${SUFFIX}-${who}`;
 const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 */
-const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
-function clean(raw) {
+export function clean(raw) {
   const s = fresh();
   if (!raw || typeof raw !== 'object' || raw.v !== 1) return s;
   const num = (v, d, max = 1e7) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.floor(v), max) : d);
@@ -33,17 +35,31 @@ function clean(raw) {
   s.at = num(raw.at, 0, 1e14);
   return s;
 }
-function read() { try { return clean(JSON.parse(localStorage.getItem(KEY))); } catch { return fresh(); } }
+const parse = (key) => { try { const d = JSON.parse(localStorage.getItem(key)); return d && d.v === 1 ? clean(d) : null; } catch { return null; } };
+/* 이 기기에 남아 있는 그 캐릭터의 기록 (없으면 null) */
+export const readSlot = (who) => parse(slotOf(who));
+function lastWho() { try { const w = localStorage.getItem(WHO_KEY); return ['seola', 'puppy', 'bird'].includes(w) ? w : null; } catch { return null; } }
+/* 이 브라우저로 처음 왔는지 (캐릭터를 바꾸러 온 사람은 아니에요) */
+export const firstVisit = () => { try { return localStorage.getItem(WHO_KEY) === null; } catch { return true; } };
+/* 섬이 새로 시작됐을 때: 옛 기록은 한 벌만 따로 두고 비워요 */
+export function retire(who) { try { const s = localStorage.getItem(slotOf(who)); if (s) localStorage.setItem(`${slotOf(who)}-old`, s); localStorage.removeItem(slotOf(who)); } catch { /* 저장이 막힌 브라우저 */ } }
+export function forgetWho() { try { localStorage.setItem(WHO_KEY, '-'); } catch { /* 저장이 막힌 브라우저 */ } }
 
-export const save = read();
-let timer = 0, blocked = false;
+const first = lastWho();
+export const save = (first && readSlot(first)) || fresh();
+if (first) save.who = first;
+/* 다른 곳에서 save를 그대로 보고 있어서, 새로 만들지 않고 내용만 바꿔요 */
+export function become(who, data) { Object.keys(save).forEach((k) => { delete save[k]; }); Object.assign(save, data, { who }); }
+let timer = 0, blocked = false, touched = () => {};
+export const onTouch = (fn) => { touched = fn; };
+export const lock = () => { blocked = true; clearTimeout(timer); };
 export function flush() {
   clearTimeout(timer); timer = 0;
-  if (blocked) return true;
+  if (blocked || !save.who) return true;
   save.at = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(save)); return true; } catch { return false; }
+  try { localStorage.setItem(slotOf(save.who), JSON.stringify(save)); localStorage.setItem(WHO_KEY, save.who); return true; } catch { return false; }
 }
-export function touch() { if (!timer) timer = setTimeout(flush, 400); }
+export function touch() { if (!timer) timer = setTimeout(flush, 400); touched(); }
 addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
@@ -73,33 +89,3 @@ export function spend(id, n = 1) {
   return true;
 }
 
-/* ---------- 이어하기 코드 ---------- */
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';     /* 헷갈리는 I, O, 0, 1은 빼요 */
-export const readCode = () => { try { return localStorage.getItem(CODE_KEY) || ''; } catch { return ''; } };
-const keepCode = (c) => { try { localStorage.setItem(CODE_KEY, c); } catch { /* 저장이 막힌 브라우저 */ } };
-export const tidyCode = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, '');
-export const showCode = (c) => c.replace(/(.{4})(?=.)/g, '$1-');
-async function rpc(name, body) {
-  if (local) {      /* 내 컴퓨터에서 미리 볼 때는 실제 서버를 건드리지 않아요 */
-    const box = JSON.parse(localStorage.getItem('seola-island-mock') || '{}');
-    if (name === 'load_island') return box[body.p_code] || null;
-    box[body.p_code] = body.p_data; localStorage.setItem('seola-island-mock', JSON.stringify(box)); return null;
-  }
-  return (await import('./net.js')).rpc(name, body);
-}
-export async function cloudSave() {
-  let code = readCode();
-  if (!code) { const r = crypto.getRandomValues(new Uint8Array(12)); code = [...r].map((n) => LETTERS[n % 32]).join(''); }
-  flush();
-  await rpc('save_island', { p_code: code, p_data: save });
-  keepCode(code);
-  return code;
-}
-export async function cloudLoad(text) {
-  const code = tidyCode(text);
-  if (code.length !== 12) return false;
-  const data = await rpc('load_island', { p_code: code });
-  if (!data || data.v !== 1) return false;
-  localStorage.setItem(KEY, JSON.stringify(clean(data))); keepCode(code); blocked = true;    /* 다시 열릴 때까지 덮어쓰지 않아요 */
-  return true;
-}
