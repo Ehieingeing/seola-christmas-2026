@@ -162,7 +162,7 @@ export function createPanels({ audio, onOpen, onClose, onCoins, onGoal, onCraft,
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rename(); } });
     show(...head('친구들', said || (live.on ? `지금 섬에 ${list.length + 1}명이 있어요.` : '다른 친구들과 연결하는 중이에요...')), el('div', 'rename', el('span', 'lbl', '내 이름'), input, btn('바꾸기', 'green', rename)),
       el('div', 'shop-list', list.map((p) => el('div', 'good', Object.assign(new Image(48, 48), { src: CAST[p.who].src, alt: '', className: 'face' }), el('div', '', el('b', '', p.name), p.near ? null : el('p', '', p.room ? '건물 안에 있어요' : '바깥에 있어요')), p.near ? btn('만나러 가기', 'green', () => { close(); p.go(); }) : null))),
-      el('p', 'hint', list.length ? '가까이 가면 하이파이브, 선물, 가위바위보를 할 수 있어요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'), record());
+      el('p', 'hint', list.length ? '가까이 가면 하이파이브와 선물을 할 수 있어요. 말하기에서 "게임하자"라고 하면 근처 친구와 가위바위보를 해요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'), record());
   }
   function gift({ name, send }) {
     const all = [...save.bag.map((b) => [b.id, b.n]), ...Object.entries(save.stash)].filter(([id, n]) => ITEMS[id] && (!inStash(id) || n > (save.wear[ITEMS[id].slot] === id ? 1 : 0)));

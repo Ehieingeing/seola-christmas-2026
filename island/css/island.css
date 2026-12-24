@@ -145,3 +145,11 @@ html, body { background: #A9D4F2; }
 .chatting .home-btn, .talking .home-btn, .building .home-btn { visibility: hidden; }
 @keyframes nudge { 0%, 84%, 100% { transform: rotate(var(--r)); } 88% { transform: rotate(-3deg) scale(1.05); } 92% { transform: rotate(4deg) scale(1.05); } 96% { transform: rotate(-1deg); } }
 @media (prefers-reduced-motion: reduce) { .home-btn { animation: none; } }
+/* ---------- 게임 신청 카드: 말풍선을 가리지 않게 아래쪽에, 대화창이 열려 있으면 그 안에 ---------- */
+.people { z-index: 4; } .island .prompt { z-index: 3; } .prompt.under::after { display: none; } .touch .prompt.under { visibility: hidden; }
+.ask { top: auto; bottom: calc(var(--safe-b) + 16px); max-width: min(460px, calc(100vw - 24px)); font-size: 21px; text-align: center; word-break: keep-all; } .ask .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; } .ask .btn { min-height: 40px; }
+.chat .ask { position: static; transform: none; width: auto; max-width: none; margin-bottom: 9px; padding: 7px 10px 11px; box-shadow: none; background: #FFF0C9; }
+.emote.play { background: #F7C3BB; }
+.asking .notes { bottom: calc(var(--safe-b) + 130px); } .asking.chatting .notes, .asking.chatting .act-btn { bottom: calc(var(--safe-b) + 240px); }
+@media (max-width: 760px) { .ask { bottom: calc(var(--safe-b) + 132px); } .asking .notes { bottom: calc(var(--safe-b) + 250px); } }
+@media (max-height: 480px) { .ask { bottom: calc(var(--safe-b) + 10px); max-width: calc(100vw - 250px); font-size: 18px; padding: 6px 12px 10px; } }

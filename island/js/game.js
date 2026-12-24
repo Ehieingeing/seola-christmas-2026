@@ -712,19 +712,21 @@ async function start() {
     const label = near ? near.label : null;
     if (label !== shownLabel) {
       shownLabel = label; promptEl.hidden = !label; promptEl.replaceChildren(); if (label) { const k = document.createElement('kbd'); k.textContent = 'Space'; promptEl.append(k, label); }
-      if (!forced) { actEl.firstElementChild.textContent = label ? (label.length > 5 ? label.split(' ').slice(-2).join(' ') : label) : '점프'; actEl.classList.toggle('idle', !label); }
+      if (!forced) { actEl.firstElementChild.textContent = label ? (near.peer ? '인사하기' : label.length > 5 ? label.split(' ').slice(-2).join(' ') : label) : '점프'; actEl.classList.toggle('idle', !label); }
     }
     if (!$('bang').hidden) { const p = project(pos.x, 2.5, pos.z); $('bang').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -100%)`; }
-    if (!label) return;
+    promptEl.classList.toggle('under', !!(near && near.peer)); if (!label) return;
+    /* 친구 머리 위에는 말풍선이 뜨니까, 친구에게는 발밑에 보여요 */
+    if (near.peer) { const q = project(near.x, 0, near.z), v = promptEl.offsetWidth / 2 + 8; promptEl.style.transform = `translate(${clamp(q.x, v, innerWidth - v).toFixed(1)}px, ${Math.min(q.y + 16, innerHeight - 60).toFixed(1)}px) translate(-50%, 0)`; return; }
     const p = project(near.x, near.h, near.z), w = promptEl.offsetWidth / 2 + 8;
     promptEl.style.transform = `translate(${clamp(p.x, w, innerWidth - w).toFixed(1)}px, ${clamp(p.y - 14, innerHeight < 480 ? 84 : 128, innerHeight - 60).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   /* ---------- 카메라 ---------- */
   const look = new THREE.Vector3(0, 2, 26), eye = new THREE.Vector3(0, 7, 43), wantLook = new THREE.Vector3(), wantEye = new THREE.Vector3();
-  let aspect = 1, camSpeed = 7;
+  let aspect = 1, camSpeed = 7, lifted = 0;
   const view = { x: 0, half: 30, near: 50, far: -50 }; let viewDirty = true, viewX = 999, viewZ = 999;
-  function resize() { aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = aspect; camera.fov = aspect < .8 ? 50 : 40; camera.updateProjectionMatrix(); viewDirty = true; }
+  function resize() { aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = aspect; camera.fov = aspect < .8 ? 50 : 40; if (lifted) camera.setViewOffset(innerWidth, innerHeight, 0, lifted, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); viewDirty = true; }
   addEventListener('resize', resize);
   function cameraFor(t, z, far) {
     if (room) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2, build.on ? .9 : -.5 + t.z * .22); wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); return; }
@@ -817,7 +819,7 @@ async function start() {
       const s = new Sticker(key, guests[key]), { x, z } = PLACE[key]; cast.push(s); scene.add(s.root); s.root.position.set(x, 0, z); npcs[key] = s;
       if (XMAS) dress(s, guests[key], { head: TREE_GIFT.hat }); s.spot = { x, z, h: s.info.height + .5, r: 2.4, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) };
     });
-    social = createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
+    social = createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
     $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal();
     if (arrive && !reduceMotion) { mode = 'fly'; landed = false; flyT = 0; eye.set(-6, 10, 52); look.set(-16, 9, 10); audio.plane(FLY); setTimeout(() => { if (mode === 'fly' && !landed) $('skipBtn').hidden = false; }, 1200); return; }
     if (!arrive && save.pos && walkable(...save.pos)) [pos.x, pos.z] = save.pos;
