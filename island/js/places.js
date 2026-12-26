@@ -45,7 +45,11 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
   const items = () => (myHouse() ? myHouse().data.items : []), store = (list) => setHome({ ...myHouse().data, items: list });
   const homePlace = {
     inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, tabs: ['decor', 'move'], test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
-    at(x, z) { const l = items().map(handle).filter((h) => { const i = ITEMS[h.data.i], w = (h.r % 2 ? i.d : i.w) || 1, d = (h.r % 2 ? i.w : i.d) || 1; return Math.abs(h.x - x) < w / 2 + .15 && Math.abs(h.z - z) < d / 2 + .25; }); return l.sort((a, b) => (ITEMS[a.data.i].flat || 0) - (ITEMS[b.data.i].flat || 0))[0] || null; },
+    at(x, z) {
+      /* 벽을 눌렀으면 벽에 건 것부터 찾아요 */
+      const wall = z < .3 - getRoom().d / 2, hung = items().map(handle).find((h) => ITEMS[h.data.i].wall && Math.abs(h.x - x) < (ITEMS[h.data.i].w || 1) / 2 + .1); if (wall && hung) return hung;
+      const l = items().map(handle).filter((h) => { const i = ITEMS[h.data.i], w = (h.r % 2 ? i.d : i.w) || 1, d = (h.r % 2 ? i.w : i.d) || 1; return Math.abs(h.x - x) < w / 2 + .15 && Math.abs(h.z - z) < d / 2 + .25; }); return l.sort((a, b) => (ITEMS[a.data.i].flat || 0) - (ITEMS[b.data.i].flat || 0)).filter((h) => !ITEMS[h.data.i].wall)[0] || null;
+    },
     canMove: () => true, canErase: () => true, whyNot: () => FAIL.no, houseTools: () => [],
     grab: (h) => ({ kind: 'decor', data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
     async put(t, x, z, r) { const next = [t.data.i, x, z, r]; pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick(); return true; },

@@ -1,10 +1,12 @@
-/* 종이섬 내용: 아이템, 주민, 할 일, 상점 물건. 여기만 고치면 섬 내용이 바뀌어요 */
+/* 종이섬 내용: 아이템, 주민, 할 일. 여기만 고치면 섬 내용이 바뀌어요 (가구·벽지·바닥·상점 물건은 goods.js) */
+import { FURNITURE, SURFACE, STYLE, SNACK, OLD_GROUP, PAPERS, FLOORS } from './goods.js';
+export { GROUPS } from './goods.js';
 
 export const ISLAND = { name: '종이섬', coin: '솔방울' };
 export const EVENT_ISLAND = { url: '../?open&from=island', name: '설아네 생일 마을', note: '이벤트 섬' };
 
 /* price: 상점에 파는 값 · kind: 도감 묶음 */
-export const KINDS = { fruit: '과일', forest: '숲', beach: '바닷가', flower: '꽃', rock: '바위', river: '강 물고기', pond: '연못', sea: '바다 물고기', etc: '그 밖', fossil: '화석', crop: '농작물', food: '요리', wear: '꾸미개', decor: '가구·장식', seed: '씨앗', sapling: '묘목' };
+export const KINDS = { fruit: '과일', forest: '숲', beach: '바닷가', flower: '꽃', rock: '바위', river: '강 물고기', pond: '연못', sea: '바다 물고기', etc: '그 밖', fossil: '화석', crop: '농작물', food: '요리', wear: '꾸미개', decor: '가구·장식', seed: '씨앗', sapling: '묘목', paper: '벽지', floor: '바닥' };
 export const ITEMS = {
   apple: { name: '사과', kind: 'fruit', price: 40, note: '과수원 나무를 흔들면 떨어져요.' },
   orange: { name: '귤', kind: 'fruit', price: 40, note: '까먹다 보면 손이 노래져요.' },
@@ -108,9 +110,11 @@ export const ITEMS = {
   't-cherry': { name: '벚나무 묘목', kind: 'sapling', tree: 'cherry', note: '분홍 구름이 피어요. 체리도 열려요.' },
   't-pine': { name: '소나무 묘목', kind: 'sapling', tree: 'pine', note: '심으면 3분 만에 쑥쑥 자라요.' }
 };
-/* 도감에 올라가는 것 (씨앗과 묘목, 며칠 동안만 받는 물건은 빼요) */
-export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling'].includes(ITEMS[id].kind) && !ITEMS[id].event);
-export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling'].includes(ITEMS[id].kind);
+Object.entries(OLD_GROUP).forEach(([id, g]) => { ITEMS[id].group = g; });
+Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE);
+/* 도감에 올라가는 것 (씨앗과 묘목, 벽지와 바닥, 며칠 동안만 받는 물건은 빼요) */
+export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor'].includes(ITEMS[id].kind) && !ITEMS[id].event);
+export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'floor'].includes(ITEMS[id].kind);
 
 /* ---------- 마을 꾸미기 ---------- */
 /* 밭: 물을 한 번 주면 남은 시간이 절반이 돼요. sec는 심고 나서 다 자랄 때까지(초) */
@@ -121,12 +125,12 @@ export const PATHS = [{ name: '흙길', cost: 0 }, { name: '나무길', cost: 3 
 export const FENCES = [{ name: '나무 울타리', cost: 5 }, { name: '하얀 울타리', cost: 5 }, { name: '덤불 울타리', cost: 8 }];
 export const FIELD_COST = 10;
 export const FLOWERS = ['tulip', 'daisy', 'cosmos'];
-/* 섬에 놓는 것의 크기 [가로, 세로, 층]. 층 0은 바닥(길), 1은 물건, 2는 바닥까지 차지하는 것. 앞마당(들어가는 자리)도 크기에 들어 있어요 */
+/* 놓는 것의 크기 [가로, 세로, 층]. 층 0은 바닥(길), 1은 물건, 2는 바닥까지 차지하는 것. 앞마당(들어가는 자리)도 크기에 들어 있어요 */
 export function sizeOf(kind, data = {}) {
   if (kind === 'house') return [4.5, 4, 2];
   if (kind === 'site') return [TOWN[data.f].w, TOWN[data.f].d, 2];
   if (kind === 'tree') return [1.5, 1.5, 1];
-  if (kind === 'decor') { const i = ITEMS[data.i]; return [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }
+  if (kind === 'decor') { const i = ITEMS[data.i]; return i.wall ? [i.w || 1, .5, 3] : [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }      /* 층 3은 집 안의 벽 */
   if (kind === 'fence') return [.8, .2, 1];        /* 모서리에서 만날 수 있게 조금 작게 재요 */
   return [1, 1, kind === 'path' ? 0 : kind === 'field' ? 2 : 1];
 }
@@ -151,6 +155,7 @@ export const RECIPES = {
   bed: { branch: 3, daisy: 2 }, table: { branch: 2, stone: 1 }, chair: { branch: 2 }, bookshelf: { branch: 3, acorn: 1 }, rug: { tulip: 2, daisy: 2 }, bench: { branch: 2, stone: 1 }, lamppost: { branch: 1, stone: 1, shell: 1 }, scarecrow: { branch: 2, pumpkin: 1 }, fountain: { stone: 5, conch: 1 }, pumpkinlamp: { pumpkin: 1, branch: 1 },
   salad: { carrot: 1, tomato: 1 }, pumpkinsoup: { pumpkin: 2 }, strawcake: { strawberry: 2, peach: 1 }, juice: { apple: 1, orange: 1, peach: 1 }, jelly: { acorn: 3 }, grill: { mackerel: 1, branch: 1 }, bungeo: { crucian: 1, acorn: 1 }, muchim: { octopus: 1, orange: 1 }, yeonpo: { octopus: 1, mushroom: 1 }
 };
+Object.entries(FURNITURE).forEach(([id, f]) => { if (f.make) RECIPES[id] = f.make; });
 export const MEAL = { sec: 90, speed: 1.3 };     /* 요리를 먹으면 잠깐 빨라져요 */
 
 /* 집: 텐트는 공짜, 조금만 모으면 바로 큰 집이 돼요 */
@@ -159,12 +164,12 @@ export const HOME = {
   roof: ['#4FB38A', '#E8685C', '#5E9FDB', '#F2A33C', '#A98BE0', '#F39BB8'],
   wall: ['#FFF4E2', '#FBE1D3', '#DCEBF7', '#E3F1D6', '#F7E7A9', '#E9DDF6'],
   door: ['#C97B3F', '#E8483C', '#3D8FD6', '#3FAE5A', '#8E6BD0', '#F58FB0'],
-  /* 집 안: 벽지와 바닥 색, 방 크기 [가로, 세로], 가구 수 */
-  paper: ['#FBE9D2', '#DCEBF7', '#FBDDE3', '#E3F1D6', '#E9DDF6', '#F7E7A9'], floor: ['#D9AC73', '#B98A55', '#A9C7DF', '#F0D9A8', '#D79A8A', '#A5C987'],
-  room: [[6, 5], [8, 6], [10.5, 7]], items: 40
+  /* 집 안: 벽지와 바닥, 방 크기 [가로, 세로], 가구 수 */
+  paper: PAPERS, floor: FLOORS,
+  room: [[6, 5], [8, 6], [10.5, 7]], items: 60
 };
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];
-export const TEXT = { name: 8, post: 100, chat: 40 };
+export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };
 export const EMOTES = [['hi', '안녕!'], ['like', '좋아!'], ['haha', '하하하!'], ['party', '축하해!'], ['dance', '둠칫둠칫']];
 /* 낚일 확률 (무게). rare는 좋은 낚싯대일 때 두 배가 돼요 */
 export const CATCH = {
@@ -184,7 +189,7 @@ export const DIG = [['ammonite', 30], ['trilobite', 26], ['footprint', 20], ['am
 export const REGROW = { tree: 2 * 60, pine: 60, rock: 2 * 60 };   /* 초 */
 
 export const BAG = { start: 16, stack: 10 };
-/* 곰실 상점 */
+/* 곰실 상점: 도구. 나머지 물건은 goods.js에서 cost가 있는 것들이에요 */
 export const SHOP = [
   { id: 'bag1', name: '가방 주머니', price: 250, note: '가방이 16칸에서 24칸으로 늘어나요.', has: (s) => s.cap >= 24, buy: (s) => { s.cap = 24; } },
   { id: 'bag2', name: '큰 가방 주머니', price: 900, note: '가방이 36칸으로 늘어나요.', need: (s) => s.cap >= 24, has: (s) => s.cap >= 36, buy: (s) => { s.cap = 36; } },
@@ -232,12 +237,16 @@ export const errands = () => { const pool = ERRANDS.slice(), out = []; for (let 
 const HOT = ['apple', 'orange', 'peach', 'acorn', 'mushroom', 'shell', 'conch', 'tulip', 'daisy', 'stone', 'crucian', 'mackerel', 'carrot', 'strawberry', 'tomato'];
 export const hot = () => HOT[roll(dayNumber() * 3 + 1) % HOT.length];
 export const priceOf = (id) => (ITEMS[id].price || 0) * (hot() === id ? 2 : 1);
+/* 오늘의 반값: 가구 세 가지가 날마다 바뀌어요 */
+const SALE = Object.keys(FURNITURE).filter((id) => FURNITURE[id].cost);
+export const onSale = () => { const pool = SALE.slice(), out = []; for (let i = 0; i < 3; i++) out.push(pool.splice(roll(dayNumber() * 11 + i) % pool.length, 1)[0]); return out; };
+export const costOf = (id) => (onSale().includes(id) ? Math.ceil(ITEMS[id].cost / 20) * 10 : ITEMS[id].cost);
 
 /* 주민: 이름과 목소리는 생일 마을 친구들과 같아요 (js/config.js의 VILLAGERS) */
 export const RESIDENTS = {
   bear: { room: 'shop', at: [0, -1.9], first: ['어서 와! 난 상점을 하는 곰실이라고 해.', '섬에서 주운 건 뭐든 가져와. 솔방울로 바꿔 줄게!', '씨앗이랑 묘목도 팔아. 밭을 일궈서 키워 봐!'],
-    chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸?'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
-  squirrel: { room: 'office', at: [0, -1.7], chat: [['섬은 다 같이 꾸미는 거예요. 길도 깔고 꽃도 심어 보세요!'], ['집 지을 자리에 나무가 있어도 괜찮아요. 저절로 뽑혀요!'], ['도장을 하도 찍었더니 손목이 튼튼해졌어요. 콩!']] },
+    chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['반값 가구는 날마다 세 가지씩 바뀌어. 오늘 건 봤어?'], ['벽지는 한 번 사면 계속 쓸 수 있어. 오늘은 별, 내일은 구름!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸?'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
+  squirrel: { room: 'office', at: [0, -1.7], chat: [['섬은 다 같이 꾸미는 거예요. 길도 깔고 꽃도 심어 보세요!'], ['집 지을 자리에 나무가 있어도 괜찮아요. 저절로 뽑혀요!'], ['문 옆 빨간 우체통 보셨어요? 친구에게 편지랑 선물을 보낼 수 있어요!'], ['도장을 하도 찍었더니 손목이 튼튼해졌어요. 콩!']] },
   turtle: { room: 'museum', at: [0, -2.2], first: ['허허... 어서 오게나. 난 관장 느루일세.', '여긴 섬에서 찾은 귀한 것들을 모아 두는 곳이지.', '땅에서 반짝이는 곳을 삽으로 파면 화석이 나온다네. 기증해 주면 자네 이름을 적어 두겠네.'],
     chat: [['화석은 하루아침에 안 만들어진다네. 나도 그렇고.'], ['천천히 보게나. 서두르면 놓치는 게 많아.']] },
   turtle2: { room: 'aquarium', at: [0, -2.2], first: ['안녕! 난 느루 형 동생, 바루야. 형보다 0.1초 빨라!', '물고기를 데려오면 여기서 편하게 살게 해 줄게. 이름표에 네 이름도 적어 줄 거야.'],

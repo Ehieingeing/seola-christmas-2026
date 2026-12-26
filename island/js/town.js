@@ -23,7 +23,7 @@ export function stars() {
   const s = STARS.filter((p) => n >= p).length; return { n: Math.floor(n), stars: s, next: STARS[s] || 0 };
 }
 
-export function createTown({ scene, land, onHome, onSite, onField, onShake, onBoard, viewDirty }) {
+export function createTown({ scene, land, onHome, onSite, onField, onShake, onBoard, onMail, viewDirty }) {
   const drop = (g) => { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); };
   /* 이름에는 어떤 글자든 올 수 있어서, 그 글자의 글꼴을 받은 다음에 써요 */
   const text = (g, t, w, p, o = {}) => { const f = { w: 384, h: 110, size: 74, color: '#3B2A1E', font: 'Gaegu', weight: 700, ...o }; document.fonts.load(`${f.weight} 60px ${f.font}`, t).catch(() => {}).then(() => { if (!g.parent) return; const m = textPlane(t, w, f); m.position.set(...p); m.userData.own = true; g.add(m); }); };
@@ -63,7 +63,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : { r: 2.2 } }; if (old) drop(old.group); builds.set(t.id, b);
     } else b.fresh = b.x !== t.x || b.z !== t.z;
     b.t = t; b.x = t.x; b.z = t.z; b.group.position.set(t.x, 0, t.z);
-    if (t.k === 'house') Object.assign(b.spot, { x: t.x, z: t.z + 1.35, h: 2.6, label: t.o === me.id ? '우리 집' : `${t.n}네 집`, run: () => onHome(b.t) });
+    if (t.k === 'house') Object.assign(b.spot, { x: t.x, z: t.z + 1.35, h: 2.6, label: t.o === me.id ? '우리 집' : `${t.n}네 집`, run: () => onHome(b.t) }), b.mail = Object.assign(b.mail || {}, { x: t.x + 1.8, z: t.z + 2.05, h: 1.4, r: 1.15, label: t.o === me.id ? '우체통 열기' : `${t.n}에게 편지 쓰기`, run: () => onMail(b.t) });
     else { const open = b.size === 2; Object.assign(b.spot, { x: t.x, z: t.z + (open ? 1.8 : 2), h: open ? 3 : 2.4, r: open ? 2.3 : 2.8, label: open ? `${TOWN[t.data.f].name} 들어가기` : `${TOWN[t.data.f].name} 짓기 돕기`, run: () => onSite(b.t) }); }
     return b;
   }
@@ -85,7 +85,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const [w, d, l] = sizeOf(t.k, t.data), odd = t.r % 2; if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: odd ? d : w, d: odd ? w : d, l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -t.r * Math.PI / 2 }, gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { block(t, [1.15, 1.5, 1.7][t.data.lv], [1, 1.1, 1.15][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.5, 1.7][t.data.lv], [1, 1.1, 1.15][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       if (t.k === 'flower') { add(`flower:${t.data.i}`, at); return; }

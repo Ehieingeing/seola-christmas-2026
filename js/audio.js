@@ -96,6 +96,8 @@ export function createAudio(onChange, tune) {
     bite: fx((t) => { hiss(1500, .5, .4, t, .5); tone(fxOut, 880, t, .3, .16, 'square', 1.5); }),
     knock: fx((t) => { tone(fxOut, 210, t, .4, .12, 'triangle', .6); hiss(2600, .25, .07, t, 1); }),
     boom: fx((t) => { tone(fxOut, 150, t, .5, .5, 'sine', .35); hiss(1800, .3, .8, t + .03, .4); }),
+    /* 가구에서 나는 짧은 가락: 'C5:1 E5:.5' 같은 악보를 그대로 연주해요 */
+    melody: fx((t, text, beat = .2, type = 'triangle', gain = .3) => { let at = t; parse(text).forEach((n) => { n.freqs.forEach((f) => tone(fxOut, f, at, gain, Math.max(.25, n.beats * beat * 1.6), type)); at += n.beats * beat; }); }),
     fanfare: fx((t) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(fxOut, f, t + i * .13, .32, .55, 'triangle')))
   };
 }

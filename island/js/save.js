@@ -7,11 +7,12 @@ export const here = ['localhost', '127.0.0.1'].includes(location.hostname);
 export const local = here && !params.has('live');
 export const SUFFIX = here && /^\d$/.test(params.get('as') || '') ? `-as${params.get('as')}` : '';
 /* 2026-12-24에 섬을 새로 시작해서, 그 전 기록(seola-island-v1)은 지우지 않고 읽지만 않아요 */
-const WHO_KEY = `seola-island-who${SUFFIX}`, slotOf = (who) => `seola-island-v2${SUFFIX}-${who}`;
+/* 이름을 바꾸면 모두가 환영 카드와 캐릭터 고르기를 한 번 다시 봐요 (캐릭터 기록은 그대로예요) */
+const WHO_KEY = `seola-island-visitor${SUFFIX}`, slotOf = (who) => `seola-island-v2${SUFFIX}-${who}`;
 const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-/* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, pos: null, at: 0 });
+/* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -32,6 +33,7 @@ export function clean(raw) {
   Object.entries(obj(raw.seen)).forEach(([id, v]) => { if (Object.hasOwn(ITEMS, id)) s.seen[id] = { n: num(obj(v).n, 1), max: num(obj(v).max, 0, 999) }; });
   ['next', 'wild', 'met', 'goals', 'count'].forEach((k) => { s[k] = { ...obj(raw[k]) }; });
   if (Array.isArray(raw.pos) && raw.pos.length === 2 && raw.pos.every(Number.isFinite)) s.pos = raw.pos;
+  Object.entries(obj(raw.mail)).slice(-160).forEach(([id, v]) => { if (id.length <= 32 && num(v, 0, 7)) s.mail[id] = num(v, 0, 7); });
   s.at = num(raw.at, 0, 1e14);
   return s;
 }
@@ -43,6 +45,8 @@ function lastWho() { try { const w = localStorage.getItem(WHO_KEY); return ['seo
 export const firstVisit = () => { try { return localStorage.getItem(WHO_KEY) === null; } catch { return true; } };
 /* 섬이 새로 시작됐을 때: 옛 기록은 한 벌만 따로 두고 비워요 */
 export function retire(who) { try { const s = localStorage.getItem(slotOf(who)); if (s) localStorage.setItem(`${slotOf(who)}-old`, s); localStorage.removeItem(slotOf(who)); } catch { /* 저장이 막힌 브라우저 */ } }
+/* 처음 온 사람으로 되돌려요: 환영 카드부터 다시 봐요 */
+export function startOver() { Object.keys(save).forEach((k) => { delete save[k]; }); Object.assign(save, fresh()); try { localStorage.removeItem(WHO_KEY); } catch { /* 저장이 막힌 브라우저 */ } }
 export function forgetWho() { try { localStorage.setItem(WHO_KEY, '-'); } catch { /* 저장이 막힌 브라우저 */ } }
 
 const first = lastWho();

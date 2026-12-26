@@ -128,13 +128,39 @@ ART.museum = (g) => { ink(g, 'M12 38 H88 V92 H12Z', '#F6EBD8'); ink(g, 'M4 38 L5
 ART.aquarium = (g) => { ink(g, 'M10 36 H90 V92 H10Z', '#CFE8F6'); ink(g, 'M4 38 L20 14 H80 L96 38Z', '#3D8FD6'); ink(g, oval(50, 64, 20, 20), '#7CC4EC'); g.save(); g.translate(34, 47); g.scale(.34, .34); ART.goldfish(g); g.restore(); ink(g, 'M10 80 q10 -8 20 0 t20 0 t20 0 t20 0 V92 H10Z', '#5FA8E0', 3); };
 ART.cafe = (g) => { ink(g, 'M72 40 Q98 38 90 62 Q84 72 70 68', null, 6); ink(g, 'M14 34 H74 L66 82 H22Z', '#FFFDF6'); ink(g, 'M18 44 H72 L70 54 H20Z', '#A8764E', 3); ink(g, oval(46, 88, 40, 7), '#D9AC73'); g.strokeStyle = 'rgba(120,110,120,.6)'; g.lineWidth = 4; g.stroke(P('M34 24 q-6 -8 0 -16 M54 24 q-6 -8 0 -16')); };
 
+ART.letter = (g) => { ink(g, 'M6 22 H94 V82 H6Z', '#FFF8E6'); ink(g, 'M6 82 L42 50 M94 82 L58 50', null, 3.5); ink(g, 'M6 22 L50 60 L94 22Z', '#FBE3B4'); g.save(); g.translate(50, 56); g.scale(.95, .95); ink(g, 'M0 12 Q-16 0 -9 -8 Q-3 -12 0 -5 Q3 -12 9 -8 Q16 0 0 12Z', '#E8483C', 3.5); g.restore(); };
+ART.letteropen = (g) => { ink(g, 'M6 42 L50 8 L94 42 V90 H6Z', '#FBE3B4'); ink(g, 'M18 22 H82 V70 H18Z', '#FFFDF6', 3.5); [32, 42, 52].forEach((y, i) => ink(g, `M28 ${y} H${72 - i * 8}`, null, 3)); ink(g, 'M6 42 L50 72 L94 42 V90 H6Z', '#FFF8E6'); };
+ART.gift = (g) => { ink(g, 'M12 42 H88 V92 H12Z', '#F58FB0'); ink(g, 'M6 30 H94 V48 H6Z', '#F9A9BE'); ink(g, 'M43 30 H57 V92 H43Z', '#FFE27A', 3.5); ink(g, 'M50 30 Q20 30 26 12 Q38 4 50 30 Q62 4 74 12 Q80 30 50 30Z', '#FFE27A'); };
+/* ---------- 상점에서 파는 꾸미개와 간식 ---------- */
+ART.strawhat = (g) => { ink(g, oval(50, 66, 47, 17), '#F2CF75'); ink(g, 'M24 62 Q24 20 50 20 Q76 20 76 62 Q50 74 24 62Z', '#F7DC94'); ink(g, 'M24 50 Q50 62 76 50 L76 62 Q50 74 24 62Z', '#E8483C', 3.5); ink(g, 'M34 32 Q50 40 66 32 M30 42 Q50 50 70 42', null, 2.5); };
+ART.beret = (g) => { ink(g, 'M50 24 Q48 14 56 8', null, 7); ink(g, 'M6 58 Q4 26 48 22 Q98 22 94 56 Q86 72 60 72 Q30 74 6 58Z', '#D93A4C'); ink(g, 'M24 66 Q50 78 76 68 L74 80 Q50 88 28 78Z', '#B32E40'); shine(g, 'M20 46 Q28 34 42 32'); };
+ART.catears = (g) => { ink(g, 'M6 84 Q10 54 50 54 Q90 54 94 84 L84 86 Q80 66 50 66 Q20 66 16 86Z', '#5B4636'); [[1, 0], [-1, 100]].forEach(([q, o]) => { ink(g, `M${o + q * 16} 62 L${o + q * 20} 14 L${o + q * 44} 48Z`, '#F2A95C'); ink(g, `M${o + q * 23} 52 L${o + q * 25} 30 L${o + q * 36} 47Z`, '#F9C6DE', 3); }); };
+ART.bigribbon = (g) => { ink(g, 'M46 56 L28 94 L46 86 L52 62Z M54 56 L72 94 L54 86 L48 62Z', '#E8485A'); ink(g, 'M50 46 Q22 10 6 22 Q2 48 8 72 Q26 78 50 46Z', '#F5607A'); ink(g, 'M50 46 Q78 10 94 22 Q98 48 92 72 Q74 78 50 46Z', '#F5607A'); ink(g, 'M46 46 Q28 40 18 44 M54 46 Q72 40 82 44', null, 3); ink(g, oval(50, 48, 10, 13), '#E8485A'); };
+ART.chefhat = (g) => { ink(g, 'M24 62 Q2 56 10 34 Q18 20 34 26 Q40 6 58 12 Q74 8 76 26 Q96 24 94 44 Q92 60 76 62Z', '#FFFDF6'); ink(g, 'M24 58 H76 L74 90 Q50 96 26 90Z', '#FFFDF6'); ink(g, 'M38 60 V74 M50 60 V76 M62 60 V74', null, 2.5); };
+ART.wizardhat = (g) => { ink(g, 'M26 74 Q38 34 62 6 Q70 14 66 24 Q72 50 78 74Z', '#5B5FB8'); ink(g, oval(50, 78, 46, 14), '#4A4E9E'); ink(g, 'M26 64 Q50 78 77 66 L79 76 Q50 88 24 75Z', '#FFCF33', 3.5); [[52, 34, 5], [44, 54, 4], [64, 52, 4.5]].forEach(([x, y, r]) => dot(g, x, y, r, '#FFE27A')); };
+ART.umbrella = (g) => { ink(g, 'M50 12 V84 Q50 96 38 94 Q30 92 32 82', null, 10); g.strokeStyle = '#D9A15E'; g.lineWidth = 4.5; g.stroke(P('M50 12 V84 Q50 96 38 94 Q30 92 32 82')); ink(g, 'M4 54 Q6 10 50 10 Q94 10 96 54 Q88 44 77 54 Q66 44 50 54 Q34 44 23 54 Q12 44 4 54Z', '#FFCF33'); ink(g, 'M50 10 Q32 26 23 54 M50 10 Q68 26 77 54', null, 3); };
+ART.icecream = (g) => { ink(g, 'M28 50 H72 L50 97Z', '#E3B26E'); ink(g, 'M36 52 L56 84 M62 52 L44 84', null, 2.5); ink(g, oval(36, 40, 18, 17), '#F9A9BE'); ink(g, oval(64, 40, 18, 17), '#BFE8D9'); ink(g, oval(50, 24, 19, 18), '#FFF1D8'); ink(g, oval(52, 6, 6, 6), '#E8483C', 3); };
+ART.magicwand = (g) => { ink(g, 'M50 40 V96', null, 11); g.strokeStyle = '#F58FB0'; g.lineWidth = 5; g.stroke(P('M50 40 V96')); ink(g, 'M50 2 L61 24 L86 27 L68 44 L73 69 L50 57 L27 69 L32 44 L14 27 L39 24Z', '#FFD84D'); shine(g, 'M36 32 L44 30'); [[90, 12, 4], [10, 54, 4], [90, 62, 3.5]].forEach(([x, y, r]) => dot(g, x, y, r, '#FFE27A')); };
+ART.hotteok = (g) => { ink(g, oval(50, 56, 44, 32), '#D99A4E'); ink(g, oval(50, 52, 34, 22), '#C07F36', 3); ink(g, 'M58 50 Q74 56 70 72 Q64 82 58 70 Q56 60 58 50Z', '#8C4A1E', 3); shine(g, 'M26 48 Q34 38 46 38'); };
+ART.cottoncandy = (g) => { ink(g, 'M50 50 V97', null, 9); g.strokeStyle = '#FFFDF6'; g.lineWidth = 4; g.stroke(P('M50 50 V97')); ink(g, 'M28 62 Q6 56 14 38 Q12 18 34 20 Q46 2 62 14 Q86 12 84 34 Q96 52 74 62 Q50 76 28 62Z', '#FBBBD0'); ink(g, 'M32 44 Q38 32 50 38 M54 52 Q66 52 68 40', null, 3); };
+ART.tteokbokki = (g) => { ink(g, 'M8 50 H92 Q90 84 66 90 H34 Q10 84 8 50Z', '#FFFDF6'); ink(g, oval(50, 50, 42, 15), '#E8483C'); [[30, 46, .3], [48, 52, -.2], [66, 46, .4], [52, 41, .1]].forEach(([x, y, r]) => ink(g, oval(x, y, 11, 4.5, r), '#F7B08E', 2.5)); ink(g, 'M36 56 L46 60 L40 62Z M62 54 L72 56 L66 60Z', '#F2CF75', 2.5); ink(g, 'M76 44 L94 14', null, 6); };
+
+/* ---------- 새 가구와 벽지·바닥은 3D 모양을 그대로 찍어서 스티커로 만들어요 (thumbs.js가 넘겨줘요) ---------- */
+let shoot = null; export const useCamera = (fn) => { shoot = fn; };
+const drawn = (id) => Object.hasOwn(ART, id);
 const cache = {};
 export function iconCanvas(id) {
   if (cache[id]) return cache[id];
+  /* 벽지와 바닥 견본(paper:3, floor:7)은 테두리 없이 무늬만 */
+  if (shoot && id.includes(':')) { const c = document.createElement('canvas'), photo = shoot(id, S), m = S * .1; c.width = c.height = S; c.getContext('2d').drawImage(photo, m, m, S - m * 2, S - m * 2, 0, 0, S, S); return (cache[id] = c); }
   const make = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
   const art = make(), g = art.getContext('2d');
   g.translate(13, 11); g.scale(1.02, 1.02); g.lineJoin = 'round'; g.lineCap = 'round';
-  ART[id](g);
+  if (drawn(id)) ART[id](g); else if (shoot) {
+    /* 다른 그림처럼 잉크 선을 두른 다음 사진을 얹어요 */
+    const photo = shoot(id, S), line = make(), q = line.getContext('2d'); q.drawImage(photo, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = INK; q.fillRect(0, 0, S, S); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.drawImage(line, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } g.drawImage(photo, 0, 0);
+  }
   /* 스티커 테두리: 실루엣을 사방으로 밀어 흰 종이를 만들어요 */
   const flat = (color) => { const c = make(), q = c.getContext('2d'); q.drawImage(art, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, S, S); return c; };
   const out = make(), o = out.getContext('2d'), kraft = flat('#C9965D'), paper = flat('#FFFDF6');
@@ -145,7 +171,13 @@ export function iconCanvas(id) {
 }
 const urls = {}, mats = {};
 export const iconURL = (id) => (urls[id] = urls[id] || iconCanvas(id).toDataURL());
-export function icon(id, size = 48) { const i = new Image(size, size); i.src = iconURL(id); i.alt = ''; i.draggable = false; return i; }
+/* 사진으로 찍는 그림은 한꺼번에 찍으면 화면이 멈칫해서, 빈 그림을 먼저 두고 틈틈이 채워요 */
+const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', wanted = []; let working = false;
+function develop() { const end = performance.now() + 7; do { const [i, id] = wanted.shift(); i.src = iconURL(id); } while (wanted.length && performance.now() < end); if (wanted.length) setTimeout(develop, 12); else working = false; }
+export function icon(id, size = 48) {
+  const i = new Image(size, size); i.alt = ''; i.draggable = false;
+  if (urls[id] || drawn(id)) i.src = iconURL(id); else { i.src = EMPTY; wanted.push([i, id]); if (!working) { working = true; setTimeout(develop, 12); } } return i;
+}
 export const iconMats = mats;
 export function iconMaterial(id) {
   if (!mats[id]) {

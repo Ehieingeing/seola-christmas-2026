@@ -4,6 +4,7 @@ import { CAST, PAPER } from '../../js/config.js';
 import { Sticker } from '../../js/actors.js';
 import { ITEMS, EMOTES, TEXT } from './data.js';
 import { iconMaterial } from './icons.js';
+import { checkMail } from './mail.js';
 import { save, addItem, spend, roomFor, touch } from './save.js';
 import { live, me, myName, line, loadWorld } from './net.js';
 import { check } from './sync.js';
@@ -152,6 +153,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
     if (m.t === 'joined') { sentAt = -9; tell(true); loadWorld(); onCount(peers.size); return; }
     if (m.t === 'lost') { [...peers.keys()].forEach((id) => leave(id, true)); onCount(0); return; }
     if (m.t === 'world') { clearTimeout(hear.timer); hear.timer = setTimeout(loadWorld, 250); return; }
+    if (m.t === 'mail') { if (m.w === save.who) { clearTimeout(hear.post); hear.post = setTimeout(checkMail, 300); } return; }
     if (m.t === 'bye') { leave(m.id); return; }
     let p = peers.get(m.id);
     if (m.t === 's') {

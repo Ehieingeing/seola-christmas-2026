@@ -21,7 +21,9 @@ import { createRoom } from './rooms.js';
 import { createBuild } from './build.js';
 import { createPlaces, failText } from './places.js';
 import { createSocial, dress } from './social.js';
-import { iconURL, iconMaterial, iconMats, icon } from './icons.js';
+import { iconURL, iconMaterial, iconMats, icon, useCamera } from './icons.js';
+import { createCamera } from './thumbs.js';
+import { mail, watchMail, checkMail, unread, inbox } from './mail.js';
 import { createPanels, won, josa, ago } from './panels.js';
 import { buildIsland, walkable, groundY, onSand, PLACE, DOORS, POND, SAND, riverX, inside } from './land.js';
 
@@ -50,10 +52,12 @@ async function start() {
   const fonts = [['400 60px "Single Day"', '곰실 상점 마을사무소 박물관 수족관 솔방울 찻집 종이섬 별점 설아호 광장 과수원 치즈네 숲 연못 내 집 터 다리 공사 중 꽃들판 바닷가 비행기'], ['700 60px Gaegu', '← 과수원 사무소 · 다리 → 치즈네 숲 내 집 터 다리 공사 중'], ['400 60px Jua', '31']];
   await Promise.race([Promise.all(fonts.map(([f, t]) => document.fonts.load(f, t).catch(() => null))), wait(4000)]);
   Object.values(CAST).forEach((c) => { if (!c.src.startsWith('../')) c.src = `../${c.src}`; });
-  const art = await loadCast(), asked = params.get('who'), known = CAST[asked] ? asked : save.who; let how = '';
+  const art = await loadCast(), asked = params.get('who'); let known = CAST[asked] ? asked : save.who, how = '', newcomer = firstVisit();
   /* 그 캐릭터의 기록을 서버에서 이어받은 다음에 섬을 만들어요 */
   await Promise.race([loadWorld(), wait(4000)]);
-  if (known) how = await openCharacter(known);
+  if (known) how = await openCharacter(known, true);
+  /* 섬이 새로 시작됐으면 처음 온 것처럼 환영 카드와 캐릭터 고르기부터 (생일 마을에서 온 사람은 이미 캐릭터를 골랐어요) */
+  if (how === 'reset') { newcomer = true; known = CAST[asked] ? asked : null; if (known) how = await openCharacter(known); }
   await whoAmI(); connect();
 
   /* ---------- 화면 ---------- */
@@ -61,6 +65,7 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, antialias: true, powerPreference: 'high-performance' });
   let pixelRatio = Math.min(devicePixelRatio || 1, touchDevice ? 1.75 : 2);
   renderer.setPixelRatio(pixelRatio);
+  useCamera(createCamera(renderer));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(); scene.fog = new THREE.Fog('#DDEBF5', 30, 78);
   const camera = new THREE.PerspectiveCamera(40, 1, .6, 460);
@@ -145,6 +150,7 @@ async function start() {
   let social = null;
   const panels = createPanels({ audio, tip, where: here, onMove: startMove, onSite: startSite, onGive: giveTo, onRescue: rescue, onBuild: (tab, id) => openBuild(tab, (t) => t.item === id), treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
     onLook() { if (social) social.refresh(); },
+    onGot(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); drawGoal(); },
     onCraft(id) { const fresh = !save.seen[id], s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); audio.fanfare(); goalStep('craft'); drawGoal(); return fresh; },
     friends: () => (social ? social.list.map((p) => ({ ...p, near: p.room === (room ? room.id : ''), go() { goal = { x: p.x, z: p.z + 1.4 }; } })) : []), onOpen() { audio.paper(); release(); }, onClose() { canvasEl.focus({ preventScroll: true }); } });
 
@@ -328,12 +334,12 @@ async function start() {
   /* ---------- 건물 드나들기 ---------- */
   const rooms = new Map(), keepers = {}; let guestArt = null;
   const shade = (on) => new Promise((r) => { const s = $('shade'); s.classList.toggle('on', on); setTimeout(r, reduceMotion ? 60 : 380); });
-  function tidyRoom() { if (!room) return; room.refresh(); room.spots.forEach((s) => { s.run = () => roomSpot(s); }); }
+  function tidyRoom() { if (room) room.refresh(); }
   /* 화면이 동그랗게 닫혔다 열리는 동안 방을 바꿔요 */
   async function goRoom(id, then) {
     if (busy || (id && room && room.id === id)) return; busy = true; release(); near = null; audio.paper(); await shade(true);
     if (id && !room) { out.x = pos.x; out.z = pos.z; }
-    if (id) { if (!rooms.has(id)) rooms.set(id, createRoom(id)); room = rooms.get(id); tidyRoom(); pos.x = 0; pos.z = room.d / 2 - 1.1; } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
+    if (id) { if (!rooms.has(id)) { const r = createRoom(id), again = r.refresh; r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } room = rooms.get(id); tidyRoom(); pos.x = 0; pos.z = room.d / 2 - 1.1; } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
     vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); if (social) { social.moved(); social.refresh(); }
     if (room && room.keeper && !keepers[room.keeper]) { const key = room.keeper, s = keepers[key] = new Sticker(key, guestArt[key]), [x, z] = room.at || RESIDENTS[key].at; cast.push(s); room.scene.add(s.root); s.root.position.set(x, key === 'turtle' ? 0 : .5, z);     /* 계산대 뒤에서는 발판 위에 서요 */ if (XMAS) dress(s, guestArt[key], { head: TREE_GIFT.hat }); s.spot = { x, z: z + 1.3, h: s.info.height + .5, r: 1.5, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) }; }
     moveCamera(0); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(room ? room.scene : scene, camera); busy = false; await shade(false); if (then) then();
@@ -345,9 +351,32 @@ async function start() {
       const day = today(); if (save.visit[t.o] === day) { tip(`${t.n}네 집이에요`); return; } save.visit[t.o] = day; coins(30); audio.coin(); note('coin', `${ISLAND.coin} 30개`); tip(`${t.n}네 집이에요. "놀러 와 줘서 고마워!" 쪽지와 ${ISLAND.coin} 30개가 있어요`, 4600);
     });
   }
+  /* 가구 써 보기: 짧은 소리와 종잇조각, 그리고 한마디 */
+  const PLAY = {
+    sleep: (s, p) => { audio.melody('E5:2 C5:2 G4:3', .3, 'sine', .22); p(10, ['#BFD8F5', '#FFFDF6'], { speed: .8, up: 1, gravity: -.4, life: 2.4 }); },
+    water: (s, p) => { audio.splash(); p(24, ['#8ACBF1', '#CFE8F6'], { speed: 1.6 }); },
+    steam: (s, p) => { audio.puff(); p(16, ['#FFFDF6', '#F3EBDA'], { speed: .7, up: 1.4, gravity: -.6, life: 1.8 }); },
+    cold: (s, p) => { audio.blow(); p(20, ['#CFE8F6', '#FFFFFF'], { speed: 1.2, up: .5, gravity: .6, life: 1.8 }); },
+    tune: () => audio.melody('G4:1 C5:1 E5:1 G5:2 E5:1 G5:3', .13, 'square', .1),
+    piano: (s, p) => { audio.melody('C5+E5:1 D5+F5:1 E5+G5:2 C5+E5:1 A4+C5:1 G4+B4:2 C5:1 E5:1 G5:1 C6:3', .17); p(12, [PAPER.pink, PAPER.yellow, PAPER.sky], { speed: 1.2, up: 2, gravity: .5 }); },
+    waltz: (s, p) => { audio.melody('C4:1 E5+G5:1 E5+G5:1 G3:1 D5+F5:1 D5+F5:1 C4:1 E5+G5:1 C5+E5:2', .25, 'triangle', .22); p(10, [PAPER.yellow, '#FFFDF6'], { speed: 1, up: 2, gravity: .4 }); },
+    bubble: (s, p) => { audio.splash(); p(40, ['#FFFFFF', '#CFE8F6', '#FBDDE3'], { speed: 1.3, up: 1.6, gravity: -.2, life: 2.4 }); },
+    fire: (s, p) => { audio.rustle(); p(18, ['#F9A13B', '#FFE27A', '#EC5448'], { speed: .8, up: 1.8, gravity: -.4, life: 1.4 }); },
+    spark: (s, p) => { audio.pick(); p(22, ['#FFE27A', '#FFFDF6'], { speed: 1.8, gravity: 1 }); },
+    bell: () => audio.melody('E4:3 E4:4', .35, 'sine', .4),
+    paint: (s, p) => { audio.rustle(); p(26, [PAPER.red, PAPER.yellow, PAPER.sky, PAPER.green], { speed: 2 }); },
+    score: (s, p) => { const n = (3 + Math.floor(Math.random() * 97)) * 100; audio.melody('C5:1 E5:1 G5:1 C6:1 G5:1 C6:2', .09, 'square', .1); p(24, CONFETTI, { speed: 2.2 }); return n > 8000 ? `${won(n)}점! 우와, 최고 기록이에요!` : `${won(n)}점! 한 판 더 할까요?`; },
+    love: (s, p) => { audio.melody('E5:1 G5:1 C6:2', .14, 'sine', .28); p(16, ['#F58FB0', '#F9C6DE'], { speed: 1.2, up: 2, gravity: .3 }); },
+    party: (s, p) => { audio.fanfare(); p(50, CONFETTI, { speed: 3.2 }); }
+  };
+  let playedAt = -999;
+  function playWith(s) {
+    if (performance.now() - playedAt < 700) return; playedAt = performance.now(); const [, text, effect] = ITEMS[s.use].use, p = (n, colors, o) => bits.burst([s.x, 1.3, s.z + .2], n, colors, o);
+    player.hop(.8, true); tip(PLAY[effect](s, p) || text, 3200);
+  }
   const TANK_NAME = { river: '강', pond: '연못', sea: '바다' };
   function roomSpot(s) {
-    if (s.exit) { leaveRoom(); return; }
+    if (s.exit) { leaveRoom(); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town'); return; } if (s === room.shelfSpot || s === room.shelf2) { panels.show('buy'); return; }
     if (s.item) { const m = world.museum[s.item], it = ITEMS[s.item]; scene_({ x: s.x, z: s.z }, () => talk.say(m ? it.name : '빈 진열대', m ? [it.note, `${m.n}님이 기증했어요.`] : ['아직 비어 있어요. 어떤 것이 들어올까요?'])); return; }
     if (s.tank) { const all = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === s.tank), have = all.filter((id) => world.museum[id]); scene_({ x: s.x, z: s.z }, () => talk.say(`${TANK_NAME[s.tank]} 수조`, have.length ? have.map((id) => `${ITEMS[id].name}: ${world.museum[id].n}님이 데려왔어요.`) : [`물만 찰랑찰랑. 아직 아무도 없어요.`])); }
@@ -485,7 +514,7 @@ async function start() {
     await takeOff({ plane, player, tween, audio, bits, text: `${EVENT_ISLAND.name}로 가는 중...`, url: `${EVENT_ISLAND.url}&who=${save.who}` });
   });
 
-  const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), viewDirty() { viewDirty = true; } });
+  const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), viewDirty() { viewDirty = true; } });
   const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onWork() { drawGoal(); } });
   const build = createBuild({ audio, tip, groundAt, onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
@@ -503,13 +532,25 @@ async function start() {
   };
   watchWorld(worldChanged);
   let firstWorld = true;
-  setInterval(() => { if (!document.hidden && world.mode !== 'device') loadWorld(); }, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadWorld(); });
+  const lookMail = () => { if (player && !leaving) checkMail(); };
+  setInterval(() => { if (!document.hidden && world.mode !== 'device') { loadWorld(); lookMail(); } }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadWorld(); lookMail(); } });
+
+  /* ---------- 우체통: 안 읽은 편지가 있으면 봉투가 둥둥 떠 있어요 ---------- */
+  const POST = { x: 10.75, z: -1.65 }, flags = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), iconMaterial('letter')); m.scale.setScalar(.78); m.frustumCulled = false; m.visible = false; scene.add(m); return m; });
+  let waiting = 0;
+  function flutter() { const h = waiting && !room ? myHouse() : null; flags[0].visible = waiting > 0 && !room; flags[1].visible = !!h; flags[0].position.set(POST.x, 2.05 + Math.sin(clock * 2.6) * .1, POST.z - .7); if (h) flags[1].position.set(h.x + 1.8, 1.95 + Math.sin(clock * 2.6 + 1) * .1, h.z + 1.5); flags.forEach((m) => { m.rotation.z = Math.sin(clock * 2) * .1; }); }
+  watchMail(() => { waiting = unread(); panels.refresh(); }, (list, first) => {
+    audio.pick(); note('letter', `새 편지 ${list.length}통`);
+    /* 비행기를 타고 오는 중이거나 창이 열려 있으면 기다렸다가 말해요 */
+    const say = () => { if (panels.open || mode !== 'play' || talk.open) { setTimeout(say, 1500); return; } if (unread()) tip(list.length > 1 ? `우체통에 새 편지가 ${list.length}통 있어요!` : `${list[0].n}에게서 편지가 왔어요! 우체통을 열어 보세요`, 5000); }; setTimeout(say, first ? 5200 : 300);
+  });
 
   const spots = [
     { ...PLACE.plane, h: 3.2, r: 5, label: '비행기 타기', weak: true, run: planeTalk },
     { x: PLACE.bridge.x - 3.3, z: 3, h: 2.6, r: 2.6, label: '다리 공사 돕기', on: () => !bridgeBuilt(), run: bridgeTalk },
     { ...DOORS.shop, h: 2.7, r: 1.7, label: '곰실 상점 들어가기', run: () => goRoom('shop') }, { ...DOORS.office, h: 3.1, r: 1.9, label: '마을사무소 들어가기', run: () => goRoom('office') },
+    { ...POST, h: 1.5, r: 1.25, label: '우체통 열기', run: () => panels.show('mail', {}) },
     ...land.rocks.map((r) => ({ x: r.x, z: r.z, h: 1.7, r: 2.2, label: '바위 두드리기', run: () => hitRock(r) })),
     ...(xmas ? [{ ...xmas.tree, h: 3.4, r: 3.2, weak: true, get label() { return save.met[giftKey] ? '트리 구경하기' : '선물 열어 보기'; }, run: treeGift }] : []),
     ...schools
@@ -557,7 +598,10 @@ async function start() {
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
   function groundAt(cx, cy) {
     v2.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(v2, camera);
-    const { origin: o, direction: d } = ray.ray; if (d.y > -.02) return null;
+    const { origin: o, direction: d } = ray.ray;
+    /* 방에서 꾸밀 때 벽을 누르면 벽 자리를 골라요 */
+    if (room && build.on && d.z < 0) { const q = (-room.d / 2 - o.z) / d.z, y = o.y + d.y * q; if (y > 0) return { x: o.x + d.x * q, z: -room.d / 2 }; }
+    if (d.y > -.02) return null;
     let y = 0, t = 0; for (let i = 0; i < 6; i++) { t = (y - o.y) / d.y; y = -bendDrop(o.z + d.z * t, camera.position.z); }
     return { x: o.x + d.x * t, z: o.z + d.z * t };
   }
@@ -800,7 +844,7 @@ async function start() {
     town.trees.forEach((q) => { if (q.shake > 0) { q.shake = Math.max(0, q.shake - dt * 1.4); q.tilt = Math.sin(q.shake * 26) * .12 * q.shake; q.fruit.tilt = q.tilt; } });
     land.rocks.forEach((r) => { if (r.bounce > 0) { r.base = r.base || r.s; r.bounce = Math.max(0, r.bounce - dt * 4); r.s = r.base * (1 - Math.sin(r.bounce * Math.PI) * .12); } });
     land.heaven.clouds.forEach((c, i) => { c.position.x = c.userData.x + Math.sin(clock * .05 + i * 2) * 2.5; c.rotation.z = Math.sin(clock * .4 + i) * .015; });
-    updatePlane(dt); updateFish(dt); town.frame(dt, view); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room) room.update(dt, clock); if (social) social.update(dt, clock);
+    updatePlane(dt); updateFish(dt); town.frame(dt, view); flutter(); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room) room.update(dt, clock); if (social) social.update(dt, clock);
     if (player) {
       if (leaving) { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else movePlayer(dt);
       [...Object.values(npcs), ...Object.values(keepers)].forEach((n) => { if (talk.open && $('talkName').textContent === n.info.name && $('talkNext').hidden) n.talking = .1; roam(n, dt); if (!busy && Math.random() < dt * .06) n.hop(.4); });
@@ -820,7 +864,7 @@ async function start() {
       if (XMAS) dress(s, guests[key], { head: TREE_GIFT.hat }); s.spot = { x, z, h: s.info.height + .5, r: 2.4, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) };
     });
     social = createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
-    $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal();
+    $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal(); checkMail();
     if (arrive && !reduceMotion) { mode = 'fly'; landed = false; flyT = 0; eye.set(-6, 10, 52); look.set(-16, 9, 10); audio.plane(FLY); setTimeout(() => { if (mode === 'fly' && !landed) $('skipBtn').hidden = false; }, 1200); return; }
     if (!arrive && save.pos && walkable(...save.pos)) [pos.x, pos.z] = save.pos;
     mode = 'play'; document.body.classList.remove('on-cover'); cameraFor(pos, 1); eye.copy(wantEye); look.copy(wantLook); footY = groundY(pos.x, pos.z); welcome();
@@ -835,19 +879,19 @@ async function start() {
   if (fromVillage) history.replaceState(null, '', location.pathname);
   await wait(250); raise();
   document.addEventListener('pointerdown', () => audio.autoStart(), { once: true }); document.addEventListener('keydown', () => audio.autoStart(), { once: true });
+  if (newcomer) {
+    $('helloTitle').textContent = XMAS ? HELLO.xmas : HELLO.title; $('helloArt').append(...HELLO.icons.map((id) => icon(id, 52))); $('helloText').append(...HELLO.lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
+    $('hello').hidden = false; $('helloBtn').focus({ preventScroll: true }); await new Promise((r) => $('helloBtn').addEventListener('click', r, { once: true })); audio.autoStart(); audio.paper(); greeted = true; $('hello').hidden = true;
+  }
   if (known) enter(known, fromVillage || !save.goals.office && !save.pos);
   else {
     let picked = false;
-    if (firstVisit()) {
-      $('helloTitle').textContent = XMAS ? HELLO.xmas : HELLO.title; $('helloArt').append(...HELLO.icons.map((id) => icon(id, 52))); $('helloText').append(...HELLO.lines.map((t) => Object.assign(document.createElement('p'), { textContent: t })));
-      $('hello').hidden = false; $('helloBtn').focus({ preventScroll: true }); await new Promise((r) => $('helloBtn').addEventListener('click', r, { once: true })); audio.autoStart(); audio.paper(); greeted = true; $('hello').hidden = true;
-    }
     ['bird', 'puppy', 'seola'].forEach((id) => {
       const b = document.createElement('button'), img = new Image(), name = document.createElement('b'), n = document.createElement('span'); b.type = 'button'; b.className = 'pick'; img.src = CAST[id].src; img.alt = ''; name.textContent = CAST[id].name; n.textContent = '기록 보는 중...'; peek(id).then((s) => { n.textContent = s ? `솔방울 ${won(s.coins)}개 · ${ago(s.at)}` : '처음부터 시작하기'; });
       b.append(img, name, n); b.addEventListener('click', async () => { if (picked) return; picked = true; audio.autoStart(); n.textContent = '불러오는 중...'; how = await openCharacter(id); await whoAmI(); worldChanged(); sproutAll(); enter(id, !save.goals.office && !save.pos); }); $('picks').append(b);
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });

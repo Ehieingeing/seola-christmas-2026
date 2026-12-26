@@ -1,7 +1,7 @@
 /* 캐릭터별 이어하기: 고른 캐릭터의 기록을 서버에 두고, 어느 폰이나 브라우저에서 들어와도 이어서 해요 */
 import { CAST } from '../../js/config.js';
 import { BAG } from './data.js';
-import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, onTouch } from './save.js';
+import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, startOver, onTouch } from './save.js';
 import { rpc, world } from './net.js';
 export { firstVisit } from './save.js';
 
@@ -10,7 +10,7 @@ const codeOf = (who) => `${here ? 'TEST' : 'CHAR'}${who.toUpperCase()}`.padEnd(1
 const run = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, '0')).join('');
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 const MOCK = `seola-island-mock${SUFFIX && '-as'}`;
-async function call(name, body, opts) {
+export async function call(name, body, opts) {
   if (!local) return rpc(name, body, opts);
   const box = JSON.parse(localStorage.getItem(MOCK) || '{}');      /* 내 컴퓨터에서 미리 볼 때는 실제 서버를 건드리지 않아요 */
   if (name === 'load_island') return box[body.p_code] || null;
@@ -41,6 +41,7 @@ function merge(p, q) {
   const [a, b] = p.at >= q.at ? [p, q] : [q, p], m = clean(a);
   ['coins', 'cap', 'rod', 'shoes', 'boost', 'kit', 'star'].forEach((k) => { m[k] = Math.max(a[k], b[k]); });
   ['stash', 'next', 'met', 'goals', 'count'].forEach((k) => { m[k] = most(a[k], b[k]); });
+  Object.entries(b.mail).forEach(([id, v]) => { m.mail[id] = (m.mail[id] || 0) | v; });
   m.name = a.name || b.name; m.wear = { head: a.wear.head || b.wear.head, hand: a.wear.hand || b.wear.hand };
   Object.entries(b.visit).forEach(([k, v]) => { if (!(Number(m.visit[k]) >= Number(v))) m.visit[k] = v; });
   Object.entries(b.seen).forEach(([id, s]) => { const t = m.seen[id] || { n: 0, max: 0 }; m.seen[id] = { n: Math.max(t.n, s.n), max: Math.max(t.max, s.max) }; });
@@ -57,12 +58,12 @@ async function keyOf(remote, mine) {
   catch { return remote.key; }
 }
 
-/* ---------- 들어오기: 'back' 서버 기록으로 이어하기 · 'merged' 합침 · 'mine' 이 기기 기록 · 'new' 처음 ---------- */
+/* ---------- 들어오기: 'back' 서버 기록으로 이어하기 · 'merged' 합침 · 'mine' 이 기기 기록 · 'new' 처음 · 'reset' 섬이 새로 시작돼서 환영 카드부터 ---------- */
 export const cloud = { state: 'wait', at: 0 };
-export async function openCharacter(who) {
+export async function openCharacter(who, atStart = false) {
   if (save.who && save.who !== who) flush();
   let mine = readSlot(who), last = readLink(who), d = null;
-  try { d = await load(codeOf(who)); cloud.state = 'on'; if (wiped(d, last)) { retire(who); mine = last = null; } } catch (e) { console.warn('island load', e); cloud.state = 'off'; }
+  try { d = await load(codeOf(who)); cloud.state = 'on'; if (wiped(d, last)) { retire(who); mine = last = null; if (atStart) { startOver(); return 'reset'; } } } catch (e) { console.warn('island load', e); cloud.state = 'off'; }
   let how = mine ? 'mine' : 'new';
   if (!d) become(who, mine || fresh());
   else {
