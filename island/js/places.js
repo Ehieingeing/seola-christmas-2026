@@ -1,6 +1,6 @@
 /* 꾸미기에서 놓는 곳마다 다른 일: 섬 위(townPlace)와 우리 집 안(homePlace). 값 치르기와 되돌려 받기도 여기서 해요 */
-import { ITEMS, TOWN, HOME } from './data.js';
-import { save, addItem, spend } from './save.js';
+import { ITEMS, TOWN, HOME, costOf } from './data.js';
+import { save, addItem, spend, countOf } from './save.js';
 import { me, world, myHouse, siteOf, isOpen, addThing, moveThing, edit, setHome } from './net.js';
 import { stars } from './town.js';
 
@@ -43,8 +43,24 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
   /* 집 안: 가구 목록을 통째로 바꿔 저장해요 */
   const handle = (q) => ({ id: q.join(), k: 'decor', data: { i: q[0] }, x: q[1], z: q[2], r: q[3] });
   const items = () => (myHouse() ? myHouse().data.items : []), store = (list) => setHome({ ...myHouse().data, items: list });
+  /* 인테리어 바꾸기: 고르면 방에 먼저 입혀 보고, 마음에 들면 한꺼번에 바꿔요. 없는 벽지와 바닥은 그때 사요 */
+  const wrapId = (key, i) => { const p = HOME[key][i]; return p.id ? `${key === 'paper' ? 'wp' : 'fl'}-${p.id}` : null; };
+  const interior = {
+    now: (key) => ({ ...myHouse().data, ...getRoom().look })[key],
+    /* 아직 없으면 값, 있거나 공짜면 0 */
+    cost(key, i) { const id = wrapId(key, i); return !id || countOf(id) || myHouse().data[key] === i ? 0 : costOf(id); },
+    try(key, i) { const r = getRoom(), look = { ...r.look, [key]: i }; Object.keys(look).forEach((k) => { if (myHouse().data[k] === look[k]) delete look[k]; }); r.look = Object.keys(look).length ? look : null; r.refresh(); },
+    get changed() { const r = getRoom(); return !!(r && r.look); },
+    get total() { const look = getRoom().look || {}; return Object.entries(look).reduce((n, [k, i]) => n + interior.cost(k, i), 0); },
+    reset() { const r = getRoom(); if (r && r.look) { r.look = null; r.refresh(); } },
+    async apply() {
+      const look = { ...getRoom().look }, sum = interior.total, bought = Object.entries(look).filter(([k, i]) => interior.cost(k, i)).map(([k, i]) => wrapId(k, i));
+      const res = await setHome({ ...myHouse().data, ...look }); if (res !== 'ok') { tip(failText(res)); return false; }
+      if (sum) coins(-sum); bought.forEach((id) => addItem(id)); interior.reset(); return true;
+    }
+  };
   const homePlace = {
-    inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, tabs: ['decor', 'move'], test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
+    inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, tabs: ['paper', 'floor', 'curtain', 'light', 'decor', 'move'], look: interior, test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
     at(x, z) {
       /* 벽을 눌렀으면 벽에 건 것부터 찾아요 */
       const wall = z < .3 - getRoom().d / 2, hung = items().map(handle).find((h) => ITEMS[h.data.i].wall && Math.abs(h.x - x) < (ITEMS[h.data.i].w || 1) / 2 + .1); if (wall && hung) return hung;

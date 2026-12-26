@@ -21,7 +21,7 @@ const decor = (i) => { const id = pick(i, ITEMS); return id && ITEMS[id].kind ==
 export function tidyHome(h) {
   const o = h && typeof h === 'object' ? h : {}, c = (k) => int(o[k], 0, HOME[k].length - 1);
   /* items: 집 안 가구 [이름, x, z, 방향] */
-  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), paper: c('paper'), floor: c('floor'),
+  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), paper: c('paper'), floor: c('floor'), curtain: c('curtain'), light: c('light'),
     items: (Array.isArray(o.items) ? o.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 3)]) };
 }
 const TIDY = {

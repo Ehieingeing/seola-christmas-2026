@@ -148,7 +148,7 @@ async function start() {
     touch(); drawGoal();
   }
   let social = null;
-  const panels = createPanels({ audio, tip, where: here, onMove: startMove, onSite: startSite, onGive: giveTo, onRescue: rescue, onBuild: (tab, id) => openBuild(tab, (t) => t.item === id), treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
+  const panels = createPanels({ audio, tip, where: here, onMove: startMove, onSite: startSite, onGive: giveTo, onRescue: rescue, onDecor: (tab) => interior(tab), onBuild: (tab, id) => openBuild(tab, (t) => t.item === id), treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
     onLook() { if (social) social.refresh(); },
     onGot(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); drawGoal(); },
     onCraft(id) { const fresh = !save.seen[id], s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); audio.fanfare(); goalStep('craft'); drawGoal(); return fresh; },
@@ -340,14 +340,14 @@ async function start() {
     if (busy || (id && room && room.id === id)) return; busy = true; release(); near = null; audio.paper(); await shade(true);
     if (id && !room) { out.x = pos.x; out.z = pos.z; }
     if (id) { if (!rooms.has(id)) { const r = createRoom(id), again = r.refresh; r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } room = rooms.get(id); tidyRoom(); pos.x = 0; pos.z = room.d / 2 - 1.1; } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
-    vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); if (social) { social.moved(); social.refresh(); }
+    vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); $('roomBtn').hidden = !(room && room.homeOwner === me.id); if (social) { social.moved(); social.refresh(); }
     if (room && room.keeper && !keepers[room.keeper]) { const key = room.keeper, s = keepers[key] = new Sticker(key, guestArt[key]), [x, z] = room.at || RESIDENTS[key].at; cast.push(s); room.scene.add(s.root); s.root.position.set(x, key === 'turtle' ? 0 : .5, z);     /* 계산대 뒤에서는 발판 위에 서요 */ if (XMAS) dress(s, guestArt[key], { head: TREE_GIFT.hat }); s.spot = { x, z: z + 1.3, h: s.info.height + .5, r: 1.5, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) }; }
     moveCamera(0); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(room ? room.scene : scene, camera); busy = false; await shade(false); if (then) then();
   }
   const leaveRoom = (then) => goRoom(null, then);
   function enterHome(t) {
     goRoom(`home:${t.o}`, () => {
-      if (t.o === me.id) { if (!t.data.items.length) tip('꾸미기를 누르면 가구를 놓을 수 있어요', 4200); return; }
+      if (t.o === me.id) { if (!t.data.items.length) tip('왼쪽 아래 인테리어를 누르면 방을 꾸밀 수 있어요', 4200); return; }
       const day = today(); if (save.visit[t.o] === day) { tip(`${t.n}네 집이에요`); return; } save.visit[t.o] = day; coins(30); audio.coin(); note('coin', `${ISLAND.coin} 30개`); tip(`${t.n}네 집이에요. "놀러 와 줘서 고마워!" 쪽지와 ${ISLAND.coin} 30개가 있어요`, 4600);
     });
   }
@@ -377,7 +377,7 @@ async function start() {
   const TANK_NAME = { river: '강', pond: '연못', sea: '바다' };
   function roomSpot(s) {
     if (s.exit) { leaveRoom(); return; } if (s.use) { playWith(s); return; }
-    if (s === room.board) { panels.show('town'); return; } if (s === room.shelfSpot || s === room.shelf2) { panels.show('buy'); return; }
+    if (s === room.board) { panels.show('town'); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
     if (s.item) { const m = world.museum[s.item], it = ITEMS[s.item]; scene_({ x: s.x, z: s.z }, () => talk.say(m ? it.name : '빈 진열대', m ? [it.note, `${m.n}님이 기증했어요.`] : ['아직 비어 있어요. 어떤 것이 들어올까요?'])); return; }
     if (s.tank) { const all = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === s.tank), have = all.filter((id) => world.museum[id]); scene_({ x: s.x, z: s.z }, () => talk.say(`${TANK_NAME[s.tank]} 수조`, have.length ? have.map((id) => `${ITEMS[id].name}: ${world.museum[id].n}님이 데려왔어요.`) : [`물만 찰랑찰랑. 아직 아무도 없어요.`])); }
   }
@@ -404,8 +404,8 @@ async function start() {
       }
       if (id === 'penguin' && !save.rod) { save.rod = 1; touch(); audio.fanfare(); player.hop(.9, true); note('rod', '낚싯대를 받았어요!'); goalStep('rod'); return; }
       if (id === 'bear') {
-        const pick = await talk.say('bear', [first ? '그래서, 뭘 도와줄까?' : '어서 와! 뭘 도와줄까?'], [['sell', '팔래요'], ['buy', '살래요'], ['chat', '얘기하자'], ['bye', '다음에']]);
-        if (pick === 'sell' || pick === 'buy') { panels.show(pick); return; }
+        const pick = await talk.say('bear', [first ? '그래서, 뭘 도와줄까?' : '어서 와! 뭘 도와줄까?'], [['sell', '팔래요'], ['home', '가구·벽지 살래요'], ['buy', '다른 물건 살래요'], ['chat', '얘기하자'], ['bye', '다음에']]);
+        if (pick === 'sell') { panels.show('sell'); return; } if (pick === 'home' || pick === 'buy') { panels.show('buy', pick === 'home' ? 'furn' : 'wear'); return; }
         if (pick === 'chat') await talk.say('bear', chatOf(id)); return;
       }
       if (id === 'turtle' || id === 'turtle2') {
@@ -478,12 +478,19 @@ async function start() {
   /* ---------- 우리 집 · 놀러 가기 ---------- */
   async function homeTalk(t) {
     if (t.o !== me.id) { enterHome(t); return; } let pick = null;
-    await scene_({ x: t.x, z: t.z + 1 }, async () => { pick = await talk.say('우리 집', ['무엇을 할까요?'], [['in', '들어가기'], ['home', '집 고치기'], ['move', '이사하기'], ['no', '다음에']]); });
-    if (pick === 'in') enterHome(t); if (pick === 'home') panels.show('home'); if (pick === 'move') startMove();
+    await scene_({ x: t.x, z: t.z + 1 }, async () => { pick = await talk.say('우리 집', ['무엇을 할까요?'], [['in', '들어가기'], ['deco', '인테리어 바꾸기'], ['home', '집 고치기'], ['move', '이사하기'], ['no', '다음에']]); });
+    if (pick === 'in') enterHome(t); if (pick === 'deco') interior('paper'); if (pick === 'home') panels.show('home'); if (pick === 'move') startMove();
   }
+  /* 인테리어 바꾸기: 어디에 있든 우리 집 안으로 들어가서 바로 시작해요. 나올 때는 집 앞으로 나와요 */
+  function interior(tab) {
+    const h = myHouse(), id = h && `home:${me.id}`, go = () => { audio.paper(); build.start(places.homePlace, 0, 0, tab); }; if (!h) { audio.nibble(); tip('먼저 텐트를 쳐 주세요'); return; }
+    if (room && room.id === id) { go(); return; } const far = !!room; goRoom(id, () => { if (far) { const p = homeFront(h); if (p) { out.x = p.x; out.z = p.z; } } go(); });
+  }
+  const homeFront = (h) => [[0, 2.5], [2.6, 1.8], [-2.6, 1.8], [0, 3.4], [0, -2.6]].map(([dx, dz]) => ({ x: h.x + dx, z: h.z + dz })).find((p) => walkable(p.x, p.z));
+  $('roomBtn').addEventListener('click', () => { if (free() && room && room.homeOwner === me.id) interior('paper'); });
   /* 집을 놓으면 그 앞에 서요 */
   function onHouse(first) {
-    const h = myHouse(); if (!h) return; for (const [dx, dz] of [[0, 2.5], [2.6, 1.8], [-2.6, 1.8], [0, 3.4], [0, -2.6]]) { const p = { x: h.x + dx, z: h.z + dz }; if (walkable(p.x, p.z)) { pos.x = p.x; pos.z = p.z; break; } }
+    const h = myHouse(); if (!h) return; const p = homeFront(h); if (p) { pos.x = p.x; pos.z = p.z; }
     audio.fanfare(); player.hop(1, true); goalStep('home'); setTimeout(() => tip(first ? (save.kit ? '텐트를 쳤어요! 이제 안에 들어가고, 색도 바꿀 수 있어요' : '텐트를 쳤어요! 마을사무소에서 입주 신고를 하면 삽과 물뿌리개도 줘요') : '이사 완료! 새 자리가 마음에 드나요?', 4600), first ? 4600 : 300);
   }
 

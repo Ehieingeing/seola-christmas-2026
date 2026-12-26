@@ -166,6 +166,12 @@ export const HOME = {
   door: ['#C97B3F', '#E8483C', '#3D8FD6', '#3FAE5A', '#8E6BD0', '#F58FB0'],
   /* 집 안: 벽지와 바닥, 방 크기 [가로, 세로], 가구 수 */
   paper: PAPERS, floor: FLOORS,
+  /* 커튼 색과 방 조명은 공짜. h, s 는 [색, 세기] (하늘빛과 햇빛), out 은 방 바깥 색 */
+  curtain: [{ c: '#F9C7D5', name: '분홍 커튼' }, { c: '#F7D774', name: '노랑 커튼' }, { c: '#8FC4EE', name: '하늘 커튼' }, { c: '#A5D18C', name: '연두 커튼' }, { c: '#C3ABEA', name: '보라 커튼' }, { c: '#E8685C', name: '빨강 커튼' }, { c: '#FFFDF6', name: '하얀 커튼' }, { c: '#5B6FA8', name: '남색 커튼' }],
+  light: [
+    { c: '#FFF3C4', name: '환한 조명', h: ['#FFFFFF', 2.1], s: ['#FFE9CC', 1.7], out: '#4B3A4F' }, { c: '#FFB96B', name: '노을 조명', h: ['#FFDDB8', 1.75], s: ['#FFB070', 1.9], out: '#5A3A3A' }, { c: '#F9B7CF', name: '벚꽃 조명', h: ['#FFDDE8', 1.95], s: ['#FFC2D2', 1.5], out: '#553A50' },
+    { c: '#A9DCC4', name: '숲속 조명', h: ['#DDF7E2', 1.85], s: ['#E8F5B8', 1.4], out: '#2F4A44' }, { c: '#9CC8F2', name: '물빛 조명', h: ['#CFE6FF', 1.8], s: ['#BFE0FF', 1.3], out: '#2E4468' }, { c: '#5C67A8', name: '달밤 조명', h: ['#A9B4F0', 1.2], s: ['#FFD9A0', .95], out: '#20233F' }
+  ],
   room: [[6, 5], [8, 6], [10.5, 7]], items: 60
 };
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];

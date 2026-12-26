@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MAT } from '../../js/paper.js';
 import { touchDevice } from '../../js/ui.js';
-import { ITEMS, PATHS, FENCES, FIELD_COST, FLOWERS } from './data.js';
+import { ITEMS, HOME, PATHS, FENCES, FIELD_COST, FLOWERS } from './data.js';
 import { save, countOf } from './save.js';
 import { preview } from './decor.js';
 import { icon } from './icons.js';
@@ -11,6 +11,7 @@ import { icon } from './icons.js';
 const $ = (id) => document.getElementById(id);
 const GHOST = {}; Object.entries(MAT).forEach(([n, m]) => { GHOST[n] = m.clone(); Object.assign(GHOST[n], { transparent: true, opacity: .78, depthWrite: true }); });
 const GOOD = new THREE.Color('#C8F7C0'), BAD = new THREE.Color('#FF9A92'), CELL = [new THREE.Color('#FF4B3E'), new THREE.Color('#4BD65C')];
+const TRY = ['paper', 'floor', 'curtain', 'light'];     /* 방에 먼저 입혀 보는 것들 */
 const TILE = ['path', 'field', 'flower', 'fence'];      /* 이어서 놓는 것들 */
 /* 물건마다 칸에 맞추기: 짝수 칸은 선 위에, 홀수 칸은 칸 가운데에 */
 const STEP = { path: 1, field: 1, flower: 1 };
@@ -24,7 +25,9 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
 
   /* ---------- 고를 수 있는 것 ---------- */
   const has = (kind) => Object.keys(save.stash).filter((id) => ITEMS[id] && ITEMS[id].kind === kind);
+  const looks = (key) => () => HOME[key].map((p, i) => ({ look: key, i, name: p.name, c: ['curtain', 'light'].includes(key) ? p.c : null, icon: `${key}:${i}`, cost: place.look.cost(key, i) }));
   const LISTS = {
+    paper: looks('paper'), floor: looks('floor'), curtain: looks('curtain'), light: looks('light'),
     move: () => [{ mode: 'move', icon: 'hand', name: '집어서 옮기기' }, { mode: 'erase', icon: 'broom', name: '치우기' }],
     home: () => place.houseTools(),
     tree: () => has('sapling').map((id) => ({ kind: 'tree', data: { k: ITEMS[id].tree, small: 1 }, item: id, icon: id, name: ITEMS[id].name.replace(' 묘목', ''), n: countOf(id) })),
@@ -33,15 +36,27 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
     fence: () => FENCES.map((p, s) => ({ kind: 'fence', data: { s }, cost: p.cost, icon: `fence${s}`, name: p.name })),
     decor: () => has('decor').filter((id) => place.inside || !ITEMS[id].wall).map((id) => ({ kind: 'decor', data: { i: id }, item: id, icon: id, name: ITEMS[id].name, n: countOf(id) }))
   };
-  const TABS = { move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
+  const TABS = { paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
   const EMPTY = { tree: '묘목이 없어요. 곰실 상점에서 살 수 있어요.', decor: '가진 가구와 장식이 없어요. 만들기에서 만들거나 곰실 상점에서 사 보세요!', home: '집을 놓으려면 먼저 마을사무소에 들러 주세요.' };
   function button(cls, ...kids) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.append(...kids); return b; }
   function draw() {
-    tabsEl.replaceChildren(...place.tabs.map((t) => { const b = button(`tab${t === tab ? ' on' : ''}`, TABS[t]); b.setAttribute('aria-pressed', String(t === tab)); b.addEventListener('click', () => { audio.paper(); open(t); }); return b; }));
-    const list = LISTS[tab]();
-    listEl.replaceChildren(...(list.length ? list.map((t) => { const act = tool && ((t.mode && t.mode === tool.mode) || (t.kind && t.kind === tool.kind && !tool.from && JSON.stringify(t.data) === JSON.stringify(tool.data)));
+    tabsEl.replaceChildren(...place.tabs.map((t) => { const b = button(`tab${t === tab ? ' on' : ''}`, t === 'decor' && place.inside ? '가구' : TABS[t]); b.setAttribute('aria-pressed', String(t === tab)); b.addEventListener('click', () => { audio.paper(); open(t); }); return b; }));
+    const list = LISTS[tab](), x = listEl.scrollLeft;
+    listEl.replaceChildren(...(list.length ? list.map((t) => { if (t.look) return swatch(t); const act = tool && ((t.mode && t.mode === tool.mode) || (t.kind && t.kind === tool.kind && !tool.from && JSON.stringify(t.data) === JSON.stringify(tool.data)));
       const b = button(`pill${act ? ' on' : ''}`, icon(t.icon, 38), `${t.name}${t.n ? ` ×${t.n}` : ''}`); b.setAttribute('aria-pressed', String(!!act)); if (t.cost) { const c = document.createElement('span'); c.className = 'price'; c.append(icon('coin', 18), String(t.cost)); b.append(c); } b.addEventListener('click', () => { audio.pop(); pick(t); }); return b; }) : [Object.assign(document.createElement('p'), { className: 'hint', textContent: EMPTY[tab] || '' })]));
+    if (tab === shown) listEl.scrollLeft = x; else { shown = tab; listEl.scrollLeft = 0; const now = list[0] && list[0].look && listEl.querySelector('.on'); if (now) listEl.scrollLeft = now.offsetLeft - listEl.offsetLeft - 40; }
     drawButtons();
+  }
+  /* 벽지 · 바닥 · 커튼 · 조명 견본: 누르면 방에 입혀 봐요 */
+  let shown = '';
+  function swatch(t) {
+    const act = place.look.now(t.look) === t.i, art = t.c ? document.createElement('span') : icon(t.icon, 50), label = document.createElement('span'); if (t.c) { art.className = t.look === 'light' ? 'chipc bulb' : 'chipc'; art.style.background = t.c; } label.textContent = t.name;
+    if (t.cost) { const c = document.createElement('span'); c.className = 'price'; c.append(icon('coin', 18), String(t.cost)); label.append(c); }
+    const b = button(`pill look${act ? ' on' : ''}`, art, label); b.setAttribute('aria-pressed', String(act)); b.addEventListener('click', () => { if (busy) return; audio.pop(); place.look.try(t.look, t.i); draw(); }); return b;
+  }
+  async function wearLook() {
+    const L = place.look, sum = L.total; if (busy) return; if (sum > save.coins) { audio.nibble(); tip(`솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요`); return; }
+    busy = true; drawButtons(); const ok = await L.apply(); busy = false; if (ok) { audio.fanfare(); tip(sum ? '새로 사서 바꿨어요! 친구들에게도 보여요' : '바꿨어요! 친구들에게도 보여요'); } else audio.nibble(); if (on) draw();
   }
   function drawButtons() {
     const act = (label, cls, fn, off) => { const b = button(`btn ${cls}`, label); b.disabled = !!off; b.addEventListener('click', fn); return b; }, out = [];
@@ -51,9 +66,12 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
       if (tool.from) out.push(act('그대로 두기', 'plain', () => { audio.paper(); drop(); }));
       out.push(act(tool.from ? '여기로 옮기기' : '여기에 놓기', 'green', put, !res || !res.ok || busy));
     }
-    out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', close)); btns.replaceChildren(...out);
-    whyEl.textContent = !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구나 벽 장식을 눌러 주세요.' : '옮길 나무, 집, 장식을 눌러 주세요. 나무는 누구나 옮길 수 있어요.') : tool.mode === 'erase' ? '치울 것을 누르거나 문질러 주세요.' : !res ? '' : res.ok ? `초록색이에요! ${touchDevice ? '놓기를 눌러 주세요.' : '눌러서 놓아 주세요.'}${res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
-    whyEl.className = `why${tool && tool.kind && res ? (res.ok ? ' good' : ' bad') : ''}`;
+    const trial = place.look && place.look.changed && !(tool && tool.kind), sum = trial ? place.look.total : 0;
+    if (trial) out.push(act('원래대로', 'plain', () => { audio.paper(); place.look.reset(); draw(); }, busy), act(sum ? `사서 바꾸기 (${sum.toLocaleString('ko-KR')})` : '이대로 바꾸기', 'green', wearLook, busy));
+    else out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', () => { if (place.look && place.look.changed) { audio.paper(); drop(); } else close(); }));
+    btns.replaceChildren(...out);
+    whyEl.textContent = trial ? (sum > save.coins ? `입혀 보는 중이에요. 솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요.` : '입혀 보는 중이에요. 마음에 드나요?') : place.look && TRY.includes(tab) ? '눌러서 방에 먼저 입혀 보세요.' : !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구나 벽 장식을 눌러 주세요.' : '옮길 나무, 집, 장식을 눌러 주세요. 나무는 누구나 옮길 수 있어요.') : tool.mode === 'erase' ? '치울 것을 누르거나 문질러 주세요.' : !res ? '' : res.ok ? `초록색이에요! ${touchDevice ? '놓기를 눌러 주세요.' : '눌러서 놓아 주세요.'}${res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
+    whyEl.className = `why${trial && sum > save.coins ? ' bad' : tool && tool.kind && res ? (res.ok ? ' good' : ' bad') : ''}`;
   }
 
   /* ---------- 미리보기 ---------- */
@@ -117,7 +135,7 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
   function up() { painting = false; lastTile = ''; if (pointer) { if (pointer.type === 'touch') pointer = null; else pointer.down = false; } }
   const KEY = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
   function key(code, dir) {
-    if (code === 'Escape') { if (tool && tool.kind) { audio.paper(); drop(); } else close(); return true; } if (code === 'KeyR') { turn(); return true; } if (['Space', 'Enter'].includes(code)) { put(); return true; }
+    if (code === 'Escape') { if (tool && tool.kind) { audio.paper(); drop(); } else if (place.look && place.look.changed) { if (!busy) { audio.paper(); place.look.reset(); draw(); } } else close(); return true; } if (code === 'KeyR') { turn(); return true; } if (['Space', 'Enter'].includes(code)) { put(); return true; }
     if (dir) { const s = STEP[tool && tool.kind] || .5, [dx, dz] = KEY[dir]; pointer = null; if (tool && tool.kind) moveTo(at.x + dx * s, at.z + dz * s); else { focus.x += dx; focus.z += dz; } return true; } return false;
   }
 
@@ -129,6 +147,6 @@ export function createBuild({ audio, tip, groundAt, onOpen, onClose }) {
 
   function open(t, first) { tab = t || place.tabs[0]; drop(true); draw(); if (tab === 'move') pick({ mode: 'move' }); else if (first) { const g = LISTS[tab]().find(first); if (g) pick(g); } }
   function start(p, x, z, t, first) { place = p; on = true; focus = { x, z, far: true }; pointer = null; bar.hidden = false; document.body.classList.add('building'); onOpen(); open(t, first); }
-  function close() { if (!on) return; drop(true); on = false; painting = false; bar.hidden = true; document.body.classList.remove('building'); if (cells.parent) cells.parent.remove(cells); onClose(); }
+  function close() { if (!on) return; drop(true); shown = ''; if (place.look) place.look.reset(); on = false; painting = false; bar.hidden = true; document.body.classList.remove('building'); if (cells.parent) cells.parent.remove(cells); onClose(); }
   return { get cover() { return bar.offsetHeight / innerHeight; }, get on() { return on; }, get focus() { return focus; }, get state() { return { tool, at, res, tab }; }, start, close, down, move, up, key, frame, redraw() { if (on) { if (tool && tool.kind) check(); draw(); } }, moveTo, put, turn };
 }

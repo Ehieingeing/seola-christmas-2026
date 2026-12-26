@@ -27,7 +27,7 @@ export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00
 
 const nameOf = (key) => (KEEPERS[key] || VILLAGERS[key]).name;
 
-export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onMove, onSite, onGive, onRescue, treesOf, friends, tip, where }) {
+export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onMove, onSite, onGive, onRescue, onDecor, treesOf, friends, tip, where }) {
   const modal = $('modal'), bodyEl = $('modalBody'), letter = modal.querySelector('.letter');
   let lastFocus = null;
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
@@ -94,27 +94,34 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
   const purse = () => el('div', 'purse', '내 솔방울', price(save.coins));
 
   /* ---------- 상점: 사기 ---------- */
-  const AISLES = { ...GROUPS, room: '벽지·바닥', wear: '멋·간식', seed: '씨앗', tool: '도구' }, forSale = Object.keys(ITEMS).filter((id) => ITEMS[id].cost); let aisle = 'furn';
-  const SIGN = { furn: '집에 놓을 큰 가구예요.', prop: '집 안을 아기자기하게 꾸며요.', wall: '벽 장식은 집 안 벽에 걸고, 깔개는 밟고 다녀요.', yard: '마당과 섬 어디에나 놓아요.', room: '한 번 사면 집 고치기에서 언제든 바꿔 써요.', wear: '쓰고 들고 먹는 것들이에요.', seed: '밭과 마당에 심어요.', tool: '섬살이에 도움이 되는 물건이에요.' };
+  const AISLES = { furn: GROUPS.furn, prop: GROUPS.prop, wall: GROUPS.wall, paper: '벽지', floor: '바닥재', yard: GROUPS.yard, wear: '멋·간식', seed: '씨앗', tool: '도구' }, forSale = Object.keys(ITEMS).filter((id) => ITEMS[id].cost); let aisle = 'furn';
+  const SIGN = { furn: '집에 놓을 큰 가구예요.', prop: '집 안을 아기자기하게 꾸며요.', wall: '벽 장식은 집 안 벽에 걸고, 깔개는 밟고 다녀요.', yard: '마당과 섬 어디에나 놓아요.', paper: '한 번 사면 언제든 다시 바를 수 있어요.', floor: '한 번 사면 언제든 다시 깔 수 있어요.', wear: '쓰고 들고 먹는 것들이에요.', seed: '밭과 마당에 심어요.', tool: '섬살이에 도움이 되는 물건이에요.' };
   function buy(said) {
     const y = said ? bodyEl.scrollTop : 0, tabs = el('div', 'tabs many', Object.entries(AISLES).map(([k, t]) => { const b = el('button', `tab${aisle === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(aisle === k)); b.addEventListener('click', () => { aisle = k; audio.paper(); buy(); bodyEl.scrollTop = 0; }); return b; }));
     const top = [...head('곰실 상점', said || SIGN[aisle]), purse(), tabs], short = (n) => { audio.nibble(); buy(`${ISLAND.coin}이 ${won(n - save.coins)}개 모자라요.`); };
     if (aisle === 'tool') show(top, tools_()); else if (aisle === 'seed') show(top, seeds()); else {
-      const list = forSale.filter((id) => { const it = ITEMS[id]; return aisle === 'room' ? isSurface(id) : aisle === 'wear' ? ['wear', 'food'].includes(it.kind) : it.group === aisle; }), sale = onSale();
+      const list = forSale.filter((id) => { const it = ITEMS[id]; return aisle === 'wear' ? ['wear', 'food'].includes(it.kind) : isSurface(id) ? it.kind === aisle : it.group === aisle; }), sale = onSale(), mine = myHouse();
       const card = (id) => {
-        const it = ITEMS[id], cost = costOf(id), has = countOf(id), once = isSurface(id), done = once && has;
-        const b = btn(done ? '샀어요' : '사기', done || save.coins < cost ? 'plain' : 'green', () => {
+        const it = ITEMS[id], cost = costOf(id), has = countOf(id), once = isSurface(id), lay = it.kind === 'paper' ? '바르기' : '깔기', used = once && mine && mine.data[it.kind] === it.at;
+        /* 이미 산 벽지와 바닥재는 여기서 바로 우리 집에 발라요 */
+        const done = once && has && (used || !mine); if (once && has && !done) { const b = btn(lay, '', () => layOn(it)); b.setAttribute('aria-label', `${it.name} 우리 집에 ${lay}`); return el('div', 'good has', icon(id, 60), el('div', '', el('b', '', it.name), el('p', '', it.note), el('span', 'cost', '샀어요')), b); }
+        const b = btn(done ? (used ? '쓰는 중' : '샀어요') : '사기', done || save.coins < cost ? 'plain' : 'green', () => {
           if (save.coins < cost) { short(cost); return; } if (!addItem(id)) { audio.nibble(); buy('가방이 꽉 차서 담을 수 없어요. 먼저 물건을 팔아 주세요.'); return; }
-          onCoins(-cost); onGot(id); audio.pick(); let more = it.wall ? '집에 들어가 꾸미기에서 벽에 걸어 보세요.' : once ? '집 고치기에서 바를 수 있어요.' : it.kind === 'food' ? '가방에서 먹을 수 있어요.' : '꾸미기에서 놓아 보세요.';
+          onCoins(-cost); onGot(id); audio.pick(); let more = it.wall ? '집에 들어가 꾸미기에서 벽에 걸어 보세요.' : once ? (mine ? `${lay}를 누르면 우리 집에 바로 ${it.kind === 'paper' ? '발라요' : '깔아요'}.` : '집을 지으면 쓸 수 있어요.') : it.kind === 'food' ? '가방에서 먹을 수 있어요.' : '꾸미기에서 놓아 보세요.';
           if (it.kind === 'wear') { if (!save.wear[it.slot]) { save.wear[it.slot] = id; touch(); onLook(); more = '바로 써 봤어요!'; } else more = '가방의 보관함에서 바꿔 쓸 수 있어요.'; } buy(`${josa(it.name, '을', '를')} 샀어요! ${more}`);
         }); b.disabled = !!done; b.setAttribute('aria-label', `${it.name} ${done ? '샀어요' : '사기'}`);
         return el('div', `good${done ? ' has' : ''}`, icon(id, 60), el('div', '', el('b', '', it.name, has && !once ? el('small', '', ` ${has}개 있음`) : null), el('p', '', it.note), el('span', 'cost', price(cost), cost < it.cost ? el('s', '', won(it.cost)) : null, cost < it.cost ? el('em', '', '반값') : null)), b);
       };
       const cheap = aisle === 'furn' && el('section', 'sale', el('span', 'lbl', '오늘의 반값'), el('div', 'shop-list two', sale.map(card)));
       const rest = list.filter((id) => !(aisle === 'furn' && sale.includes(id)));
-      show(top, cheap, aisle === 'room' ? [['paper', '벽지'], ['floor', '바닥']].flatMap(([k, t]) => [el('span', 'lbl top', t), el('div', 'shop-list two', rest.filter((id) => ITEMS[id].kind === k).map(card))]) : el('div', 'shop-list two', rest.map(card)), el('p', 'hint', '여기에 없는 가구와 꾸미개는 만들기에서 직접 만들 수 있어요!'));
+      const go = mine && ['furn', 'prop', 'wall', 'paper', 'floor'].includes(aisle) && el('div', 'good go', icon(aisle === 'paper' || aisle === 'floor' ? `${aisle}:${mine.data[aisle]}` : 'tent', 48), el('div', '', el('b', '', '우리 집 인테리어'), el('p', '', '집에 가서 방에 입혀 보고 골라요.')), btn('바꾸러 가기', 'green', () => { const t = ['paper', 'floor'].includes(aisle) ? aisle : Object.keys(save.stash).some((id) => ITEMS[id] && ITEMS[id].kind === 'decor') ? 'decor' : 'paper'; close(); onDecor(t); }));
+      show(top, go, cheap, el('div', 'shop-list two', rest.map(card)), el('p', 'hint', '여기에 없는 가구와 꾸미개는 만들기에서 직접 만들 수 있어요!'));
     }
     if (said) bodyEl.scrollTop = y;
+  }
+  async function layOn(it) {
+    const h = myHouse(); if (!h || working) return; working = true; letter.classList.add('waiting'); const r = await setHome({ ...h.data, [it.kind]: it.at }); working = false; letter.classList.remove('waiting');
+    if (r === 'ok') audio.fanfare(); else audio.nibble(); if (page === 'buy') buy(r === 'ok' ? `우리 집에 ${josa(it.name, '을', '를')} ${it.kind === 'paper' ? '발랐어요' : '깔았어요'}!` : FAIL[r] || FAIL.offline);
   }
   const tools_ = () => el('div', 'shop-list', SHOP.map((g) => {
       const has = g.has(save), locked = !has && g.need && !g.need(save), poor = save.coins < g.price;
@@ -154,17 +161,13 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
   function home(said) {
     const h = myHouse(); if (!h) { show(...head('우리 집', '아직 집이 없어요. 꾸미기에서 텐트를 쳐 보세요!')); return; }
     const c = h.data, up = HOME.levels[c.lv + 1], poor = up && save.coins < up.cost, set = (o) => ({ ...c, ...o });
-    /* 벽지와 바닥은 무늬 견본을 보여줘요. 아직 없는 것은 상점에서 사야 해요 */
-    const wrap = (label, key) => el('div', 'paint wraps', el('span', 'lbl', label), HOME[key].map((p, i) => {
-      const id = p.id && `${key === 'paper' ? 'wp' : 'fl'}-${p.id}`, own = !id || countOf(id) || c[key] === i, b = el('button', `dab swatch${c[key] === i ? ' on' : ''}${own ? '' : ' locked'}`, icon(`${key}:${i}`, 48)); b.type = 'button'; b.title = p.name; b.setAttribute('aria-label', own ? p.name : `${p.name} (상점에서 팔아요)`); b.setAttribute('aria-pressed', String(c[key] === i));
-      b.addEventListener('click', () => { if (!own) { audio.nibble(); home(`${josa(p.name, '은', '는')} 곰실 상점에서 ${ISLAND.coin} ${won(p.cost)}개에 팔아요.`); return; } if (c[key] !== i) { audio.pop(); change(set({ [key]: i })); } }); return b;
-    }));
+
     const paint = (label, key) => el('div', 'paint', el('span', 'lbl', label), HOME[key].map((color, i) => { const b = el('button', `dab${c[key] === i ? ' on' : ''}`); b.type = 'button'; b.style.background = color; b.setAttribute('aria-label', `${label} 색 ${i + 1}`); b.setAttribute('aria-pressed', String(c[key] === i)); b.addEventListener('click', () => { if (c[key] !== i) { audio.pop(); change(set({ [key]: i })); } }); return b; }));
 
     show(...head(`${h.n}네 ${HOME.levels[c.lv].name}`, said || '바꾼 모습은 섬의 모든 친구에게 보여요.'), shareNote(),
       up ? el('div', 'good', icon('coin', 52), el('div', '', el('b', '', `${josa(up.name, '으로', '로')} 키우기`), price(up.cost)), btn(poor ? '모자라요' : '키우기', poor ? 'plain' : 'green', () => { if (save.coins < up.cost) { audio.nibble(); home(`${ISLAND.coin}이 ${won(up.cost - save.coins)}개 모자라요.`); return; } change(set({ lv: c.lv + 1 }), () => { audio.fanfare(); tip(`${josa(up.name, '이', '가')} 됐어요!`); }, up.cost); })) : null,
       paint('지붕', 'roof'), c.lv ? [paint('벽', 'wall'), paint('문', 'door')] : null,
-      el('span', 'lbl top', '집 안'), wrap('벽지', 'paper'), wrap('바닥', 'floor'), el('p', 'hint', `가구 ${c.items.length} / ${HOME.items}개. 집에 들어가 꾸미기를 누르면 가구를 놓을 수 있어요.`),
+      el('span', 'lbl top', '집 안'), el('div', 'good go', icon(`paper:${c.paper}`, 48), el('div', '', el('b', '', '인테리어 바꾸기'), el('p', '', `벽지, 바닥, 커튼, 조명과 가구 (${c.items.length} / ${HOME.items}개)`)), btn('바꾸러 가기', 'green', () => { close(); onDecor('paper'); })),
       el('div', 'foot', btn('이사하기', 'plain', () => { close(); onMove(); })));
   }
   const shareNote = () => (world.mode === 'shared' ? null : el('p', 'hint warn', world.mode === 'device' ? '지금은 이 기기에만 저장돼요. 마을 저장소를 켜면 모두에게 보여요.' : '마을에 연결하지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
@@ -317,7 +320,7 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
     return el('div', 'cloud', el('span', 'lbl', `${name}의 섬 기록`), note, el('div', 'btns', btn('다른 캐릭터로 바꾸기', 'plain', (e) => { e.currentTarget.disabled = true; note.textContent = '저장하고 있어요...'; switchCharacter(); })));
   }
 
-  const pages = { mail: mailBox, bag, sell, buy, book, map, craft, home, board, people, gift, town, errand, donate };
+  const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
   function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
   return { get open() { return !modal.hidden; }, close, refresh, show: (name, arg) => open(() => pages[name](arg), name) };
