@@ -10,6 +10,7 @@ import { live, me, myName, line, loadWorld } from './net.js';
 import { check } from './sync.js';
 import { josa } from './panels.js';
 import { createChatLog, newMark } from './chatlog.js';
+import { petOf } from './pet.js';
 
 const $ = (id) => document.getElementById(id);
 /* 그림마다 머리 꼭대기와 손 자리가 달라요 (그림 크기에 대한 비율) */
@@ -25,13 +26,13 @@ export function dress(sticker, art, wear) {
   const h = sticker.info.height, w = h * art.ratio;
   ['head', 'hand'].forEach((slot) => {
     const id = wear[slot], it = id && ITEMS[id]; if (!it) return;
-    const [ax, ay] = ANCHOR[sticker.id][slot], m = new THREE.Mesh(wearGeo, iconMaterial(id)), s = it.size * h / 1.9;
+    const [ax, ay] = ANCHOR[sticker.id][slot] || [.87, .72], m = new THREE.Mesh(wearGeo, iconMaterial(id)), s = it.size * h / 1.9;
     m.scale.setScalar(s); m.position.set((ax - .5) * w + (it.dx || 0) * h / 1.9, h * (1 - ay) - h * .025 + (slot === 'head' ? (it.dy || 0) * h / 1.9 + s * .12 : s * .18), .068); m.renderOrder = 2; m.frustumCulled = false; m.castShadow = slot === 'hand';
     sticker.body.add(m); sticker.wearing.push(m);
   });
 }
 
-export function createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
+export function createSocial({ pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -42,7 +43,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {
     if (!isPlaying() || document.hidden) return;
-    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand }, key = JSON.stringify(s);
+    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire() }, key = JSON.stringify(s);
     const moved = key !== lastSent, gap = !peers.size ? 5 : moved ? .25 : 4;
     if (!force && clock - sentAt < gap) return;
     sentAt = clock; lastSent = key; live.send('s', s);
@@ -72,7 +73,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
     p.sticker.root.visible = near(p); (getRoom() ? getRoom().scene : scene).add(s.root); peers.set(m.id, p); if (near(p)) bits.burst([p.x, 1.2, p.z], 18, ['#FFFDF6', PAPER.yellow, PAPER.sky], { speed: 2.6, life: 1.1 }); onCount(peers.size); return p;
   }
   function leave(id, quiet) {
-    const p = peers.get(id); if (!p) return; peers.delete(id); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
+    const p = peers.get(id); if (!p) return; peers.delete(id); pets.peer.set(id, null); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
     const i = cast.indexOf(p.sticker); if (i >= 0) cast.splice(i, 1); p.tag.remove(); if (p.bubble) p.bubble.remove(); onCount(peers.size);
     if (!quiet) tip(`${josa(p.name, '이', '가')} 섬을 떠났어요`, 2400);
     if (asker === p) reply(null); refused(p); if (game && game.p === p) endGame(`${josa(p.name, '이', '가')} 섬을 떠나서 가위바위보가 끝났어요`);
@@ -162,7 +163,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
       const x = num(m.x), z = num(m.z), r = line(m.r, 24); if (r !== p.room || Math.hypot(x - p.tx, z - p.tz) > 9) { p.x = x; p.z = z; p.room = r; }
       Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16) });
       const name = line(m.n, TEXT.name) || CAST[p.who].name; if (name !== p.name) { p.name = name; p.tag.textContent = name; }
-      const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') });
+      const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a));
       if (isNew) { if (clock > 3) tip(`${josa(p.name, '이', '가')} 섬에 왔어요!`, 3000); audio.pick(); if (clock - helloAt > .4) { helloAt = clock; tell(true); } }
       return;
     }
@@ -235,7 +236,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
     if (self.bubble && mine) float(self.bubble, pos.x, mine.info.height + (save.wear.head ? .85 : .4), pos.z, 0);
     peers.forEach((p) => {
       if (clock - p.heard > 14) { leave(p.id); return; }
-      const r = getRoom(), home = r ? r.scene : scene; if (!near(p)) { p.sticker.root.visible = false; p.tag.style.visibility = 'hidden'; if (p.bubble) { p.bubble.remove(); p.bubble = null; } p.x = p.tx; p.z = p.tz; return; }
+      const r = getRoom(), home = r ? r.scene : scene; pets.peer.step(p.id, dt, time, p, near(p)); if (!near(p)) { p.sticker.root.visible = false; p.tag.style.visibility = 'hidden'; if (p.bubble) { p.bubble.remove(); p.bubble = null; } p.x = p.tx; p.z = p.tz; return; }
       if (p.sticker.root.parent !== home) home.add(p.sticker.root); p.sticker.root.visible = true;
       const lead = Math.min(.3, clock - p.at), gx = p.tx + p.vx * lead, gz = p.tz + p.vz * lead, k = 1 - Math.exp(-dt * 9), bx = p.x, bz = p.z;
       p.x += (gx - p.x) * k; p.z += (gz - p.z) * k; const dx = (p.x - bx) / Math.max(dt, .001), sp = Math.hypot(dx, (p.z - bz) / Math.max(dt, .001));

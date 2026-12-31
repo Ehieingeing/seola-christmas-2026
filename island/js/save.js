@@ -12,7 +12,7 @@ const WHO_KEY = `seola-island-visitor${SUFFIX}`, slotOf = (who) => `seola-island
 const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -38,6 +38,11 @@ export function clean(raw) {
   const w = obj(raw.mill); s.mill = { best: num(w.best, 0, 9999), medal: num(w.medal, 0, 3), cup: num(w.cup, 0, 1), day: typeof w.day === 'string' ? w.day.slice(0, 8) : '', n: num(w.n, 0, 99), got: Object.fromEntries(Object.keys(obj(w.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])) };
   /* 역사관: 도장을 받은 시대, 열다섯 개를 다 모았는지, 오늘의 퀴즈 상품을 받은 날, 최고 점수 */
   const h = obj(raw.study); s.study = { done: Object.fromEntries(Object.keys(obj(h.done)).filter((e) => /^[a-z]{2,12}$/.test(e)).slice(0, 40).map((e) => [e, 1])), all: num(h.all, 0, 1), day: typeof h.day === 'string' ? h.day.slice(0, 10) : '', best: num(h.best, 0, 10) };
+  /* 주말 대회: 그날의 기록(이름과 mm), 서버에 올린 점수, 참가상, 최고 기록, 받은 기념품과 트로피, 순위 상품을 받은 날 */
+  const c = obj(raw.contest), two = (o, max) => Object.fromEntries(['fish', 'bug'].filter((k) => num(obj(o)[k], 0)).map((k) => [k, num(o[k], 0, max)]));
+  s.contest = { day: typeof c.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day : '', best: Object.fromEntries(Object.entries(obj(c.best)).filter(([id, v]) => Object.hasOwn(ITEMS, id) && num(v, 0)).slice(0, 8).map(([id, v]) => [id, num(v, 0, 9999)])), sent: num(c.sent, 0, 99999), done: num(c.done, 0, 1), top: two(c.top, 99999), gift: two(c.gift, 1), cup: two(c.cup, 1), got: Object.fromEntries(Object.keys(obj(c.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])) };
+  /* 반려동물: 종류, 색, 이름, 친한 정도, 마지막으로 밥 먹은 때와 쓰다듬은 때, 오늘 찾아 준 보물 */
+  const p = obj(raw.pet); if (['dog', 'cat'].includes(p.kind)) s.pet = { kind: p.kind, look: num(p.look, 0, 3), name: (typeof p.name === 'string' && [...p.name.trim()].slice(0, 8).join('')) || (p.kind === 'dog' ? '멍멍이' : '야옹이'), love: num(p.love, 0, 9999), fed: num(p.fed, 0, 1e14), pat: num(p.pat, 0, 1e14), day: typeof p.day === 'string' ? p.day.slice(0, 10) : '', found: num(p.found, 0, 99), home: num(p.home, 0, 1), since: num(p.since, 0, 1e14) };
   s.at = num(raw.at, 0, 1e14);
   return s;
 }

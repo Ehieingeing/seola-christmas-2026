@@ -221,6 +221,13 @@ export const HOME = {
   /* 단계마다 방 크기 [가로, 세로]. upper: 이층집의 2층 방. items: 한 층에 놓는 가구 수 */
   room: [[6, 5], [9, 6.4], [13, 7.4]], upper: [10, 6.4], items: 60
 };
+/* 주말 대회. day: 0 일요일, 6 토요일 · best: 서로 다른 몇 가지의 크기를 더하는지 · rank: 1·2·3등 솔방울 · cup: 첫 우승 트로피 · gift: 기록을 다 채우면 받는 기념품(처음 한 번)
+   점수는 모두 mm로 세요. 요일과 점수 범위는 design/supabase-contest.sql과 같아야 해요 */
+export const CONTEST = {
+  rank: [500, 300, 200], join: 150, waters: ['river', 'sea', 'pond', 'deep'],
+  fish: { name: '토요 낚시 대회', day: 6, best: 3, host: 'penguin', cup: 'fishcup', gift: 'rodrack', icon: 'carp', text: (s) => `${(s / 10).toFixed(1)}cm` },
+  bug: { name: '일요 곤충 대회', day: 0, best: 5, host: 'bunny', cup: 'bugcup', gift: 'bugcase', icon: 'swallowtail', text: (s) => `${s.toLocaleString('ko-KR')}mm` }
+};
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];
 export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };
 export const EMOTES = [['hi', '안녕!'], ['like', '좋아!'], ['haha', '하하하!'], ['party', '축하해!'], ['dance', '둠칫둠칫']];
@@ -257,6 +264,7 @@ export const GOALS = [
   { id: 'sell', text: '곰실 상점에 들어가 물건 팔기', reward: 100 },
   { id: 'farm', text: '꾸미기에서 밭을 일구고 씨앗 심기', reward: 100 },
   { id: 'craft', text: '만들기로 아무거나 하나 만들기', reward: 100 },
+  { id: 'pet', text: '메뉴에서 반려동물 데려오기', reward: 100 },
   { id: 'move', text: '꾸미기에서 나무 한 그루 옮겨 심기', reward: 100 },
   { id: 'post', text: '광장 게시판에 글 남기기', reward: 100 },
   { id: 'rod', text: '강가의 뒤뚱에게 낚싯대 받기', reward: 50 },

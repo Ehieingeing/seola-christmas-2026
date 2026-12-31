@@ -140,9 +140,9 @@ html, body { background: #A9D4F2; }
 .spring .chip { width: 100%; justify-content: flex-start; transform: translateY(calc(var(--i) * -57px - 38px)) scale(.7); opacity: 0; transition: transform .26s ease-in, opacity .2s; }
 .dock.open .spring .chip { transform: rotate(var(--r)); opacity: 1; transition: transform .6s cubic-bezier(.3, 1.75, .45, 1) calc(var(--i) * 32ms), opacity .16s calc(var(--i) * 32ms); }
 .dock.open .spring .chip:active { transform: translateY(3px) rotate(var(--r)); transition: none; }
-.spring .chip:nth-of-type(1) { --i: 0; --r: -1.5deg; } .spring .chip:nth-of-type(2) { --i: 1; --r: 1.2deg; } .spring .chip:nth-of-type(3) { --i: 2; --r: -1deg; } .spring .chip:nth-of-type(4) { --i: 3; --r: 1.4deg; } .spring .chip:nth-of-type(5) { --i: 4; --r: -1.3deg; } .spring .chip:nth-of-type(6) { --i: 5; --r: 1deg; }
+.spring .chip:nth-of-type(1) { --i: 0; --r: -1.5deg; } .spring .chip:nth-of-type(2) { --i: 1; --r: 1.2deg; } .spring .chip:nth-of-type(3) { --i: 2; --r: -1deg; } .spring .chip:nth-of-type(4) { --i: 3; --r: 1.4deg; } .spring .chip:nth-of-type(5) { --i: 4; --r: -1.3deg; } .spring .chip:nth-of-type(6) { --i: 5; --r: 1deg; } .spring .chip:nth-of-type(7) { --i: 6; --r: -1.2deg; }
 .menu-on .prompt { visibility: hidden; }
-@media (max-height: 480px) { .spring { gap: 8px; padding-top: 12px; } }
+@media (max-height: 480px) { .spring { gap: 8px; padding-top: 12px; } .menu-on .act-btn { opacity: 0; pointer-events: none; } }
 @media (max-height: 340px) { .spring { display: grid; grid-template-columns: 1fr 1fr; width: max-content; } .coil { display: none; } }
 @media (prefers-reduced-motion: reduce) { .coil, .spring .chip, .dock.open .coil, .dock.open .spring .chip { transition-duration: .01s; transition-delay: 0s; } }
 /* ---------- 처음 인사 ---------- */
@@ -219,3 +219,27 @@ button.page { border: 0; font: inherit; cursor: pointer; } button.page:focus-vis
 @media (max-height: 480px) { .story { min-height: 0; } .story .pic img { width: 96px; height: 96px; } .seal.big { width: 104px; height: 104px; font-size: 19px; } .seal.big b { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { .seal.big, .shake { animation: none; } }
 .letter .acts .btn + .btn { margin-left: 0; } .book-grid .page b { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* ---------- 날씨: 지도의 일기예보, 도감의 만나는 때 ---------- */
+.skies { display: grid; gap: 6px; margin-bottom: 4px; }
+.skyday { display: grid; grid-template-columns: 44px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; font: 400 19px/1.15 "Single Day"; }
+.skyday > b { font-weight: 400; text-align: center; }
+.skyday > div { display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 6px; padding: 4px 8px 5px; border-radius: 12px; background: #EAF3FA; }
+.skyday > div img { grid-row: span 2; } .skyday span { font-size: 15px; color: var(--cocoa-soft); } .skyday i { font-style: normal; }
+.skyday .now { background: #FFF0C9; box-shadow: 0 0 0 2px #F2B84B inset; }
+.page .when { color: #3D7FB8; }
+@media (max-width: 480px) { .skyday { grid-template-columns: 34px repeat(4, minmax(0, 1fr)); gap: 5px; font-size: 18px; } .skyday > div { grid-template-columns: 1fr; justify-items: center; padding: 4px 2px 5px; } .skyday > div img { grid-row: auto; width: 34px; height: 34px; } }
+
+/* ---------- 주말 대회 (contest.js) ---------- */
+.ct-card { margin-bottom: 10px; padding: 9px 13px 10px; border: 2px dashed #F2B84B; border-radius: 16px; background: #FFF6D8; text-align: center; } .ct-card > b { font: 400 24px/1.2 "Single Day"; color: #C2392E; } .ct-card .hint { margin: 6px 0 0; }
+.ct-slots { display: flex; justify-content: center; gap: 7px; margin-top: 7px; } .ct-slots > div { flex: 1; max-width: 118px; min-width: 0; display: grid; justify-items: center; align-content: end; gap: 1px; padding: 6px 3px; border-radius: 12px; background: #F3EBDA; font: 400 18px/1.15 "Single Day"; color: var(--cocoa-soft); } .ct-slots .on { background: #FFFDF6; color: var(--cocoa); } .ct-slots img { max-width: 100%; } .ct-slots i { display: grid; place-items: center; height: 52px; font-style: normal; font-size: 30px; color: #CDB48E; }
+.ct-left { flex: none; font: 400 21px/1 "Single Day"; color: #2F6FB0; } .good.go + .tabs { margin-top: 4px; }
+.ct-rules { margin: 0 0 4px; padding-left: 20px; font-size: 17px; line-height: 1.4; word-break: keep-all; }
+
+/* ---------- 반려동물 (pet.js) ---------- */
+.pet-pic { display: block; height: auto; max-width: 100%; }
+.pet-looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; } .pet-look { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 7px; border: 2px solid transparent; border-radius: 14px; background: #F3EBDA; color: var(--cocoa); font: 400 20px/1.1 "Single Day"; cursor: pointer; } .pet-look.on { border-color: var(--green); background: #EAF7E4; }
+.pet-card { display: flex; align-items: center; gap: 16px; padding: 10px 16px 12px 12px; border: 2px dashed #F2B84B; border-radius: 16px; background: #FFF6D8; } .pet-card > img { flex: none; width: 168px; } .pet-card > div { flex: 1; min-width: 0; } .pet-card p { margin: 1px 0 0; font-size: 17px; line-height: 1.3; word-break: keep-all; } .pet-card .btn { margin-top: 8px; }
+.pet-hearts { font-size: 27px; line-height: 1; letter-spacing: 2px; } .pet-hearts i { font-style: normal; color: #E3D3B8; } .pet-hearts .on { color: #E8485C; }
+.pet-full .pill { opacity: .5; } .pet-name { margin: 14px 0 12px; }
+@media (max-width: 480px) { .pet-card { gap: 9px; padding: 8px 10px 10px 6px; } .pet-card > img { width: 118px; } .pet-looks { grid-template-columns: 1fr 1fr; } }

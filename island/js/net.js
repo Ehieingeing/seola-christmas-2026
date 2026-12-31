@@ -2,6 +2,7 @@
 import { SUPABASE, CAST } from '../../js/config.js';
 import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FARM, FLOWERS, GROW, SPRINKLE, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
+import { kday, dowOf } from './weather.js';
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
 /* 내 열쇠로 만든 이름표: 집과 글이 내 것인지 알아봐요 (서버의 island_owner와 같은 계산) */
@@ -96,6 +97,13 @@ const device = {
     const prizes = []; for (let i = 1; i <= 7; i++) { const d = kst(-i), r = order(all.filter((q) => q.d === d)).findIndex((q) => q.o === me.id) + 1; if (r && r < 4) prizes.push({ d, r }); }
     return { today: order(all.filter((q) => q.d === kst(0))).slice(0, 10), best: [...top.values()].slice(0, 10), prizes };
   },
+  /* contests: 사람마다 대회 날에 한 줄 { o, w, n, d, s: mm, i: 가장 큰 것, t } */
+  island_contest(b) { const d = kday(), dow = dowOf(d); if (b.p_day !== d || dow !== 6 && dow !== 0) return 'closed'; const w = this.read(), l = (w.contests = w.contests || []), r = l.find((q) => q.o === me.id && q.d === d); if (!r) l.push({ o: me.id, w: b.p_who, n: b.p_name, d, s: b.p_score, i: b.p_item, t: Date.now() }); else { r.w = b.p_who; r.n = b.p_name; if (b.p_score > r.s) Object.assign(r, { s: b.p_score, i: b.p_item, t: Date.now() }); } this.write(w); return 'ok'; },
+  island_contest_ranks() {
+    const all = this.read().contests || [], of = (d) => all.filter((q) => q.d === d).sort((a, b) => b.s - a.s || a.t - b.t).map((q) => ({ ...q, o: q.o.slice(0, 16) })), last = [], prizes = [];
+    for (let i = 1; i <= 21; i++) { const d = kday(i), l = of(d), dow = dowOf(d); if (i <= 7 && (dow === 6 || dow === 0)) last.push({ d, rows: l.slice(0, 10) }); const r = l.findIndex((q) => q.o === me.id) + 1; if (r && r < 4) prizes.push({ d, r }); }
+    return { today: of(kday()).slice(0, 10), last, prizes };
+  },
   island_give(b) { const w = this.read(); let n; if (!b.p_id) n = w.bridge = Math.min(BRIDGE_COST, w.bridge + b.p_n); else { const t = w.things.find((q) => q.id === b.p_id && q.k === 'site'); if (!t) return null; n = t.data.paid = Math.min(TOWN[t.data.f].cost, t.data.paid + b.p_n); } this.write(w); return n; }
 };
 /* mode: 'shared' 모두 함께 · 'device' 이 기기에서만 · 'offline' 연결이 끊김 */
@@ -187,6 +195,15 @@ export async function readRanks() {
     const w = await ask('island_ranks', { p_key: save.key }), list = (v) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r === 'object').slice(0, 10), rows = (v) => list(v).map((r) => ({ o: line(r.o, 16), w: who(r.w), n: line(r.n, TEXT.name) || '친구', s: int(r.s, 0, 9999) }));
     return { today: rows(w && w.today), best: rows(w && w.best), prizes: list(w && w.prizes).filter((p) => /^\d{4}-\d\d-\d\d$/.test(p.d) && int(p.r, 1, 3, 0)).map((p) => ({ d: p.d, r: p.r })) };
   } catch (e) { if (e.status !== 404) console.warn(e); return null; }
+}
+/* 주말 대회 기록과 순위. 서버에 아직 없으면 'none' (design/supabase-contest.sql) */
+export async function sendContest(day, score, item) { if (world.mode === 'offline') await loadWorld(); if (world.mode === 'offline') return 'offline'; try { return await ask('island_contest', { p_key: save.key, p_who: save.who, p_name: myName(), p_day: day, p_score: score, p_item: item }); } catch (e) { if (e.status === 404) return 'none'; console.warn(e); return 'offline'; } }
+export async function readContest() {
+  if (world.mode === 'offline') return 'offline'; const day = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+  try {
+    const w = await ask('island_contest_ranks', { p_key: save.key }), list = (v, n) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r === 'object').slice(0, n), rows = (v) => list(v, 10).map((r) => ({ o: line(r.o, 16), w: who(r.w), n: line(r.n, TEXT.name) || '친구', s: int(r.s, 0, 99999), i: typeof r.i === 'string' && Object.hasOwn(ITEMS, r.i) ? r.i : null }));
+    return { today: rows(w && w.today), last: list(w && w.last, 2).filter((q) => day(q.d)).map((q) => ({ d: q.d, rows: rows(q.rows) })), prizes: list(w && w.prizes, 9).filter((p) => day(p.d) && int(p.r, 1, 3, 0)).map((p) => ({ d: p.d, r: p.r })) };
+  } catch (e) { if (e.status === 404) return 'none'; console.warn(e); return 'offline'; }
 }
 /* 주고받은 말. 서버에 대화 저장소(design/supabase-talk-mill.sql)가 아직 없으면 null */
 let talkOff = false;

@@ -5,7 +5,7 @@ import { Kit, MAT, rect, circle, arch, starPts, seeded, textPlane } from '../../
 import { PAPER } from '../../js/config.js';
 import { sky, spriteMaterial, body, windowPane } from '../../js/world.js';
 import { stitches, button, spool, pencil } from '../../js/props.js';
-import { XMAS, ROOF_SNOW, pick } from './season.js';
+import { XMAS, ROOF_SNOW, pick, TINT } from './season.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
 export const SIZE = { rx: 40, rz: 27 };
@@ -146,9 +146,9 @@ export const ROADS = [
   [[-1, 0], [-.6, -5], [-2.6, -10], [-7, -14.4], [-13, -16.4]], [[19, 3], [23, 2.6], [27, .4], [29.6, -3.4]]
 ];
 function ground(k) {
-  lay(k, GRASS, 0, pick('#8FCB6B', '#F1F6FD'), pick('crayon', 'snow')); lay(k, SAND, -.14, pick('#F6DFAE', '#F7E8C8'), 'snow');
+  lay(k, GRASS, 0, pick(TINT.grass, '#F1F6FD'), pick('crayon', 'snow')); lay(k, SAND, -.14, pick('#F6DFAE', '#F7E8C8'), 'snow');
   const rim = [outline(.35), outline(.8)];
-  wall(k, GRASS, 0, -.14, pick('#6FAE52', '#C9D8EC'), 'paper'); wall(k, SAND, -.14, -.55, '#EBCB90', 'edge');
+  wall(k, GRASS, 0, -.14, pick(TINT.rim, '#C9D8EC'), 'paper'); wall(k, SAND, -.14, -.55, '#EBCB90', 'edge');
   lay(k, rim[0], -.55, '#E2BE8C', 'kraft', { holes: [] }); wall(k, rim[0], -.55, -1, '#D2A66C', 'edge');
   lay(k, rim[1], -1, '#C99A62', 'kraft', { holes: [] }); wall(k, rim[1], -1, -2, '#B88950', 'edge');
   /* 강과 연못: 땅을 파내고 물색 종이를 깔았어요 */
@@ -167,7 +167,7 @@ function ground(k) {
   for (let z = -24; z < 25; z += 1.9) { const x = riverX(z) + (rnd() - .5) * 2.2, w = .5 + rnd() * .5; k.sheet([[-w, -.03], [w, .02], [w * .8, .07], [-w * .8, .05]], '#E6F6FF', { t: .02, p: [x, -.3, z], r: [-HALF, 0, (rnd() - .5) * .6], wobble: 0 }); }
   [[-22.6, -11, .5], [-21.6, -10.6, .38], [-17.4, -13.8, .45], [-23, -13.6, .4]].forEach(([x, z, r], i) => { k.sheet([[0, 0], ...circle(r, 16).slice(1, 15)], '#5DB56B', { t: .03, p: [x, -.29, z], r: [-HALF, 0, i * 2], wobble: 0 }); if (i % 2 === 0) k.push([x + .1, -.24, z]).ball(.13, PAPER.pink, { p: [0, .06, 0], s: [1, .8, 1], n: 7, m: 5 }).pop(); });
   /* 풀밭 얼룩: 다른 초록 색종이를 덧붙였어요 */
-  const green = pick(['#83C261', '#9BD477', '#7DBD63', '#A5D981'], ['#E4EDF9', '#FAFCFF', '#DCE8F7', '#FFFFFF']);
+  const green = pick(TINT.spots, ['#E4EDF9', '#FAFCFF', '#DCE8F7', '#FFFFFF']);
   let made = 0;
   for (let i = 0; i < 400 && made < 58; i++) {
     const x = (rnd() - .5) * 74, z = (rnd() - .5) * 48, r = 1.2 + rnd() * 2.2, p = blob(x, z, r, r * .7, i + 40);
@@ -337,7 +337,7 @@ export function fruitKit(color) {
 }
 function rockKit() {
   const k = new Kit();
-  k.ball(.85, '#B4B9CB', { p: [0, .42, 0], s: [1.15, .85, .95], n: 8, m: 6, bucket: 'snow' }).ball(.5, '#C8CCDA', { p: [.62, .28, .35], s: [1.1, .8, 1], n: 7, m: 5, bucket: 'snow' }).ball(pick(.36, .52), pick('#8FCB6B', SNOW), { p: [-.2, 1.05, .1], s: [1.5, .35, 1.2], n: 8, m: 5, bucket: 'snow' });
+  k.ball(.85, '#B4B9CB', { p: [0, .42, 0], s: [1.15, .85, .95], n: 8, m: 6, bucket: 'snow' }).ball(.5, '#C8CCDA', { p: [.62, .28, .35], s: [1.1, .8, 1], n: 7, m: 5, bucket: 'snow' }).ball(pick(.36, .52), pick(TINT.grass, SNOW), { p: [-.2, 1.05, .1], s: [1.5, .35, 1.2], n: 8, m: 5, bucket: 'snow' });
   return k;
 }
 /* 처음부터 있던 물건들. 발치 가운데가 0이라 어디로든 옮길 수 있어요 (이름과 크기는 data.js의 FIXTURES) */
@@ -349,7 +349,7 @@ export function fixtureKit(id) {
   if (id.startsWith('castle')) { [[0, 0, .55, .8], [-.55, .2, .3, .55], [.55, .22, .3, .55]].forEach(([x, z, r, h]) => k.cyl(r * .85, r, h, '#EBCB90', { p: [x, h / 2, z], n: 10, bucket: 'snow' }).cone(r * .8, .3, '#F3DCA6', { p: [x, h - .04, z], n: 8, bucket: 'snow' })); k.stick([0, .9, 0], [0, 1.5, 0], .025, PAPER.bark).sheet([[0, 0], [.34, .1], [0, .2]], PAPER.red, { t: .03, p: [0, 1.28, 0] }); }
   return k;
 }
-const tuftKit = () => { const k = new Kit(); [[-.13, .34, .35], [0, .46, 0], [.14, .32, -.35]].forEach(([x, h, r], i) => k.sheet([[-.07, 0], [.07, 0], [0, h]], pick(['#6FB553', '#7CC25E', '#62A84A'], ['#9CC7A8', '#B4D6BC', '#8FBF9F'])[i], { t: .03, p: [x, 0, 0], r: [0, 0, r], wobble: 0 })); return k; };
+const tuftKit = () => { const k = new Kit(); [[-.13, .34, .35], [0, .46, 0], [.14, .32, -.35]].forEach(([x, h, r], i) => k.sheet([[-.07, 0], [.07, 0], [0, h]], pick(TINT.tuft, ['#9CC7A8', '#B4D6BC', '#8FBF9F'])[i], { t: .03, p: [x, 0, 0], r: [0, 0, r], wobble: 0 })); return k; };
 export const bloomKit = (c, s = 1) => { const k = new Kit(); k.push([0, 0, 0], [0, 0, 0], s); k.stick([0, 0, 0], [0, .36, 0], .02, '#5DAF55', { n: 4 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet(circle(.085, 7, Math.cos(a) * .1, Math.sin(a) * .1), c, { t: .025, p: [0, .42, 0], r: [-.5, 0, 0], wobble: 0 }); } k.ball(.055, PAPER.yellow, { p: [0, .43, .03], n: 6, m: 5 }); return k; };
 
 /* 겨울에는 들꽃 대신 호랑가시 열매와 눈 뭉치 */
@@ -431,7 +431,7 @@ export function buildIsland(scene) {
   const nearRoad = (x, z) => roads.some((r) => r.some((p) => Math.hypot(p.x - x, p.z - z) < 1.7));
   const scatter = (n, test) => { const out = []; for (let i = 0; i < n * 30 && out.length < n; i++) { const x = (rnd() - .5) * 76, z = (rnd() - .5) * 50; if (test(x, z)) out.push({ x, z, s: .8 + rnd() * .6, ry: (rnd() - .5) * .8 }); } return out; };
   meadow(tuftKit(), scatter(pick(340, 130), (x, z) => free(x, z, .2)));
-  pick([['#FFFDF6', 50], [PAPER.pink, 40], ['#B79AEF', 40]], [[hollyKit, 34], [driftKit, 44]]).forEach(([c, n]) => meadow(XMAS ? c() : bloomKit(c), [...scatter(n, (x, z) => free(x, z, .2) && z > -9), ...scatter(n, (x, z) => x > 18 && free(x, z, .2))]));
+  pick(TINT.bloom, [[hollyKit, 34], [driftKit, 44]]).forEach(([c, n]) => meadow(XMAS ? c() : bloomKit(c), [...scatter(n, (x, z) => free(x, z, .2) && z > -9), ...scatter(n, (x, z) => x > 18 && free(x, z, .2))]));
 
   /* 줍는 물건이 돋아날 자리 */
   const slots = (n, test) => scatter(n, test).map(({ x, z }) => ({ x, z }));

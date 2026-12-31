@@ -9,6 +9,17 @@ export const XMAS = DAY >= SEASON.from && DAY <= SEASON.to;
 export const ROOF_SNOW = XMAS ? .46 : 0;
 export const pick = (plain, snowy) => (XMAS ? snowy : plain);
 
+/* 계절: 3~5월 봄, 6~8월 여름, 9~11월 가을, 12~2월 겨울. 풀밭과 나무, 들꽃의 색이 바뀌어요 (날씨는 weather.js) */
+export const seasonOf = (day) => { const m = Number(day.slice(5, 7)); return m < 3 || m > 11 ? 'winter' : m < 6 ? 'spring' : m < 9 ? 'summer' : 'autumn'; };
+export const NOW = seasonOf(DAY);
+export const SEASON_NAME = { spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' };
+export const TINT = {
+  spring: { grass: '#A2D877', rim: '#7DBB5C', spots: ['#93CC68', '#B2E38B', '#8AC761', '#BCE79A'], tuft: ['#7CC25E', '#8ACF6C', '#6FB553'], map: '#ABDD86', bloom: [['#FFFDF6', 40], ['#F9B7CF', 60], ['#FFD95A', 40]], ground: '#DDE7C0' },
+  summer: { grass: '#8FCB6B', rim: '#6FAE52', spots: ['#83C261', '#9BD477', '#7DBD63', '#A5D981'], tuft: ['#6FB553', '#7CC25E', '#62A84A'], map: '#9BD477', bloom: [['#FFFDF6', 50], ['#F58FB0', 40], ['#B79AEF', 40]], ground: '#DDE3C2' },
+  autumn: { grass: '#CFC673', rim: '#AE9A4E', spots: ['#C2B862', '#DDCF86', '#D3B566', '#BFC174'], tuft: ['#C9A24E', '#D9B55E', '#B98E40'], map: '#D6CB7C', bloom: [['#F2894F', 45], ['#C99AE6', 45], ['#FFFDF6', 30]], ground: '#E6D9B4' },
+  winter: { grass: '#B3C48F', rim: '#8FA06C', spots: ['#A7BA82', '#C3D0A2', '#D3DCBB', '#B9C894'], tuft: ['#A9B57A', '#BFC78E', '#97A66A'], map: '#BCCB9A', bloom: [['#E8485C', 34], ['#FFFDF6', 26], ['#F2B7C6', 18]], ground: '#DCDDCB' }
+}[NOW];
+
 /* 새해 이벤트: 12월 31일부터 1월 7일까지. 광장의 2027 조형물과 복주머니, 양머리, 새해 인사, 불꽃놀이 (newyear.js) */
 export const NEWYEAR = DAY >= '2026-12-31' && DAY <= '2027-01-07';
 /* 내 컴퓨터에서 ?countdown 을 붙이면 20초 뒤에 0시가 돼요 */

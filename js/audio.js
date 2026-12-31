@@ -56,13 +56,20 @@ export function createAudio(onChange, tune) {
       index = (index + 1) % TUNE.length;
     }
   }
+  /* 빗소리: 세기(0~1)만 정해 두면 소리가 켜져 있을 때만 잔잔하게 들려요 */
+  let drizzle = null, wetness = 0;
+  function pour() {
+    if (!ctx) return; const want = on ? wetness * .05 : 0; if (!drizzle && !want) return;
+    if (!drizzle) { const s = ctx.createBufferSource(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; s.loop = true; a.type = 'highpass'; a.frequency.value = 700; b.type = 'lowpass'; b.frequency.value = 5200; g.gain.value = 0; s.connect(a); a.connect(b); b.connect(g); g.connect(ctx.destination); s.start(); drizzle = g; }
+    drizzle.gain.setTargetAtTime(want, ctx.currentTime, .8);
+  }
   function play() {
     if (on || !setup()) return;
     on = true; ctx.resume(); nextAt = ctx.currentTime + .15;
     timer = setInterval(schedule, 120);
-    onChange(on);
+    onChange(on); pour();
   }
-  function stop() { if (!on) return; on = false; clearInterval(timer); onChange(on); }
+  function stop() { if (!on) return; on = false; clearInterval(timer); onChange(on); pour(); }
   document.addEventListener('visibilitychange', () => { if (ctx) { if (document.hidden) ctx.suspend(); else ctx.resume(); } });
   /* 음악을 꺼도 효과음은 작게 남아요. 소리를 끈 상태에서는 둘 다 조용해요 */
   const fx = (fn) => (...a) => { if (on && ctx && !document.hidden) fn(ctx.currentTime, ...a); };
@@ -70,10 +77,13 @@ export function createAudio(onChange, tune) {
     get on() { return on; },
     autoStart() { if (readPref() !== 'off') play(); },
     toggle() { if (on) { stop(); writePref('off'); } else { play(); writePref('on'); } },
+    rain(v) { if (v !== wetness) { wetness = v; pour(); } },
     birthday() { if (on) { index = carol.length; nextAt = ctx.currentTime + .4; } },
     blip: fx((t, pitch) => tone(fxOut, pitch * (.9 + Math.random() * .3), t, .16, .07, 'triangle', .92)),
     step: fx((t, ice) => hiss(ice ? 3800 : 1500, .06, .07, t, .7)),
     pop: fx((t) => tone(fxOut, 320, t, .3, .14, 'sine', 2.2)),
+    bark: fx((t) => [0, .17].forEach((d, i) => { tone(fxOut, i ? 520 : 460, t + d, .16, .1, 'square', .55); hiss(1300, .16, .06, t + d, .8); })),
+    meow: fx((t) => { tone(fxOut, 620, t, .2, .14, 'triangle', 1.4); tone(fxOut, 860, t + .12, .2, .28, 'triangle', .6); }),
     rustle: fx((t) => { for (let i = 0; i < 4; i++) hiss(2400 + i * 300, .22, .12, t + i * .09, .8); }),
     pick: fx((t) => [784, 988, 1175, 1568].forEach((f, i) => tone(fxOut, f, t + i * .08, .3, .4))),
     paper: fx((t) => hiss(3000, .25, .2, t, .5)),

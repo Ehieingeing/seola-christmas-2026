@@ -9,7 +9,9 @@ import { world, me, houses, myHouse, myName, setHome, siteOf, isOpen, donate as 
 import { mail as post, WHO, inbox, outbox, unread, nameOfWho, readLetter, throwAway, takeGift, sendLetter, checkMail, paragraph } from './mail.js';
 import { stars } from './town.js';
 import { canFound } from './places.js';
-import { pick } from './season.js';
+import { pick, TINT, NOW, SEASON_NAME } from './season.js';
+import { SKY, WHEN, forecast, snowCover } from './weather.js';
+import { LEAF } from './decor.js';
 import { createStudy } from './study.js';
 
 const $ = (id) => document.getElementById(id);
@@ -220,9 +222,10 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   function book() {
     const ids = BOOK, n = ids.filter((id) => save.seen[id]).length;
     const parts = Object.entries(KINDS).flatMap(([k, label]) => (k === 'decor' ? Object.entries(GROUPS).map(([g, t]) => [t, ids.filter((id) => ITEMS[id].kind === k && ITEMS[id].group === g)]) : [[label, ids.filter((id) => ITEMS[id].kind === k)]])).filter(([, list]) => list.length);
-    show(...head('도감', `${ids.length}가지 중 ${n}가지를 찾았어요.`), parts.map(([label, list]) => el('section', 'book', el('h3', '', label), el('div', 'book-grid', list.map((id) => {
+    const size = (id, s) => (s.max ? `최고 ${s.max}${ITEMS[id].kind === 'bug' ? 'mm' : 'cm'}` : `${s.n}개`);
+    show(...head('도감', `${ids.length}가지 중 ${n}가지를 찾았어요.`), el('p', 'hint', '비 오는 날, 눈 오는 날, 밤(저녁 6시부터 아침 6시까지)에만 만나는 물고기와 곤충도 있어요.'), parts.map(([label, list]) => el('section', 'book', el('h3', '', label), el('div', 'book-grid', list.map((id) => {
       const s = save.seen[id];
-      return el('div', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', '', s ? (s.max ? `최고 ${s.max}cm` : `${s.n}개`) : ''));
+      return el('div', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', ITEMS[id].when ? 'when' : '', s ? size(id, s) : ITEMS[id].when ? WHEN[ITEMS[id].when] : ''));
     })))));
   }
 
@@ -231,15 +234,15 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
     const c = document.createElement('canvas'), W = 1040, H = 760, q = 12, g = c.getContext('2d'); c.width = W; c.height = H; c.className = 'map'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '종이섬 지도');
     const X = (x) => W / 2 + x * q, Z = (z) => H / 2 - 12 + z * q, path = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); };
     g.fillStyle = '#A9D4F2'; g.fillRect(0, 0, W, H);
-    g.lineJoin = 'round'; path(SAND); g.closePath(); g.fillStyle = '#F6DFAE'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 12; g.stroke(); g.fill(); path(GRASS); g.closePath(); g.fillStyle = pick('#9BD477', '#EAF2FB'); g.fill();
+    g.lineJoin = 'round'; path(SAND); g.closePath(); g.fillStyle = '#F6DFAE'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 12; g.stroke(); g.fill(); path(GRASS); g.closePath(); g.fillStyle = pick(TINT.map, '#EAF2FB'); g.fill(); if (snowCover() > .4) { g.save(); g.globalAlpha = .75; g.fillStyle = '#F4F8FD'; g.fill(); g.restore(); }
     ROADS.forEach((r) => { path(r); g.strokeStyle = '#F0D9A8'; g.lineWidth = 24; g.lineCap = 'round'; g.stroke(); });
     g.save(); path(SAND); g.closePath(); g.clip(); g.beginPath(); for (let z = -30; z <= 30; z++) g[z > -30 ? 'lineTo' : 'moveTo'](X(riverX(z) - riverHalf(z)), Z(z)); for (let z = 30; z >= -30; z--) g.lineTo(X(riverX(z) + riverHalf(z)), Z(z)); g.closePath(); g.fillStyle = '#6FB9E8'; g.fill(); g.restore();
-    g.beginPath(); g.ellipse(X(POND.x), Z(POND.z), POND.rx * q, POND.rz * q, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(X(POND.x), Z(POND.z), POND.rx * q, POND.rz * q, 0, 0, 7); g.fillStyle = '#6FB9E8'; g.fill();
     g.beginPath(); g.ellipse(X(PLACE.plaza.x), Z(PLACE.plaza.z), PLACE.plaza.rx * q, PLACE.plaza.rz * q, 0, 0, 7); g.fillStyle = '#FFF6E4'; g.fill();
     g.fillStyle = '#D9AC73'; g.fillRect(X(-1.2), Z(24), 2.4 * q, 8 * q); g.strokeStyle = '#B33429';
     const PATHC = ['#E9CE9A', '#C99A62', '#C9CED9', '#E0A585'];
     world.things.forEach((t) => { if (t.k === 'path' || t.k === 'field') { g.fillStyle = t.k === 'field' ? '#A8764E' : PATHC[t.data.s]; g.fillRect(X(t.x - .5), Z(t.z - .5), q, q); } });
-    treesOf().forEach((t) => { g.beginPath(); g.arc(X(t.x), Z(t.z), 8, 0, 7); g.fillStyle = { pine: '#3C9D6A', cherry: '#F5A9C4' }[t.kind] || '#5DB56B'; g.fill(); });
+    treesOf().forEach((t) => { g.beginPath(); g.arc(X(t.x), Z(t.z), 8, 0, 7); g.fillStyle = t.kind === 'pine' ? '#3C9D6A' : LEAF[t.kind] ? LEAF[t.kind][0] : '#5DB56B'; g.fill(); });
     const cabin = (px, pz, wall, roof, s = 1) => { const x = X(px), y = Z(pz); g.fillStyle = wall; g.strokeStyle = '#5B4636'; g.lineWidth = 4; g.beginPath(); g.rect(x - 20 * s, y - 8 * s, 40 * s, 30 * s); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - 29 * s, y - 6 * s); g.lineTo(x, y - 32 * s); g.lineTo(x + 29 * s, y - 6 * s); g.closePath(); g.fillStyle = roof; g.fill(); g.stroke(); };
     cabin(PLACE.shop.x, PLACE.shop.z, '#FFF4E2', '#4FB38A', 1.25); cabin(PLACE.office.x, PLACE.office.z, '#FFF4E2', '#E8685C', 1.25);
     houses().forEach((h) => cabin(h.x, h.z, HOME.wall[h.data.wall], HOME.roof[h.data.roof])); const sites = Object.keys(TOWN).map(siteOf).filter(Boolean); sites.forEach((s) => { if (isOpen(s.data.f)) cabin(s.x, s.z, '#E8EBF2', '#7E8FC4', 1.3); else { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.x) - 36, Z(s.z) - 24, 72, 48); g.setLineDash([]); } });
@@ -248,7 +251,9 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
     label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); label('꽃들판', 29, -2); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
-    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)), goalList());
+    /* 오늘과 내일의 날씨 */
+    const sky = el('div', 'skies', forecast().map((day, i) => el('div', 'skyday', el('b', '', ['오늘', '내일'][i]), day.map((q) => el('div', q.now ? 'now' : '', icon(`sky-${q.sky === 'sunny' && q.name === '저녁' || q.sky === 'sunny' && q.name === '새벽' ? 'moon' : q.sky}`, 40), el('span', '', q.name), el('i', '', SKY[q.sky].name))))));
+    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('span', 'lbl top', `${SEASON_NAME[NOW]} 날씨`), sky, el('p', 'hint', '토요일은 낚시 대회, 일요일은 곤충 대회! 광장의 대회장에서 순위를 볼 수 있어요.'), el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)), goalList());
   }
   function goalList() {
     return el('div', 'goals', el('span', 'lbl', '할 일'), GOALS.map((g) => el('div', save.goals[g.id] ? 'done' : '', el('i', '', save.goals[g.id] ? '✓' : ''), g.id === 'bridge' && !save.goals.bridge && world.bridge ? `${g.text} (${won(world.bridge)} / ${won(BRIDGE_COST)})` : g.text)));
@@ -377,5 +382,5 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate, tank, dino, wing, lesson: study.lesson, timeline: study.timeline, exam: study.exam };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
   function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
-  return { offer, get open() { return !modal.hidden; }, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name) { if (page === name) { const y = bodyEl.scrollTop; pages[name](); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
+  return { offer, get open() { return !modal.hidden; }, is: (name) => page === name && !modal.hidden, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name) { if (page === name) { const y = bodyEl.scrollTop; pages[name](); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
 }

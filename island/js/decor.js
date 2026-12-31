@@ -5,7 +5,7 @@ import { PAPER } from '../../js/config.js';
 import { body, windowPane } from '../../js/world.js';
 import { HOME, TOWN, fixtureOf } from './data.js';
 import { tent, leafyKit, pineKit, bloomKit, bench, fixtureKit } from './land.js';
-import { ROOF_SNOW } from './season.js';
+import { ROOF_SNOW, NOW } from './season.js';
 import { MORE } from './furniture.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
@@ -131,7 +131,13 @@ const RIPE = {
 /* 아직 덜 자란 묘목 */
 const SAPLING = (k) => { k.stick([0, 0, 0], [0, .5, 0], .05, PAPER.bark); [-1, 1].forEach((q) => k.sheet([[0, 0], [.2 * q, .1], [.3 * q, .32], [.06 * q, .22]], '#7CCB6A', { t: .04, p: [0, .42, 0], wobble: 0 })); k.sheet([[-.07, 0], [.07, 0], [.1, .22], [0, .36], [-.1, .22]], '#62BC62', { t: .04, p: [0, .46, .02], wobble: 0 }); };
 
-export const LEAF = { apple: ['#4FAE55', '#62BC62', '#58B45B'], orange: ['#3F9F62', '#55B271', '#4AA869'], peach: ['#7CC05A', '#90CE6C', '#86C863'], cherry: ['#F4A9C4', '#F9C0D4', '#F6B4CC'] };
+/* 봄에는 벚꽃과 복사꽃, 가을에는 단풍. 귤나무와 소나무는 늘 푸르러요 */
+export const LEAF = {
+  spring: { apple: ['#8FD06F', '#FBE1E8', '#F7D0DB'], orange: ['#5DB46A', '#79C97A', '#6BBF70'], peach: ['#F5A9C0', '#A7DB84', '#F9C3D2'], cherry: ['#F9BFD1', '#FCD6E1', '#FAC9D8'] },
+  summer: { apple: ['#4FAE55', '#62BC62', '#58B45B'], orange: ['#3F9F62', '#55B271', '#4AA869'], peach: ['#7CC05A', '#90CE6C', '#86C863'], cherry: ['#F4A9C4', '#F9C0D4', '#F6B4CC'] },
+  autumn: { apple: ['#D9603F', '#E98A45', '#E2754A'], orange: ['#4F9F5B', '#7DB35A', '#66A95A'], peach: ['#E9B23F', '#F3CB5C', '#DE9A3C'], cherry: ['#C9463F', '#E0694A', '#D4553F'] },
+  winter: { apple: ['#7FA77A', '#98BC8E', '#8BB184'], orange: ['#4E9468', '#66A87A', '#5B9E70'], peach: ['#9DB58A', '#B3C79E', '#A8BE94'], cherry: ['#CFA3AE', '#E0BBC4', '#D8B0B9'] }
+}[NOW];
 const BLOOM = { tulip: '#F0697F', daisy: SNOW, cosmos: '#D79AE8' };
 const flower = (c) => (k) => [[-.22, -.16], [.22, -.04], [-.04, .2]].forEach(([x, z], i) => { const b = bloomKit(c, 1.25 + (i % 2) * .15); Object.entries(b.buckets).forEach(([n, l]) => l.forEach((g) => { g.translate(x, 0, z); (k.buckets[n] = k.buckets[n] || []).push(g); })); });
 const from = (fn) => { const k = new Kit(); fn(k); return k; };

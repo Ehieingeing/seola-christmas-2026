@@ -26,8 +26,8 @@ export const DINOS = {
 export const boneId = (dino, part) => `bone-${dino}-${part}`;
 export const bonesOf = (dino) => DINOS[dino].parts.map(([p]) => boneId(dino, p));
 
-/* 표를 짧게 쓰려고: [이름, 값, 설명] */
-const table = (kind, rows, more = () => ({})) => Object.fromEntries(Object.entries(rows).map(([id, [name, price, note, x]]) => [id, { name, kind, price, note, ...more(x) }]));
+/* 표를 짧게 쓰려고: [이름, 값, 설명]. 곤충은 그 뒤에 크기(mm)와 나오는 때(비 rain, 눈 snow, 밤 night) */
+const table = (kind, rows, more = () => ({})) => Object.fromEntries(Object.entries(rows).map(([id, [name, price, note, ...x]]) => [id, { name, kind, price, note, ...more(...x) }]));
 const FOSSILS = table('fossil', {
   dinoegg: ['공룡 알', 380, '아직도 안 깨어났어요. 7천만 년째 늦잠 중.'],
   fernfossil: ['고사리 화석', 160, '공룡도 고사리 나물을 먹었을까요?'],
@@ -56,17 +56,23 @@ const NATURE = {
     pinemushroom: ['송이버섯', 420, '솔향기가 솔솔. 숲에서 제일 귀한 버섯이에요.']
   }),
   ...table('bug', {
-    ladybug: ['무당벌레', 60, '등에 점이 일곱 개. 진딧물을 잡아먹어요.'],
-    whitebutterfly: ['배추흰나비', 50, '애벌레 때는 배춧잎을 야금야금.'],
-    swallowtail: ['호랑나비', 160, '호랑이 무늬 날개로 팔랑팔랑.'],
-    dragonfly: ['고추잠자리', 90, '빨갛게 익었어요. 맵지는 않아요.'],
-    grasshopper: ['방아깨비', 70, '뒷다리를 잡으면 방아를 찧어요.'],
-    cicada: ['매미', 110, '땅속에서 몇 년을 기다렸다가 맴맴 울어요.'],
-    mantis: ['사마귀', 150, '앞발을 모으고 있지만 기도하는 건 아니에요.'],
-    firefly: ['반딧불이', 240, '꽁무니에 작은 등을 켰어요.'],
-    stagbeetle: ['사슴벌레', 380, '멋진 집게 뿔! 사실은 큰 턱이에요.'],
-    rhinobeetle: ['장수풍뎅이', 450, '숲의 천하장사예요.']
-  })
+    ladybug: ['무당벌레', 60, '등에 점이 일곱 개. 진딧물을 잡아먹어요.', [5, 9]],
+    whitebutterfly: ['배추흰나비', 50, '애벌레 때는 배춧잎을 야금야금.', [22, 32]],
+    swallowtail: ['호랑나비', 160, '호랑이 무늬 날개로 팔랑팔랑.', [65, 95]],
+    dragonfly: ['고추잠자리', 90, '빨갛게 익었어요. 맵지는 않아요.', [38, 50]],
+    grasshopper: ['방아깨비', 70, '뒷다리를 잡으면 방아를 찧어요.', [45, 80]],
+    cicada: ['매미', 110, '땅속에서 몇 년을 기다렸다가 맴맴 울어요.', [28, 42]],
+    mantis: ['사마귀', 150, '앞발을 모으고 있지만 기도하는 건 아니에요.', [65, 95]],
+    firefly: ['반딧불이', 240, '꽁무니에 작은 등을 켰어요.', [8, 16]],
+    stagbeetle: ['사슴벌레', 380, '멋진 집게 뿔! 사실은 큰 턱이에요.', [30, 72]],
+    rhinobeetle: ['장수풍뎅이', 450, '숲의 천하장사예요.', [32, 82]],
+    snail: ['달팽이', 80, '사실은 곤충이 아니라 조개의 친척이에요. 집을 업고 산책해요.', [20, 45], 'rain'],
+    waterstrider: ['소금쟁이', 130, '빗물 웅덩이 위를 스케이트처럼 미끄러져요.', [11, 18], 'rain'],
+    cricket: ['귀뚜라미', 100, '날개를 비벼서 귀뚤귀뚤 노래해요.', [14, 24], 'night'],
+    longhorn: ['하늘소', 260, '제 몸보다 긴 더듬이를 자랑해요.', [30, 58], 'night'],
+    lunamoth: ['긴꼬리산누에나방', 420, '달빛 색 드레스를 입고 밤에만 나와요.', [85, 125], 'night'],
+    snowfly: ['눈꽃나비', 520, '눈송이인 줄 알았는데 팔랑! 종이섬에만 살아요.', [40, 75], 'snow']
+  }, (mm, when) => ({ mm, when }))
 };
 /* 한국사: 넷째 칸은 시대. 이 순서대로 전시해요 */
 const RELICS = table('relic', {
@@ -191,4 +197,4 @@ export const DIG_FOSSIL = [['ammonite', 24], ['trilobite', 21], ['footprint', 16
 export const MINERALS = [['agate', 30], ['pyrite', 27], ['amethyst', 20], ['jade', 16], ['meteorite', 5]];
 const common = (table_, kind) => Object.entries(table_).filter(([, t]) => t.kind === kind).map(([id, t]) => [id, Math.max(3, 30 - t.price / 40)]);
 export const FINDS = { mound: common(RELICS, 'relic'), oldbox: common(MODERN, 'modern'), pouch: [...common(PLANTS, 'plant'), ...common(PLANTS, 'arbor').map(([id, w]) => [id, w * .7])] };
-export const BUGS = [['whitebutterfly', 24], ['ladybug', 22], ['grasshopper', 20], ['dragonfly', 17], ['cicada', 14], ['mantis', 11], ['swallowtail', 10], ['firefly', 7], ['stagbeetle', 5], ['rhinobeetle', 4]];
+export const BUGS = [['whitebutterfly', 24], ['ladybug', 22], ['grasshopper', 20], ['dragonfly', 17], ['cicada', 14], ['mantis', 11], ['swallowtail', 10], ['firefly', 7], ['stagbeetle', 5], ['rhinobeetle', 4], ['snail', 34], ['waterstrider', 26], ['cricket', 28], ['longhorn', 12], ['lunamoth', 7], ['snowfly', 14]];

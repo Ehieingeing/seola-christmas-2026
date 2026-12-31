@@ -6,7 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export const BEND = { k: 0.0042, start: 14 };
 /* 캐릭터를 가리는 물건은 그 둘레만 점점이 비쳐요. x, y: 화면 자리(픽셀) · z: 캐릭터 발밑까지의 거리 · w: 비치는 반지름(0이면 끔) */
 export const SEE = new THREE.Vector4(0, 0, 0, 0);
-THREE.Material.prototype.onBeforeCompile = function (shader) { shader.uniforms.seeAt = { value: SEE }; };
+/* 쌓인 눈: x 는 0(없음)~1(가득). 위를 보고 있는 면에만 하얀 종이가 덮여요. 안개가 있는 바깥에서만 보여요 */
+export const SNOW = new THREE.Vector4(0, 0, 0, 0);
+THREE.Material.prototype.onBeforeCompile = function (shader) { shader.uniforms.seeAt = { value: SEE }; shader.uniforms.snowAt = { value: SNOW }; };
 (function installBend() {
   const plain = THREE.ShaderChunk.project_vertex;
   /* 그림자를 그릴 때는 휘지 않은 원래 자리를 써요 */
@@ -23,6 +25,7 @@ THREE.Material.prototype.onBeforeCompile = function (shader) { shader.uniforms.s
       mvPosition = modelViewMatrix * mvPosition;
     #else
       mvPosition = modelMatrix * mvPosition;
+      vSnowP = mvPosition.xz;
       float bendD = max( 0.0, cameraPosition.z - mvPosition.z - ${BEND.start.toFixed(1)} );
       /* 카드를 위에서 내려다볼 때는 평평하게 */
       bendD *= sqrt( 1.0 - smoothstep( 20.0, 40.0, cameraPosition.y ) );
@@ -32,8 +35,18 @@ THREE.Material.prototype.onBeforeCompile = function (shader) { shader.uniforms.s
     vFadeY = ( modelMatrix * vec4( transformed, 1.0 ) ).y;
     gl_Position = projectionMatrix * mvPosition;`;
   /* 카메라 바로 앞을 가리는 키 큰 물건은 점점이 투명해져요 (땅은 그대로) */
-  THREE.ShaderChunk.fog_pars_vertex = `varying float vFadeY;\n${THREE.ShaderChunk.fog_pars_vertex}`;
-  THREE.ShaderChunk.fog_pars_fragment = `varying float vFadeY;\nuniform vec4 seeAt;\n${THREE.ShaderChunk.fog_pars_fragment}`;
+  THREE.ShaderChunk.fog_pars_vertex = `varying float vFadeY;\nvarying vec2 vSnowP;\n${THREE.ShaderChunk.fog_pars_vertex}`;
+  THREE.ShaderChunk.fog_pars_fragment = `varying float vFadeY;\nvarying vec2 vSnowP;\nuniform vec4 seeAt;\nuniform vec4 snowAt;\n${THREE.ShaderChunk.fog_pars_fragment}`;
+  /* 물 위(-.24 아래)에는 쌓이지 않고, 길과 광장(.02~.13)은 쓸어 놓아서 조금만 남아요 */
+  THREE.ShaderChunk.normal_fragment_maps = `${THREE.ShaderChunk.normal_fragment_maps}
+    #if defined( LAMBERT ) && defined( USE_FOG ) && ! defined( NO_BEND ) && ! defined( NO_SNOW )
+      if ( snowAt.x > 0.0 && vFadeY > -0.24 ) {
+        float snowN = sin( vSnowP.x * 1.7 + 1.9 * sin( vSnowP.y * 1.1 ) ) * sin( vSnowP.y * 2.3 + 1.3 * sin( vSnowP.x * 0.9 ) ) + 0.35 * sin( vSnowP.x * 5.1 + vSnowP.y * 4.3 );
+        float snowA = snowAt.x * ( vFadeY > 0.019 && vFadeY < 0.13 ? 0.09 : 1.0 );
+        float snowQ = smoothstep( 0.0, 0.035, dot( nonPerturbedNormal, viewMatrix[ 1 ].xyz ) - mix( 1.09, 0.42, snowA ) + 0.07 * snowN );
+        diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.94, 1.0 ) * ( 0.94 + 0.06 * diffuseColor.g ), snowQ * 0.96 );
+      }
+    #endif`;
   THREE.ShaderChunk.fog_fragment = `
     #if ! defined( NO_BEND ) && ! defined( NO_FADE )
       /* 높이만큼 되돌려서 바닥 기준 거리로 견줘요 (뒤에 있는 키 큰 나무는 그대로) */

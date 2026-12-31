@@ -13,7 +13,7 @@ const HALF = Math.PI / 2, SNOW = '#FFFDF6', KRAFT = '#D9AC73', TAU = Math.PI * 2
 export const HALLS = {
   museum: { w: 24, d: 9, tall: 4.6, paper: '#E6E2F0', floor: '#C9BCA8', plain: true },
   'museum:fossil': { w: 34, d: 13.4, tall: 5.4, paper: '#F3DDB3', floor: '#D9BE8C', plain: true, out: '#5A4632' },
-  'museum:nature': { w: 28, d: 11.6, tall: 5.4, paper: '#A9D2EC', floor: '#B9A98E', plain: true, out: '#33485A' },
+  'museum:nature': { w: 33.4, d: 11.6, tall: 5.4, paper: '#A9D2EC', floor: '#B9A98E', plain: true, out: '#33485A' },
   'museum:korea': { w: 44, d: 10.2, tall: 4.6, paper: '#F6EAD2', floor: '#C99A66', plain: true, out: '#4A3428', matX: -19.6 },
   'museum:relic': { w: 41, d: 14.6, tall: 4.6, paper: '#EFE6D8', floor: '#B98A55', plain: true, out: '#43363A' },
   'museum:modern': { w: 50, d: 10.2, tall: 4.6, paper: '#E3E0D6', floor: '#AEB2B0', plain: true, out: '#3A3F48', matX: -21.15 },
@@ -228,7 +228,7 @@ const PAINT = {
   },
   nature(q) {
     const { k } = q, zb = -5.72; grid(q, wingItems('nature'), (id) => ({ color: { rock: '#D9D3E6', beach: '#CDE8F2', forest: '#D3E3B8', bug: '#F6E3B0' }[ITEMS[id].kind], off: '#C9CFD6' }), { dx: 2.6 });
-    k.sheet([[-14, 0], [14, 0], [14, 1.1], [9, 1.9], [4, 1.2], [-2, 2], [-8, 1.2], [-14, 1.8]], '#A9CBB0', { t: .05, p: [0, 0, zb] }).sheet([[-14, 0], [14, 0], [14, .7], [8, 1], [1, .6], [-6, 1.1], [-14, .7]], '#8FB894', { t: .05, p: [0, 0, zb + .05] }); [[-10, 3.4, .9], [-5.5, 4.1, .6], [6, 3.9, .8], [11.4, 3.3, .7]].forEach(([x, y, s]) => cloud(k, x, y, zb + .02, s));
+    k.push([0, 0, 0], [0, 0, 0], [1.2, 1, 1]).sheet([[-14, 0], [14, 0], [14, 1.1], [9, 1.9], [4, 1.2], [-2, 2], [-8, 1.2], [-14, 1.8]], '#A9CBB0', { t: .05, p: [0, 0, zb] }).sheet([[-14, 0], [14, 0], [14, .7], [8, 1], [1, .6], [-6, 1.1], [-14, .7]], '#8FB894', { t: .05, p: [0, 0, zb + .05] }).pop(); [[-10, 3.4, .9], [-5.5, 4.1, .6], [6, 3.9, .8], [11.4, 3.3, .7]].forEach(([x, y, s]) => cloud(k, x, y, zb + .02, s));
     /* 천장에 매단 대왕고래 */
     k.push([0, 4.15, -2.6], [0, -.12, .05]); k.ball(1, '#5E86B8', { p: [0, 0, 0], s: [3.1, .72, .72], n: 26, m: 14, bucket: 'crayon' }).ball(.97, '#DCE8F2', { p: [-.35, -.16, 0], s: [2.6, .62, .68], n: 24, m: 12, bucket: 'crayon' }); [-1, 1].forEach((s) => { k.sheet([[0, 0], [.75, -.12], [1.3, -.6], [.5, -.42]], '#4F76A8', { t: .08, p: [-1.2, -.25, s * .55], r: [s * -.7, 0, 0] }); k.sheet([[0, 0], [.5, .1], [.95, .55], [.35, .42]], '#5E86B8', { t: .08, p: [2.75, .05, s * .06], r: [s * 1.15, 0, 0] }); k.ball(.09, '#33404F', { p: [-2.05, -.02, s * .52], n: 8, m: 6 }); for (let i = 0; i < 4; i++) k.stick([-2.7 + i * .12, -.34 - i * .05, s * .22 + s * i * .05], [-.9, -.62, s * .16 + s * i * .1], .018, '#A9BFD6', { n: 4 }); }); [-1.7, 1.5].forEach((x) => k.stick([x, .5, 0], [x, 1.35, 0], .015, SNOW, { n: 4 })); k.pop();
     guide(q, 'nature', -2.5, 4.55);

@@ -1,6 +1,7 @@
 /* 새 물고기 목록과 낚일 확률, 그림. 여기에 한 줄 더하면 도감·상점·수족관에 저절로 올라가요.
    이름표(id)는 영어 소문자만 써야 해요 (서버의 기증 규칙이 그래요). kind: 사는 곳 = 수조
-   size: 크기(cm) · big: 수조에서 보이는 크기 (없으면 .72) · low: 바닥에 붙어 살아요 · crowd: 떼 지어 다니는 수 */
+   size: 크기(cm) · big: 수조에서 보이는 크기 (없으면 .72) · low: 바닥에 붙어 살아요 · crowd: 떼 지어 다니는 수
+   when: rain 비 오는 날 · snow 눈 오는 날 · night 밤에만 나와요 (weather.js) */
 const F = (kind, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind, ...o }]));
 export const FISH = {
   ...F('river', {
@@ -13,7 +14,10 @@ export const FISH = {
     eel: { name: '뱀장어', price: 320, size: [45, 95], big: .95, low: 1, note: '여름에 힘이 나는 맛이래요.' },
     mandarinfish: { name: '쏘가리', price: 340, size: [25, 55], big: .85, note: '표범 무늬 멋쟁이예요.' },
     lenok: { name: '열목어', price: 520, size: [35, 75], big: .9, note: '눈에 열이 많아 찬물에만 살아요.' },
-    sturgeon: { name: '철갑상어', price: 1300, size: [90, 180], big: 1.35, note: '이름은 상어인데 상어가 아니에요.' }
+    sturgeon: { name: '철갑상어', price: 1300, size: [90, 180], big: 1.35, note: '이름은 상어인데 상어가 아니에요.' },
+    rainbowtrout: { name: '무지개송어', price: 380, size: [30, 70], big: .88, when: 'rain', note: '비가 그치면 무지개는 하늘로, 송어는 집으로 가요.' },
+    bagrid: { name: '동자개', price: 240, size: [12, 30], low: 1, when: 'night', note: '잡으면 "빠가빠가" 소리를 내서 빠가사리라고도 불러요.' },
+    icefish: { name: '빙어', price: 160, size: [8, 15], big: .56, crowd: 4, when: 'snow', note: '투명해서 속이 다 보여요. 비밀이 없는 친구예요.' }
   }),
   ...F('pond', {
     medaka: { name: '송사리', price: 40, size: [2, 4], big: .46, crowd: 4, note: '작아도 있을 건 다 있어요.' },
@@ -23,7 +27,9 @@ export const FISH = {
     divingbeetle: { name: '물방개', price: 150, size: [3, 5], big: .5, note: '뒷다리로 노를 저어요.' },
     snakehead: { name: '가물치', price: 420, size: [40, 90], big: .95, note: '연못의 무서운 형님이에요.' },
     koi: { name: '비단잉어', price: 600, size: [40, 85], big: .95, note: '물속에 핀 꽃 같아요.' },
-    axolotl: { name: '우파루파', price: 1100, size: [15, 30], big: .75, low: 1, note: '늘 웃고 있어요. 볼에 깃털이 났어요.' }
+    axolotl: { name: '우파루파', price: 1100, size: [15, 30], big: .75, low: 1, note: '늘 웃고 있어요. 볼에 깃털이 났어요.' },
+    salamander: { name: '도롱뇽', price: 280, size: [8, 16], big: .66, low: 1, when: 'rain', note: '비가 오면 촉촉해서 산책을 나와요.' },
+    moonkoi: { name: '달빛 잉어', price: 880, size: [40, 80], big: .95, when: 'night', note: '비늘에 달빛이 묻었어요. 종이섬에만 살아요.' }
   }),
   ...F('sea', {
     anchovy: { name: '멸치', price: 40, size: [5, 14], big: .5, crowd: 7, note: '육수의 왕이에요.' },
@@ -35,6 +41,9 @@ export const FISH = {
     jellyfish: { name: '해파리', price: 180, size: [15, 60], big: .85, note: '둥둥. 아무 생각이 없어요.' },
     cutlassfish: { name: '갈치', price: 280, size: [70, 140], big: 1.15, note: '은색 칼처럼 반짝여요.' },
     ray: { name: '가오리', price: 480, size: [50, 120], big: 1.25, note: '배 쪽에 웃는 얼굴이 있어요.' },
+    flyingfish: { name: '날치', price: 300, size: [20, 35], big: .8, when: 'rain', note: '비 오는 날은 하늘도 물속 같아서 신이 나요.' },
+    conger: { name: '붕장어', price: 330, size: [50, 100], big: 1, low: 1, when: 'night', note: '낮에는 모래 속에서 자고 밤에 나와요.' },
+    cod: { name: '대구', price: 460, size: [50, 110], big: 1.05, when: 'snow', note: '입이 커서 대구(大口)예요. 겨울 바다의 주인공!' },
     tuna: { name: '참치', price: 1200, size: [100, 230], big: 1.6, note: '잘 때도 헤엄쳐요. 부지런해요.' },
     sunfish: { name: '개복치', price: 1500, size: [120, 280], big: 1.8, note: '몸 뒤쪽을 깜빡한 것 같아요.' },
     hammerhead: { name: '귀상어', price: 2000, size: [180, 360], big: 2, note: '망치를 쓰고 다녀요.' },
@@ -48,7 +57,8 @@ export const FISH = {
     seahorse: { name: '해마', price: 380, size: [8, 20], big: .7, note: '아빠가 아기를 낳아요.' },
     parrotfish: { name: '파랑비늘돔', price: 420, size: [30, 65], big: .85, note: '산호를 먹고 고운 모래를 만들어요.' },
     moray: { name: '곰치', price: 560, size: [60, 130], big: 1, low: 1, note: '입을 뻐끔대지만 화난 건 아니에요.' },
-    lionfish: { name: '쏠배감펭', price: 700, size: [15, 38], big: .82, note: '화려한 건 가시예요. 만지지 마세요!' }
+    lionfish: { name: '쏠배감펭', price: 700, size: [15, 38], big: .82, note: '화려한 건 가시예요. 만지지 마세요!' },
+    flashfish: { name: '불빛금눈돔', price: 620, size: [15, 30], big: .74, crowd: 2, when: 'night', note: '눈 밑에 손전등을 달고 밤 산책을 해요.' }
   }),
   ...F('deep', {
     lanternfish: { name: '샛비늘치', price: 110, size: [4, 12], big: .56, crowd: 5, note: '배에 작은 전등을 달았어요.' },
@@ -56,16 +66,18 @@ export const FISH = {
     blobfish: { name: '블롭피시', price: 480, size: [15, 32], big: .74, low: 1, note: '표정이 월요일 아침 같아요.' },
     anglerfish: { name: '초롱아귀', price: 850, size: [20, 60], big: .95, note: '이마의 불빛을 따라가면 안 돼요.' },
     coelacanth: { name: '실러캔스', price: 2400, size: [110, 190], big: 1.3, note: '공룡 시대부터 그대로예요.' },
-    oarfish: { name: '산갈치', price: 2200, size: [300, 700], big: 2, note: '바다 밑에서 올라온 전설의 띠예요.' }
+    oarfish: { name: '산갈치', price: 2200, size: [300, 700], big: 2, note: '바다 밑에서 올라온 전설의 띠예요.' },
+    vampiresquid: { name: '흡혈오징어', price: 1250, size: [15, 30], big: .85, when: 'night', note: '이름만 무서워요. 피는 한 방울도 안 먹어요.' },
+    greenshark: { name: '그린란드상어', price: 3000, size: [300, 640], big: 2.2, low: 1, when: 'snow', note: '사백 살쯤 된 어르신도 있대요. 아주 천천히 헤엄쳐요.' }
   })
 };
 /* 낚일 확률 (무게). 1이 붙으면 좋은 낚싯대일 때 두 배쯤 잘 잡혀요 */
 export const CATCH = {
-  river: [['minnow', 26], ['crucian', 20], ['sweetfish', 16], ['loach', 14], ['bitterling', 12], ['bass', 10], ['carp', 10], ['trout', 8], ['crayfish', 8], ['eel', 5], ['mandarinfish', 5], ['lenok', 4, 1], ['salmon', 4, 1], ['sturgeon', 2, 1], ['boot', 5]],
-  pond: [['frog', 20], ['medaka', 18], ['goldfish', 16], ['tadpole', 14], ['pondsnail', 12], ['guppy', 10], ['divingbeetle', 8], ['catfish', 7, 1], ['snakehead', 5, 1], ['koi', 4, 1], ['axolotl', 2, 1], ['boot', 5]],
-  sea: [['mackerel', 22], ['anchovy', 20], ['mullet', 14], ['shrimp', 13], ['squid', 11], ['rockfish', 10], ['crab', 10], ['puffer', 9], ['flounder', 8], ['jellyfish', 7], ['octopus', 7], ['cutlassfish', 6], ['ray', 4, 1], ['seabream', 3, 1], ['tuna', 3, 1], ['sunfish', 2, 1], ['hammerhead', 1.8, 1], ['whaleshark', 1.2, 1], ['boot', 4]],
-  reef: [['damselfish', 24], ['clownfish', 16], ['butterflyfish', 14], ['bluetang', 12], ['mackerel', 9], ['seahorse', 7], ['parrotfish', 7], ['crab', 6], ['moray', 4, 1], ['lionfish', 4, 1], ['boot', 3]],
-  deep: [['lanternfish', 24], ['squid', 14], ['mackerel', 10], ['cutlassfish', 9], ['octopus', 8], ['nautilus', 6], ['blobfish', 6], ['anglerfish', 5, 1], ['coelacanth', 1.5, 1], ['oarfish', 1.5, 1], ['boot', 3]]
+  river: [['minnow', 26], ['crucian', 20], ['sweetfish', 16], ['loach', 14], ['bitterling', 12], ['bass', 10], ['carp', 10], ['trout', 8], ['crayfish', 8], ['eel', 5], ['mandarinfish', 5], ['lenok', 4, 1], ['salmon', 4, 1], ['sturgeon', 2, 1], ['rainbowtrout', 13], ['bagrid', 14], ['icefish', 18], ['boot', 5]],
+  pond: [['frog', 20], ['medaka', 18], ['goldfish', 16], ['tadpole', 14], ['pondsnail', 12], ['guppy', 10], ['divingbeetle', 8], ['catfish', 7, 1], ['snakehead', 5, 1], ['koi', 4, 1], ['axolotl', 2, 1], ['salamander', 14], ['moonkoi', 5, 1], ['boot', 5]],
+  sea: [['mackerel', 22], ['anchovy', 20], ['mullet', 14], ['shrimp', 13], ['squid', 11], ['rockfish', 10], ['crab', 10], ['puffer', 9], ['flounder', 8], ['jellyfish', 7], ['octopus', 7], ['cutlassfish', 6], ['ray', 4, 1], ['seabream', 3, 1], ['tuna', 3, 1], ['sunfish', 2, 1], ['hammerhead', 1.8, 1], ['whaleshark', 1.2, 1], ['flyingfish', 13], ['conger', 11], ['cod', 14], ['boot', 4]],
+  reef: [['damselfish', 24], ['clownfish', 16], ['butterflyfish', 14], ['bluetang', 12], ['mackerel', 9], ['seahorse', 7], ['parrotfish', 7], ['crab', 6], ['moray', 4, 1], ['lionfish', 4, 1], ['flashfish', 9], ['boot', 3]],
+  deep: [['lanternfish', 24], ['squid', 14], ['mackerel', 10], ['cutlassfish', 9], ['octopus', 8], ['nautilus', 6], ['blobfish', 6], ['anglerfish', 5, 1], ['coelacanth', 1.5, 1], ['oarfish', 1.5, 1], ['vampiresquid', 5, 1], ['greenshark', 2.5, 1], ['boot', 3]]
 };
 export const WATERS = { river: '강', pond: '연못', sea: '바다', reef: '산호 바다', deep: '깊은 바다' };
 
@@ -92,6 +104,19 @@ export function fishArt({ P, ink, dot, oval, shine, fish, INK }) {
     mandarinfish(g) { spines('#B9892F')(g); fish('#D2A94F', '#F8EABB', { fat: 1.05, fin: '#B9892F', extra: dots('#7A5426', 4, [[34, 40, 5], [48, 38], [60, 46], [42, 52, 5], [54, 58], [66, 56, 3], [36, 62, 3]]) })(g); },
     lenok(g) { fish('#B98F5E', '#F5E2C0', { fat: .92, fin: '#C66A44', extra: dots('#5E3F24', 2.2, [[36, 40], [44, 37], [52, 40], [60, 44], [40, 47], [50, 48], [66, 50]]) })(g); dot(g, 21, 50, 6, '#E8483C'); eye(g, 21, 50, 3.6); },
     sturgeon(g) { ink(g, 'M78 50 L96 24 L90 50 L97 64Z', '#7C879B'); ink(g, 'M2 56 Q18 44 34 38 Q58 32 82 48 L82 56 Q58 72 34 66 Q18 62 2 56Z', '#8D99AE'); g.fillStyle = '#EDEFF5'; g.fill(P('M8 57 Q34 64 80 55 Q56 70 34 64Z')); [[36, 37], [47, 35], [58, 37], [69, 42]].forEach(([x, y]) => ink(g, `M${x - 5} ${y + 1} L${x} ${y - 9} L${x + 5} ${y + 2}Z`, '#C3CBDA', 3)); [38, 49, 60, 71].forEach((x) => ink(g, `M${x - 4} 51 L${x} 46 L${x + 4} 51 L${x} 56Z`, '#C3CBDA', 2.4)); eye(g, 24, 49, 3.4); ink(g, 'M12 60 v8 M17 61 v8', null, 2.6); },
+
+    /* 날씨와 밤을 타는 친구들 */
+    rainbowtrout: fish('#8FB7A4', '#FFF1EA', { fat: .9, fin: '#F2A35E', extra: both(lines('#F2788C', 6, 'M32 51 H78'), lines('#FFD95A', 3, 'M34 45 H76'), lines('#6FB7E8', 3, 'M36 57 H76'), dots(INK, 1.9, [[38, 38], [47, 35], [56, 38], [64, 43]])) }),
+    bagrid(g) { ink(g, 'M36 34 L46 8 L54 32Z', '#C9A23C', 3.5); fish('#D9B24A', '#FBF0C4', { fat: .78, fin: '#B98C2E', extra: (h) => { h.fillStyle = 'rgba(92,70,30,.55)'; h.fill(oval(46, 42, 11, 6)); h.fill(oval(66, 50, 8, 6)); } })(g); ink(g, 'M6 54 Q-2 60 4 70 M10 58 Q6 68 14 76 M16 60 Q18 70 26 74', null, 2.8); },
+    icefish: fish('rgba(214,238,250,.92)', '#FFFFFF', { fat: .5, fin: '#CBE6F5', extra: both(lines('#9CC6DD', 2.6, 'M30 50 H78', 'M38 46 V54', 'M46 46 V54', 'M54 46 V54', 'M62 47 V53'), dots('#F7B7C4', 3, [[33, 53]])) }),
+    salamander(g) { ink(g, 'M60 62 Q84 60 88 40 Q90 26 98 22 Q100 52 84 68 Q74 78 58 76Z', '#6B5340'); [[30, 72, 20, 90], [40, 78, 40, 95], [60, 74, 68, 92], [66, 66, 84, 82]].forEach(([a, b, c, d]) => { g.strokeStyle = INK; g.lineWidth = 12; g.stroke(P(`M${a} ${b} L${c} ${d}`)); g.strokeStyle = '#6B5340'; g.lineWidth = 5.5; g.stroke(P(`M${a} ${b} L${c} ${d}`)); }); ink(g, 'M8 48 Q8 26 32 28 Q48 30 52 46 Q66 48 68 62 Q66 80 46 80 Q30 78 28 68 Q8 66 8 48Z', '#7C614A'); dots('#F4C95A', 3.6, [[36, 40], [44, 56], [54, 60], [42, 70], [58, 70], [80, 60, 3], [90, 42, 2.6]])(g); eye(g, 20, 42, 5); ink(g, 'M11 54 Q20 60 30 55', null, 3); dot(g, 30, 52, 3.6, '#F7A2AE'); },
+    moonkoi(g) { const q = g.createRadialGradient(48, 50, 8, 48, 50, 48); q.addColorStop(0, 'rgba(255,240,170,.9)'); q.addColorStop(1, 'rgba(255,240,170,.15)'); g.fillStyle = q; g.fill(oval(50, 50, 48, 44)); fish('#5B6BB0', '#C9D4F7', { fat: 1, fin: '#8E9CE0', extra: (h) => { ink(h, 'M50 36 Q38 40 40 52 Q44 62 56 60 Q46 56 46 48 Q46 40 50 36Z', '#FFE27A', 2.6); dots('#FFF6D0', 2.4, [[60, 42], [68, 50], [62, 58], [34, 36], [34, 62]])(h); } })(g); },
+    flyingfish(g) { ink(g, 'M40 44 Q52 10 88 4 Q82 34 56 50Z', '#CBE6F8'); lines('#7FB3D6', 2.6, 'M46 42 L80 10', 'M50 45 L78 24')(g); fish('#5E9FDB', '#F2FAFF', { fat: .62, fin: '#8ACBF1' })(g); ink(g, 'M42 56 Q46 80 70 84 Q66 64 54 54Z', '#DCF0FC', 3.5); },
+    conger(g) { long('#A98B6A', '#F3E8D2', { w: 15, d: 'M12 60 Q26 30 44 46 Q62 64 74 46 Q84 30 94 34', fin: '#80664A' })(g); dots('#FFFDF6', 2, [[28, 42], [38, 40], [50, 50], [62, 54], [74, 46], [84, 36]])(g); eye(g, 13, 56, 3.8); ink(g, 'M3 62 Q9 66 17 63', null, 3); },
+    cod(g) { spines('#9A8259')(g); fish('#B49A6B', '#F8F1DC', { fat: 1.02, fin: '#9A8259', extra: dots('#7F6A45', 3, [[36, 40], [46, 38, 4], [56, 42], [66, 46, 3.6], [48, 48], [60, 52]]) })(g); ink(g, 'M4 56 Q14 72 28 60', null, 3.4); ink(g, 'M14 66 L12 80', null, 3.4); },
+    flashfish(g) { fish('#3E4668', '#5D678F', { fat: 1.05, fin: '#2F3552', extra: lines('#8FA6E0', 2.6, 'M40 50 H76') })(g); const q = g.createRadialGradient(24, 61, 1, 24, 61, 15); q.addColorStop(0, 'rgba(190,255,235,1)'); q.addColorStop(1, 'rgba(190,255,235,0)'); g.fillStyle = q; g.fill(oval(24, 61, 15, 13)); ink(g, oval(24, 61, 7, 4.4, -.2), '#D6FFF0', 2.6); eye(g, 21, 49, 5); },
+    vampiresquid(g) { ink(g, 'M24 46 Q10 70 14 94 Q22 88 28 94 Q34 86 41 94 Q50 86 59 94 Q66 86 72 94 Q78 88 86 94 Q90 70 76 46Z', '#7E2A3E'); ink(g, 'M26 30 Q10 22 6 34 Q12 44 26 42Z M74 30 Q90 22 94 34 Q88 44 74 42Z', '#A83B52', 3.5); ink(g, 'M24 50 Q20 8 50 8 Q80 8 76 50 Q50 62 24 50Z', '#A83B52'); [38, 62].forEach((x) => { ink(g, oval(x, 40, 8, 8), '#BFE9FF', 3); dot(g, x, 41, 4, INK); }); lines('#5E1D2E', 2.6, 'M32 58 L26 88', 'M44 60 L41 88', 'M56 60 L59 88', 'M68 58 L74 88')(g); dots('#D9F7FF', 2.4, [[34, 20], [50, 14], [66, 20]])(g); },
+    greenshark(g) { ink(g, 'M52 36 L62 22 L66 38Z', '#6E7F86'); ink(g, 'M80 50 L97 28 L92 52 L97 72Z', '#6E7F86'); ink(g, 'M2 52 Q10 32 40 34 Q68 34 84 50 Q72 68 40 68 Q12 68 2 52Z', '#84969C'); g.fillStyle = '#D5DEE0'; g.fill(P('M6 57 Q30 62 74 57 Q60 65 38 65 Q14 65 6 57Z')); ink(g, 'M40 60 L36 82 L54 64Z', '#6E7F86', 3.6); lines('rgba(60,75,82,.7)', 2.4, 'M30 44 V54', 'M35 44 V54', 'M40 44 V54')(g); dots('#A9B8BC', 2.6, [[50, 42], [60, 46], [68, 50], [56, 52]])(g); eye(g, 17, 48, 3.6); ink(g, 'M8 58 Q16 62 24 58', null, 2.8); },
 
     medaka: fish('#EBDCA9', '#FFFDF6', { fat: .55, fin: '#D9C78A' }),
     tadpole(g) { ink(g, 'M48 50 Q66 30 78 48 T97 46 Q92 66 78 62 Q64 66 48 62Z', '#6B7688'); ink(g, oval(32, 54, 26, 22), '#4F5A6E'); g.fillStyle = '#AEB8C9'; g.fill(oval(30, 66, 15, 7)); dot(g, 20, 48, 6, '#fff'); dot(g, 36, 46, 6, '#fff'); dot(g, 19, 48, 3.4, INK); dot(g, 35, 46, 3.4, INK); ink(g, 'M22 58 q5 4 10 0', null, 3); },

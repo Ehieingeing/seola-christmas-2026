@@ -154,6 +154,14 @@ ART.hotteok = (g) => { ink(g, oval(50, 56, 44, 32), '#D99A4E'); ink(g, oval(50, 
 ART.cottoncandy = (g) => { ink(g, 'M50 50 V97', null, 9); g.strokeStyle = '#FFFDF6'; g.lineWidth = 4; g.stroke(P('M50 50 V97')); ink(g, 'M28 62 Q6 56 14 38 Q12 18 34 20 Q46 2 62 14 Q86 12 84 34 Q96 52 74 62 Q50 76 28 62Z', '#FBBBD0'); ink(g, 'M32 44 Q38 32 50 38 M54 52 Q66 52 68 40', null, 3); };
 ART.tteokbokki = (g) => { ink(g, 'M8 50 H92 Q90 84 66 90 H34 Q10 84 8 50Z', '#FFFDF6'); ink(g, oval(50, 50, 42, 15), '#E8483C'); [[30, 46, .3], [48, 52, -.2], [66, 46, .4], [52, 41, .1]].forEach(([x, y, r]) => ink(g, oval(x, y, 11, 4.5, r), '#F7B08E', 2.5)); ink(g, 'M36 56 L46 60 L40 62Z M62 54 L72 56 L66 60Z', '#F2CF75', 2.5); ink(g, 'M76 44 L94 14', null, 6); };
 
+/* 날씨 그림 (지도의 일기예보) */
+const cloudy = (g, c = '#E6EDF5', y = 0) => ink(g, `M22 ${72 + y} Q6 ${70 + y} 8 ${54 + y} Q10 ${42 + y} 24 ${42 + y} Q28 ${24 + y} 48 ${26 + y} Q64 ${26 + y} 68 ${40 + y} Q92 ${38 + y} 92 ${56 + y} Q92 ${72 + y} 76 ${72 + y}Z`, c);
+ART['sky-sunny'] = (g) => { for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; ink(g, `M${50 + Math.cos(a) * 34} ${50 + Math.sin(a) * 34} L${50 + Math.cos(a) * 45} ${50 + Math.sin(a) * 45}`, null, 7); } ink(g, oval(50, 50, 26, 26), '#FFCF33'); dot(g, 42, 48, 3.4, INK); dot(g, 58, 48, 3.4, INK); ink(g, 'M44 57 Q50 63 56 57', null, 3); };
+ART['sky-moon'] = (g) => { ink(g, 'M60 10 Q22 14 20 50 Q22 88 62 90 Q74 90 82 82 Q48 76 46 48 Q46 24 60 10Z', '#FFE27A'); [[74, 30, 5], [84, 52, 3.6], [66, 48, 3]].forEach(([x, y, r]) => dot(g, x, y, r, '#F2B84B')); };
+ART['sky-cloudy'] = (g) => cloudy(g);
+ART['sky-rain'] = (g) => { cloudy(g, '#B9C8DA', -12); g.strokeStyle = INK; [[28, 0], [50, 6], [72, 0]].forEach(([x, y]) => { g.lineWidth = 9; g.stroke(P(`M${x} ${70 + y} L${x - 6} ${86 + y}`)); }); g.strokeStyle = '#5FB0E8'; [[28, 0], [50, 6], [72, 0]].forEach(([x, y]) => { g.lineWidth = 4.5; g.stroke(P(`M${x} ${70 + y} L${x - 6} ${86 + y}`)); }); };
+ART['sky-snow'] = (g) => { cloudy(g, '#DCE6F2', -12); [[26, 76], [50, 84], [74, 76]].forEach(([x, y]) => ink(g, oval(x, y, 7, 7), '#FFFFFF', 3)); };
+
 /* ---------- 새 가구와 벽지·바닥은 3D 모양을 그대로 찍어서 스티커로 만들어요 (thumbs.js가 넘겨줘요) ---------- */
 let shoot = null; export const useCamera = (fn) => { shoot = fn; };
 const drawn = (id) => Object.hasOwn(ART, id);
