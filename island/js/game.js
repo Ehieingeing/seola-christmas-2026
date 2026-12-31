@@ -368,8 +368,9 @@ async function start() {
   const shade = (on) => new Promise((r) => { const s = $('shade'); s.classList.toggle('on', on); setTimeout(r, reduceMotion ? 60 : 380); });
   function tidyRoom() { if (room) room.refresh(); }
   /* 화면이 동그랗게 닫혔다 열리는 동안 방을 바꿔요 */
+  let mayLeave = true;
   async function goRoom(id, then, byStair) {
-    if (busy || (id && room && room.id === id)) return; busy = true; release(); near = null; audio.paper(); await shade(true);
+    if (busy || (id && room && room.id === id)) return; busy = true; mayLeave = false; release(); near = null; audio.paper(); await shade(true);
     if (id && !room) { out.x = pos.x; out.z = pos.z; }
     const from = room && room.id; if (id) { if (!rooms.has(id)) { const r = createRoom(id), again = r.refresh; r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } room = rooms.get(id); tidyRoom(); const s = typeof byStair === 'function' ? byStair(room) : byStair && (room.doors ? room.doors[from] : room.stair); pos.x = s ? s.x : room.outX || 0; pos.z = s ? s.z + .5 : room.d / 2 - 1.1; const free_ = s && walk.escape(pos.x, pos.z); if (free_) { pos.x = free_.x; pos.z = free_.z; } } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
     vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); $('roomBtn').hidden = !(room && room.homeOwner === me.id); if (social) { social.moved(); social.refresh(); }
@@ -636,6 +637,8 @@ async function start() {
 
   /* ---------- 조작 (생일 마을과 같아요) ---------- */
   const keys = new Set();
+  /* 방을 옮긴 뒤 방향키를 계속 누르고 있으면 다음 문까지 지나치지 않게, 새로 누를 때까지 걸어 나가지 않아요 */
+  addEventListener('keydown', (e) => { if (!e.repeat) mayLeave = true; }, true); addEventListener('pointerdown', () => { mayLeave = true; }, true);
   const KEYMAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
   let goal = null, near = null, press = null, zoom = 1, zoomGoal = 1, pinch = null;
   const stick = { on: false, x: 0, y: 0 }, touches = new Map(), ZOOM = { min: .58, max: 2.2 };
@@ -837,7 +840,8 @@ async function start() {
     trapped = power > .3 && gone < .4 ? trapped + dt : 0;
     if (trapped > .9) { trapped = 0; const out = walk.escape(pos.x, pos.z); if (out) { pos.x = out.x; pos.z = out.z; goal = null; vel.x = vel.z = 0; player.hop(1); audio.pop(); tip('길이 막혀 있어서 폴짝 뛰어나왔어요'); } }
     if (goal && !press) { stuck = gone < 1 ? stuck + dt : 0; if (stuck > .5) { const s = goal.spot; if (s && Math.hypot(s.x - pos.x, s.z - pos.z) < s.r) { goal = null; s.run(); } goal = null; stuck = 0; } }
-    if (room && !room.up && !busy && vel.z > 1.5 && Math.abs(pos.x) < .9 && pos.z > room.d / 2 - .42) { leaveRoom(); return; }
+    /* 발판 위로 걸어 나가기. 전시실에서는 로비로, 나머지는 섬으로 */
+    if (room && !room.up && !busy && mayLeave && vel.z > 1.5 && Math.abs(pos.x - (room.outX || 0)) < .9 && pos.z > room.d / 2 - .42) { if (room.back) goRoom(room.back.to, null, true); else leaveRoom(); return; }
     const stepped = player.update(dt, speed, vel.x / 5, clock); footY += (floorY(pos.x, pos.z) - footY) * Math.min(1, dt * 14); player.root.position.set(pos.x, footY, pos.z);
     if (stepped) { audio.step(false); if (!room && (onSand(pos.x, pos.z) || XMAS && Math.abs(pos.x) > 1.4 && Math.hypot(pos.x / 7.2, (pos.z - 4) / 4.8) > 1) && pos.z < 26) prints.add(pos.x, pos.z, vel.x, vel.z); }
   }
