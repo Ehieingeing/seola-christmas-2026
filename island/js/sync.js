@@ -1,7 +1,7 @@
 /* 캐릭터별 이어하기: 고른 캐릭터의 기록을 서버에 두고, 어느 폰이나 브라우저에서 들어와도 이어서 해요 */
 import { CAST } from '../../js/config.js';
 import { BAG } from './data.js';
-import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, startOver, onTouch } from './save.js';
+import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, startOver, onTouch, trimCoins } from './save.js';
 import { rpc, world } from './net.js';
 export { firstVisit } from './save.js';
 
@@ -64,18 +64,18 @@ async function keyOf(remote, mine) {
 }
 
 /* ---------- 들어오기: 'back' 서버 기록으로 이어하기 · 'merged' 합침 · 'mine' 이 기기 기록 · 'new' 처음 · 'reset' 섬이 새로 시작돼서 환영 카드부터 ---------- */
-export const cloud = { state: 'wait', at: 0 };
+export const cloud = { state: 'wait', at: 0, cut: 0 };      /* cut: 이번에 솔방울을 줄였으면 줄이기 전 개수 (save.js의 trimCoins) */
 export async function openCharacter(who, atStart = false) {
   if (save.who && save.who !== who) flush();
   let mine = readSlot(who), last = readLink(who), d = null;
   try { d = await load(codeOf(who)); cloud.state = 'on'; if (wiped(d, last)) { retire(who); mine = last = null; if (atStart) { startOver(); return 'reset'; } } } catch (e) { console.warn('island load', e); cloud.state = 'off'; }
-  let how = mine ? 'mine' : 'new';
-  if (!d) become(who, mine || fresh());
+  let how = mine ? 'mine' : 'new'; cloud.cut = 0; const cut = (s) => { cloud.cut = Math.max(cloud.cut, trimCoins(s)); return s; };
+  if (!d) become(who, cut(mine || fresh()));
   else {
     const remote = clean(d);
-    if (mine && last && same(d, last)) become(who, mine);
-    else if (!mine || (last && sigOf(mine) === last.sig)) { become(who, remote); how = 'back'; }
-    else { const m = merge(remote, mine); m.key = await keyOf(remote, mine); become(who, m); how = 'merged'; }
+    if (mine && last && same(d, last)) become(who, cut(mine));
+    else if (!mine || (last && sigOf(mine) === last.sig)) { become(who, cut(remote)); how = 'back'; }
+    else { const m = merge(cut(remote), cut(mine)); m.key = await keyOf(remote, mine); become(who, m); how = 'merged'; }
     cloud.at = Number(d.at) || 0;
   }
   link = cloud.state === 'off' ? last || link : { rev: Math.max(revOf(d), last && d ? last.rev : 0), by: d ? d.by : '', ok: !!d, sig: d ? '' : sigOf({ ...fresh(), who, key: save.key }) };
@@ -121,7 +121,7 @@ addEventListener('online', () => later(500));
 /* ---------- 캐릭터 고르는 화면에 보여줄 기록 ---------- */
 export async function peek(who) {
   let mine = readSlot(who), d = null; try { d = await load(codeOf(who)); if (wiped(d, readLink(who))) mine = null; } catch { /* 이 기기 기록만 보여요 */ }
-  const s = d ? clean(d) : mine; return s && { name: s.name || CAST[who].name, coins: s.coins, at: s.at };
+  const s = d ? clean(d) : mine; if (s) trimCoins(s); return s && { name: s.name || CAST[who].name, coins: s.coins, at: s.at };
 }
 export async function switchCharacter() { await within(push(), 6000).catch(() => {}); flush(); lock(); forgetWho(); location.replace(location.pathname + location.search.replace(/([?&])who=[^&]*/, '$1')); }
 

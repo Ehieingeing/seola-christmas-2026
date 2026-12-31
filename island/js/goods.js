@@ -1,7 +1,8 @@
 /* 가구 · 장식 · 벽지 · 바닥 · 상점 물건 목록. 여기에 한 줄 더하고 js/furniture.js에 모양을 그리면 새 가구가 생겨요.
-   cost: 곰실 상점에서 파는 값 (없으면 만들기로만) · make: 만들기 재료 · w, d: 차지하는 칸 · flat: 밟고 다니는 깔개 · wall: 집 안 벽에 거는 것 · use: 집 안에서 써 보기 */
-export const GROUPS = { furn: '가구', prop: '소품', wall: '벽·깔개', yard: '마당' };
-const G = (group, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind: 'decor', group, ...o }]));
+   cost: 곰실 상점에서 파는 값 (없으면 만들기로만) · make: 만들기 재료 · w, d: 차지하는 칸 · flat: 밟고 다니는 깔개 · wall: 집 안 벽에 거는 것 · use: 집 안에서 써 보기
+   명품(lux)은 모양과 움직임이 js/lux.js에 있어요. out: 커서 섬에만 놓아요 · tall: 키 · ride: 탈 수 있어요. 명품의 use는 섬에 놓아도 쓸 수 있고, 반값 행사를 하지 않아요 */
+export const GROUPS = { furn: '가구', prop: '소품', wall: '벽·깔개', yard: '마당', lux: '명품' };
+const G = (group, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind: 'decor', group, ...(group === 'lux' ? { lux: 1 } : {}), ...o }]));
 
 export const FURNITURE = {
   ...G('furn', {
@@ -84,6 +85,17 @@ export const FURNITURE = {
     picnic: { name: '소풍 돗자리', w: 2.5, d: 2, flat: 1, make: { orange: 1, apple: 1, daisy: 2 }, note: '김밥은 각자 싸 오기!' },
     barrel: { name: '사과 나무통', make: { branch: 2, apple: 2 }, note: '하나쯤 집어 먹어도 몰라요.' },
     harubang: { name: '돌하르방', make: { stone: 5, orange: 1 }, note: '혼저옵서예! 귤을 좋아해요.' }
+  }),
+  ...G('lux', {
+    trainset: { name: '장난감 기차', w: 2.5, d: 2, cost: 2400, use: ['운전하기', '칙칙폭폭! 종이역에 도착했어요', 'train'], note: '기차가 산을 돌아 쉬지 않고 달려요.' },
+    canopybed: { name: '공주님 침대', w: 2, d: 2.5, tall: 2.9, cost: 2800, use: ['눕기', '폭신폭신... 꿈나라 특급 침대예요', 'sleep'], note: '커튼을 치면 나만의 성이 돼요.' },
+    grandpiano: { name: '그랜드 피아노', w: 2, d: 2.5, tall: 2, cost: 3200, use: ['연주하기', '짝짝짝! 섬에서 제일 멋진 연주회예요', 'concert'], note: '뚜껑을 열면 소리가 온 집에 퍼져요.' },
+    grandfountain: { name: '물고기 대분수', w: 3, d: 3, out: 1, tall: 2.5, cost: 3600, use: ['소원 빌기', '퐁당! 소원이 이루어질 거예요', 'wish'], note: '황금 물고기 네 마리가 물을 뿜어요.' },
+    throne: { name: '황금 의자', w: 1.5, d: 1.5, tall: 2.3, cost: 4500, use: ['앉아 보기', '에헴! 오늘은 내가 이 섬의 임금님이에요', 'royal'], note: '앉으면 저절로 허리가 펴져요.' },
+    airballoon: { name: '열기구', w: 2.5, d: 2.5, out: 1, tall: 4.6, ride: 1, cost: 6000, use: ['타기', '두둥실~ 구름이 손에 닿을 것 같았어요', 'ride'], note: '하늘로 두둥실 떠올라 섬을 내려다봐요.' },
+    carousel: { name: '회전목마', w: 4, d: 4, out: 1, tall: 3.8, ride: 1, cost: 9000, use: ['타기', '빙글빙글~ 온 섬이 돌아갔어요!', 'ride'], note: '여섯 마리 말이 쉬지 않고 달려요.' },
+    ferriswheel: { name: '대관람차', w: 5, d: 2.5, out: 1, tall: 5.9, ride: 1, cost: 15000, use: ['타기', '꼭대기에서 섬이 한눈에 보였어요!', 'ride'], note: '섬 어디서나 보이는 가장 큰 놀이 기구예요.' },
+    goldcone: { name: '황금 솔방울 동상', w: 2, d: 2, tall: 2.9, cost: 20000, use: ['만져 보기', '번쩍번쩍! 부자가 될 것 같아요', 'gold'], note: '종이섬 최고 부자만 세울 수 있어요.' }
   })
 };
 /* 처음부터 있던 가구가 도감과 상점에서 들어갈 묶음 */
@@ -107,7 +119,8 @@ export const PAPERS = [
   { id: 'snow', c: '#8FB8E6', e: '#FFFDF6', pat: 'snow', name: '눈송이 벽지', cost: 200, note: '같은 모양은 하나도 없대요. 사실 있어요.' },
   { id: 'hanji', c: '#FFF8E6', e: '#A8764E', pat: 'hanji', name: '한옥 문살 벽지', cost: 260, note: '구멍 뚫으면 혼나요.' },
   { id: 'tile', c: '#DCEFF2', e: '#FFFDF6', f: '#BFE3E8', pat: 'tile', name: '하얀 타일 벽', cost: 160, note: '욕조와 잘 어울려요.' },
-  { id: 'candy', c: '#FFF1F4', e: '#F9A9BE', f: '#A5DCC8', pat: 'candy', name: '사탕 줄무늬 벽지', cost: 160, note: '핥아 봐도 안 달아요.' }
+  { id: 'candy', c: '#FFF1F4', e: '#F9A9BE', f: '#A5DCC8', pat: 'candy', name: '사탕 줄무늬 벽지', cost: 160, note: '핥아 봐도 안 달아요.' },
+  { id: 'royal', c: '#8E3F55', e: '#F2C552', f: '#A85068', pat: 'royal', name: '황금 무늬 벽지', cost: 1800, lux: 1, note: '궁전에서 떼어 온 게 아니에요. 정말이에요.' }
 ];
 export const FLOORS = [
   { c: '#D9AC73', name: '참나무 마루' }, { c: '#B98A55', name: '밤나무 마루' }, { c: '#A9C7DF', name: '하늘 마루' }, { c: '#F0D9A8', name: '밝은 마루' }, { c: '#D79A8A', name: '벽돌색 마루' }, { c: '#A5C987', name: '풀색 마루' },
@@ -123,9 +136,10 @@ export const FLOORS = [
   { id: 'carpet', c: '#B5525C', e: '#C96A72', f: '#F2CF74', pat: 'carpet', name: '붉은 카펫', cost: 260, note: '걸을 때마다 시상식이에요.' },
   { id: 'pool', c: '#8ACBF1', e: '#A8DCF7', f: '#6FB9E8', pat: 'tile', name: '물빛 타일', cost: 180, note: '찰랑찰랑 물 위를 걷는 기분.' },
   { id: 'cloud', c: '#BFE0F5', e: '#FFFDF6', pat: 'cloud', name: '구름 바닥', cost: 240, note: '떨어지지 않으니 안심하세요.' },
-  { id: 'night', c: '#3E4A86', e: '#FFE27A', f: '#FFFDF6', pat: 'night', name: '별밤 바닥', cost: 260, note: '은하수를 걸어 다녀요.' }
+  { id: 'night', c: '#3E4A86', e: '#FFE27A', f: '#FFFDF6', pat: 'night', name: '별밤 바닥', cost: 260, note: '은하수를 걸어 다녀요.' },
+  { id: 'marble', c: '#F4F1EE', e: '#C9C6D2', f: '#F2C552', pat: 'marble', name: '대리석 바닥', cost: 1800, lux: 1, note: '걸을 때마다 또각또각 소리가 날 것 같아요.' }
 ];
-const surface = (list, pre, kind) => Object.fromEntries(list.map((s, i) => [s, i]).filter(([s]) => s.id).map(([s, i]) => [`${pre}-${s.id}`, { name: s.name, kind, at: i, cost: s.cost, note: s.note }]));
+const surface = (list, pre, kind) => Object.fromEntries(list.map((s, i) => [s, i]).filter(([s]) => s.id).map(([s, i]) => [`${pre}-${s.id}`, { name: s.name, kind, at: i, cost: s.cost, note: s.note, ...(s.lux ? { lux: 1 } : {}) }]));
 export const SURFACE = { ...surface(PAPERS, 'wp', 'paper'), ...surface(FLOORS, 'fl', 'floor') };
 
 /* 상점에서만 파는 꾸미개와 간식 */
@@ -136,6 +150,7 @@ export const STYLE = {
   bigribbon: { name: '왕리본', kind: 'wear', slot: 'head', size: 1.1, dy: .02, cost: 140, note: '선물이 된 기분이에요.' },
   chefhat: { name: '요리사 모자', kind: 'wear', slot: 'head', size: 1.1, dy: .16, cost: 170, note: '쓰기만 해도 요리가 맛있어져요.' },
   wizardhat: { name: '마법사 모자', kind: 'wear', slot: 'head', size: 1.4, dy: .14, cost: 260, note: '수리수리 마수리!' },
+  kingcrown: { name: '임금님 왕관', kind: 'wear', slot: 'head', size: 1.25, dy: .1, cost: 5000, lux: 1, note: '황금과 보석으로 만들었어요. 목에 힘이 들어가요.' },
   umbrella: { name: '노란 우산', kind: 'wear', slot: 'hand', size: 1.35, cost: 150, note: '맑은 날에도 들고 싶어요.' },
   icecream: { name: '아이스크림', kind: 'wear', slot: 'hand', size: .95, cost: 90, note: '종이라서 안 녹아요.' },
   magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' }

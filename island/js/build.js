@@ -44,7 +44,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     farm: () => [{ kind: 'field', data: {}, cost: FIELD_COST, icon: 'hoe', name: '밭 일구기' }, ...FLOWERS.filter((id) => countOf(id)).map((id) => ({ kind: 'flower', data: { i: id }, item: id, icon: id, name: `${ITEMS[id].name} 심기`, n: countOf(id) }))],
     path: () => PATHS.map((p, s) => ({ kind: 'path', data: { s }, cost: p.cost, icon: `path${s}`, name: p.name })),
     fence: () => FENCES.map((p, s) => ({ kind: 'fence', data: { s }, cost: p.cost, icon: `fence${s}`, name: p.name })),
-    decor: () => has('decor').filter((id) => place.inside || !ITEMS[id].wall).map((id) => ({ kind: 'decor', data: { i: id }, item: id, icon: id, name: ITEMS[id].name, n: countOf(id) }))
+    decor: () => has('decor').filter((id) => !ITEMS[id][place.inside ? 'out' : 'wall']).map((id) => ({ kind: 'decor', data: { i: id }, item: id, icon: id, name: ITEMS[id].name, n: countOf(id) }))
   };
   const TABS = { paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
   const EMPTY = { tree: '묘목이 없어요. 곰실 상점에서 살 수 있어요.', decor: '가진 가구와 장식이 없어요. 만들기에서 만들거나 곰실 상점에서 사 보세요!', home: '집을 놓으려면 먼저 마을사무소에 들러 주세요.' };

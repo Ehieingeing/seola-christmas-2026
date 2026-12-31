@@ -9,6 +9,7 @@ import { save } from './save.js';
 import { Flock, PLACE, terrain, fruitKit, onSand } from './land.js';
 import { XMAS } from './season.js';
 import { house, sign, mailbox, facility, kitFor } from './decor.js';
+import { MOVE } from './lux.js';
 
 const FRUIT = { apple: '#EC5448', orange: '#F9A13B', peach: '#FBB3A6', cherry: '#D9304A' };
 const now = () => Date.now() / 1000;
@@ -18,7 +19,7 @@ export function stars() {
   const s = STARS.filter((p) => n >= p).length; return { n: Math.floor(n), stars: s, next: STARS[s] || 0 };
 }
 
-export function createTown({ scene, land, onHome, onSite, onField, onShake, onBoard, onMail, viewDirty }) {
+export function createTown({ scene, land, onHome, onSite, onField, onShake, onBoard, onMail, onUse, viewDirty }) {
   const drop = (g) => { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); };
   /* 이름에는 어떤 글자든 올 수 있어서, 그 글자의 글꼴을 받은 다음에 써요 */
   const text = (g, t, w, p, o = {}) => { const f = { w: 384, h: 110, size: 74, color: '#3B2A1E', font: 'Gaegu', weight: 700, ...o }; document.fonts.load(`${f.weight} 60px ${f.font}`, t).catch(() => {}).then(() => { if (!g.parent) return; const m = textPlane(t, w, f); m.position.set(...p); m.userData.own = true; g.add(m); }); };
@@ -64,7 +65,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   }
 
   /* ---------- 전체 다시 놓기 ---------- */
-  let trees = [], roster = [], colliders = [], spots = [], areas = [], held = null, ducked = '';
+  let trees = [], roster = [], colliders = [], spots = [], areas = [], moving = [], held = null, ducked = '';
   /* 옮기려고 집은 것은 미리보기만 보이게 숨겨요 */
   function hold(h) { const id = h ? h.id : null; if (id === held) return; held = id; sync(); }
   /* 집 자리를 고르는 동안, 뽑힐 나무는 미리 숨겨요 */
@@ -74,7 +75,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   let veiled = new Set(), veilKey = '';
   const look = (a) => {
     const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
-    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.f === 'aquarium' && t.data.paid >= TOWN.aquarium.cost ? 5.4 : 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
+    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.f === 'aquarium' && t.data.paid >= TOWN.aquarium.cost ? 5.4 : 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? ITEMS[t.data.i].tall || 1.2 : 0] : null;
   };
   /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
   function covers(a, p, eye) {
@@ -88,7 +89,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const block = (t, w, d, dz = 0) => colliders.push({ x: t.x, z: t.z + dz, hx: w, hz: d, a: 0 });
   function sync() {
     const groups = new Map(), add = (key, item) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }, moved = new Map(), live = new Set(), alive = new Set(), fresh = [];
-    colliders = []; spots = []; areas = []; trees = [];
+    colliders = []; spots = []; areas = []; trees = []; moving = [];
     world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); });
     /* 바위, 긴 의자, 가로등처럼 처음부터 있던 물건. 크리스마스에는 가로등에 전구 줄이 걸려 있어서 처음 자리에 있어요 */
     land.fixtures.forEach((f) => {
@@ -113,6 +114,9 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       }
       if (t.k === 'fence') { add_(`fence:${t.data.s}`, { ...at, sx: long }); solid_(.5 * long, .05); colliders[colliders.length - 1].wall = true; return; }
       const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26));
+      /* 명품: 움직이는 부분을 그리고, 다가가면 타거나 써 볼 수 있어요 */
+      const it = ITEMS[t.data.i]; if (!it || !it.lux) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y: sand ? -.14 : 0, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
+      if (it.use && !t.temp) spots.push({ x: t.x, z: t.z, h: Math.min(it.tall || 1.4, 2.8), r: .9 + Math.max(w, d) / 2, label: `${it.name} ${it.use[0]}`, run: () => onUse(lux) });
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
     /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */
@@ -155,6 +159,19 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const hides = (x, z) => TALL.some(([a, b, w, h]) => blocks(x, z, a, b, w, h)) || areas.some((a) => { const s = look(a); return s && s[3] > 1 && blocks(x, z, a.x, a.z + s[1] - s[2] / 2, s[0], s[3]); });
   const covered = (x, z) => areas.some((a) => Math.abs(a.x - x) < a.w / 2 + .4 && Math.abs(a.z - z) < a.d / 2 + .4);
 
+  /* ---------- 명품의 움직이는 부분: 화면 가까이에 있는 것만 매 순간 자리를 새로 정해요 ---------- */
+  const parts = new Map(), lift = { id: null, y: 0 };      /* lift: 내가 탄 열기구가 떠오른 높이 */
+  function turn(view, clock) {
+    if (!moving.length && !parts.size) return; const now_ = new Map();
+    moving.forEach((q) => {
+      if (Math.abs(q.x - view.x) > view.half + 4 || q.z > view.near + 4 || q.z < view.far) return; const c = Math.cos(q.ry), s = Math.sin(q.ry);
+      MOVE[q.i].at(clock, (part, x, y, z, ry = 0, tilt = 0) => { const key = `${q.i}:${part}`; if (!now_.has(key)) now_.set(key, []); now_.get(key).push({ x: q.x + x * c + z * s, y: q.y + y, z: q.z - x * s + z * c, ry: q.ry + ry, tilt }); }, q.id === lift.id ? lift.y : 0);
+    });
+    now_.forEach((list, key) => { let f = parts.get(key); if (!f) { const [i, part] = key.split(':'), k = new Kit(); MOVE[i].parts[part](k); f = new Flock(scene, k, []); parts.set(key, f); } f.set(list); });
+    parts.forEach((f, key) => { if (!now_.has(key)) { if (!f.count) return; f.set([]); } f.update(WIDE); });
+  }
+  const WIDE = { x: 0, half: 999, near: 999, far: -999 };
+
   /* ---------- 광장 게시판: 최근 글이 색종이로 붙어요 ---------- */
   const B = PLACE.board; let board = null, boardKey = '';
   land.colliders.push({ x: B.x, z: B.z, hx: 1.25, hz: .15, a: 0 });
@@ -171,8 +188,9 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hides, hold, duck, veil, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
-    frame(dt, view) {
+    sync, tick, test, at, covered, hides, hold, duck, veil, lift, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    frame(dt, view, clock) {
+      turn(view, clock);
       builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 4 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
     }
   };

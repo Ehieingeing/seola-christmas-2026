@@ -11,8 +11,13 @@ export const SUFFIX = here && /^\d$/.test(params.get('as') || '') ? `-as${params
 const WHO_KEY = `seola-island-visitor${SUFFIX}`, slotOf = (who) => `seola-island-v2${SUFFIX}-${who}`;
 const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
+/* 2027년 1월 값 조정: 그 전에 모은 솔방울은 캐릭터마다 한 번만 3분의 1로 줄여요. 줄였으면 줄이기 전 개수를 돌려줘요.
+   했다는 표시는 met에 적어요. 옛 화면이 다시 저장해도 met은 그대로 남아서 두 번 줄지 않아요 */
+const CUT = 'cut27';
+export function trimCoins(s) { if (s.met[CUT]) return 0; const had = s.coins; s.met[CUT] = 1; s.coins = Math.floor(had / 3); return had; }
+
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();

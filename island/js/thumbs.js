@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit, SEE, rect } from '../../js/paper.js';
 import { ITEMS, HOME } from './data.js';
 import { DECOR } from './decor.js';
+import { still } from './lux.js';
 import { paperArt, floorArt } from './surfaces.js';
 
 /* 벽지는 벽 한 조각, 바닥은 바닥 한 조각 */
@@ -10,7 +11,7 @@ function modelOf(id) {
   const k = new Kit(), it = ITEMS[id], [kind, n] = id.split(':'), at = it ? it.at : Number(n);
   if (kind === 'paper' || it && it.kind === 'paper') { const p = HOME.paper[at]; k.sheet(rect(2.2, 2.2), p.c, { t: .1, p: [0, 0, -.05], bucket: 'crayon', wobble: 0 }); paperArt(k, p, 2.2, 2.2); return { k, view: [0, 0, 1] }; }
   if (kind === 'floor' || it && it.kind === 'floor') { floorArt(k, HOME.floor[at], 2.4, 2.4); return { k, view: [0, 1, .001] }; }
-  DECOR[id](k); return { k, view: it.flat ? [0, .95, .75] : it.wall ? [.25, .12, 1] : [.5, .5, 1] };
+  DECOR[id](k); still(k, id); return { k, view: it.flat ? [0, .95, .75] : it.wall ? [.25, .12, 1] : [.5, .5, 1] };
 }
 export function createCamera(renderer) {
   const N = 256, target = new THREE.WebGLRenderTarget(N, N, { samples: 4 }), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 24), data = new Uint8Array(N * N * 4);

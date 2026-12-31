@@ -7,6 +7,7 @@ import { HOME, TOWN, fixtureOf } from './data.js';
 import { tent, leafyKit, pineKit, bloomKit, bench, fixtureKit } from './land.js';
 import { ROOF_SNOW, NOW } from './season.js';
 import { MORE } from './furniture.js';
+import { LUX, still } from './lux.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
 const dim = (c, q) => `#${new THREE.Color(c).multiplyScalar(q).getHexString()}`;
@@ -33,7 +34,7 @@ export const DECOR = {
   pumpkinlamp(k) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.2, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .16, .28, Math.sin(a) * .16], s: [1, 1.35, 1], n: 8, m: 7 }); } k.stick([0, .5, 0], [.05, .7, 0], .05, '#5DAF55'); [-.12, .12].forEach((x) => k.sheet([[-.07, 0], [.07, 0], [0, .12]], '#FFE27A', { t: .04, p: [x, .32, .35], bucket: 'glow', wobble: 0 })); k.sheet([[-.16, .08], [-.06, .04], [0, .07], [.06, .04], [.16, .08], [.08, -.04], [-.08, -.04]], '#FFE27A', { t: .04, p: [0, .2, .36], bucket: 'glow', wobble: 0 }); }
 };
 
-Object.assign(DECOR, MORE);
+Object.assign(DECOR, MORE, LUX);
 
 /* ---------- 집: 텐트 → 종이집 → 이층집 ---------- */
 export function house(k, h) {
@@ -160,6 +161,6 @@ export function preview(kind, data) {
   if (kind === 'site') return from((k) => facility(k, { f: data.f, paid: 1e6 }));
   if (kind === 'tree') return kitFor(data.small ? 'sapling' : data.k === 'pine' ? 'pine' : `leafy:${data.k}`);
   if (kind === 'decor' && fixtureOf(data.i)) return fixtureKit(data.i);
-  if (kind === 'decor') return kitFor(`decor:${data.i}`); if (kind === 'flower') return kitFor(`flower:${data.i}`);
+  if (kind === 'decor') { const k = kitFor(`decor:${data.i}`); still(k, data.i); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);
   if (kind === 'field') return kitFor('field:0'); return kitFor(`${kind}:${data.s}`);
 }

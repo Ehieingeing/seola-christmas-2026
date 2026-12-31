@@ -15,10 +15,11 @@ import { decorate } from './xmas.js';
 import { skyNow, snowCover, fits, liking, SKY, WHEN, WEATHER_TALK } from './weather.js';
 import { createSky, moodsOf } from './skyfx.js';
 import { LEAF } from './decor.js';
+import { MOVE } from './lux.js';
 import { WATER, takeOff, followPlane, openCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
 import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WATERS, WILD, WINGS, DINOS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
 import { save, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
-import { openCharacter, whenMoved, peek, firstVisit } from './sync.js';
+import { openCharacter, whenMoved, peek, firstVisit, cloud } from './sync.js';
 import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, isOpen, bridgeBuilt, giveBridge, giveSite, edit, me, live, cropOf, growth, sprinkle } from './net.js';
 import { minutes } from './museum.js';
 import { HISTORY, eraOfRelic } from './history.js';
@@ -273,14 +274,14 @@ async function start() {
     if (t.kind !== 'pine') { t.fruit.hidden = true; viewDirty = true; dropFrom(t, t.kind, 3); return; }
     const luck = Math.random();
     if (luck < .4) dropFrom(t, 'branch', 1); else if (luck < .65) dropFrom(t, 'acorn', 2);
-    else if (luck < .9) { const n = 10 + Math.floor(Math.random() * 5) * 5; setTimeout(() => { coins(n); audio.coin(); note('coin', `${ISLAND.coin} ${n}개`); bits.burst([t.x, 1.4, t.z + 1], 12, ['#B97B47', '#EFC48C'], { speed: 2, life: 1 }); }, 380); }
+    else if (luck < .9) { const n = 5 + Math.floor(Math.random() * 3) * 5; setTimeout(() => { coins(n); audio.coin(); note('coin', `${ISLAND.coin} ${n}개`); bits.burst([t.x, 1.4, t.z + 1], 12, ['#B97B47', '#EFC48C'], { speed: 2, life: 1 }); }, 380); }
   }
   function hitRock(r) {
     if ((save.next[r.id] || 0) > now()) { audio.knock(); player.hop(.3); tip(`조금 쉬게 해 주세요. ${Math.ceil((save.next[r.id] - now()) / 60)}분쯤 뒤에 다시 나와요`); return; }
     r.hits = (r.hits || 0) + 1; r.bounce = 1; shaking = clock + .5; audio.knock(); player.hop(.4);
     bits.burst([r.x, .8, r.z + .7], 12, ['#C8CCDA', '#B4B9CB', '#FFFDF6'], { speed: 2.6, up: 2, life: .8 });
     const luck = Math.random(), rare = r.bx > 15 ? .1 : .04;      /* 옮겨도 처음 있던 곳의 바위예요 */
-    if (luck < rare) dropFrom(r, 'crystal', 1); else if (luck < .3) { coins(20); audio.coin(); note('coin', `${ISLAND.coin} 20개`); } else dropFrom(r, luck > .74 ? scarce(MINERALS) : 'stone', 1);
+    if (luck < rare) dropFrom(r, 'crystal', 1); else if (luck < .3) { coins(10); audio.coin(); note('coin', `${ISLAND.coin} 10개`); } else dropFrom(r, luck > .74 ? scarce(MINERALS) : 'stone', 1);
     if (r.hits >= 4) { r.hits = 0; save.next[r.id] = now() + REGROW.rock; touch(); }
   }
 
@@ -349,7 +350,7 @@ async function start() {
         const fly = placeThing(got, it.x, it.z, { on: () => false, held: true, size: 1.15 * clamp((info.big || .72) / .72, .85, 2) });
         bobber.visible = false; rod.visible = lineMesh.visible = false;
         await tween(reduceMotion ? .1 : .65, (t) => { fly.mesh.position.set(it.x + (pos.x - it.x) * t, y0 + (2.15 - y0) * t + Math.sin(t * Math.PI) * 1.7, it.z + (pos.z + .1 - it.z) * t); fly.mesh.rotation.z = (1 - t) * 5; });
-        const g = gain(got, Math.floor(size)); player.lookX = 0; player.hop(.9, true); audio[info.price >= 300 ? 'fanfare' : 'pick'](); bits.burst([pos.x, 2.8, pos.z], info.price >= 300 ? 60 : 24, CONFETTI, { speed: 3.4, life: 1.5 });
+        const g = gain(got, Math.floor(size)); player.lookX = 0; player.hop(.9, true); audio[info.worth >= 300 ? 'fanfare' : 'pick'](); bits.burst([pos.x, 2.8, pos.z], info.worth >= 300 ? 60 : 24, CONFETTI, { speed: 3.4, life: 1.5 });
         goalStep('fish'); actLabel(null);
         const said = size ? contest.record(got, Math.round(size * 10)) : null;
         await showCatch(got, size, g && g.fresh, best && size > best); removeThing(fly); if (said) tip(said, 4200);
@@ -422,12 +423,36 @@ async function start() {
     paint: (s, p) => { audio.rustle(); p(26, [PAPER.red, PAPER.yellow, PAPER.sky, PAPER.green], { speed: 2 }); },
     score: (s, p) => { const n = (3 + Math.floor(Math.random() * 97)) * 100; audio.melody('C5:1 E5:1 G5:1 C6:1 G5:1 C6:2', .09, 'square', .1); p(24, CONFETTI, { speed: 2.2 }); return n > 8000 ? `${won(n)}점! 우와, 최고 기록이에요!` : `${won(n)}점! 한 판 더 할까요?`; },
     love: (s, p) => { audio.melody('E5:1 G5:1 C6:2', .14, 'sine', .28); p(16, ['#F58FB0', '#F9C6DE'], { speed: 1.2, up: 2, gravity: .3 }); },
-    party: (s, p) => { audio.fanfare(); p(50, CONFETTI, { speed: 3.2 }); }
+    party: (s, p) => { audio.fanfare(); p(50, CONFETTI, { speed: 3.2 }); },
+    train: (s, p) => { audio.melody('C5+E5:2 C5+E5:1 G4:1 C5:1 E5:1 G5:3', .13, 'square', .09); p(16, ['#FFFDF6', '#DCEBF7'], { speed: .7, up: 1.8, gravity: -.4, life: 1.8 }); },
+    concert: (s, p) => { audio.melody('C4+E5:1 G4:1 E5+C5:1 G4:1 F4+A5:1 C5:1 G5:1 F5:1 E4+G5:1 C5:1 E5:1 G5:1 D4+F5:1 G4:1 C4+E5+C6:4', .19, 'triangle', .26); p(40, CONFETTI, { speed: 2.4 }); },
+    wish: (s, p) => { audio.splash(); audio.melody('E5:1 G5:1 C6:1 E6:2', .15, 'sine', .22); p(30, ['#CFEBFA', '#FFFDF6', '#FFE27A'], { speed: 1.8, up: 2.4 }); },
+    royal: (s, p) => { audio.fanfare(); p(36, ['#FFE27A', '#F9C93C', '#FFFDF6'], { speed: 2.6 }); },
+    gold: (s, p) => { audio.melody('C5:1 E5:1 G5:1 C6:1 E6:1 G6:2', .09, 'triangle', .22); p(46, ['#FFE27A', '#F9C93C', '#E3A21F'], { speed: 3 }); }
   };
   let playedAt = -999;
   function playWith(s) {
     if (performance.now() - playedAt < 700) return; playedAt = performance.now(); const [, text, effect] = ITEMS[s.use].use, p = (n, colors, o) => bits.burst([s.x, 1.3, s.z + .2], n, colors, o);
     player.hop(.8, true); tip(PLAY[effect](s, p) || text, 3200);
+  }
+  /* 명품 타기 (lux.js의 seat). 폴짝 올라타서 한 바퀴 돌고, 타기 전 자리에 내려요. 점프를 누르면 먼저 내려요 */
+  let ride = null;
+  const RIDE_TUNE = 'C5:1 E5:1 G5:1 C6:1 G5:1 E5:1 D5:1 F5:1 A5:1 G5:3 C5:1 E5:1 G5:1 A5:1 G5:1 F5:1 E5:1 D5:1 E5:1 C5:3';
+  function useLux(q) {
+    const m = MOVE[q.i]; if (!m || !m.seat) { playWith({ use: q.i, x: q.x, z: q.z + 1 }); return; }
+    if (busy || !player) return; busy = true; release(); ride = { q, m, t: 0, up: 0, no: m.pick ? m.pick(clock) : 0, from: { x: pos.x, y: footY, z: pos.z } }; focusOn = { x: q.x, z: q.z, up: 0, far: true };
+    audio.pop(); audio.melody(RIDE_TUNE, .24, 'triangle', .16); actLabel('내리기'); near = null; drawPrompt(); town.lift.id = q.id; town.lift.y = 0;
+  }
+  function rideOn(dt) {
+    const r = ride, { q, m } = r, IN = .6, OUT = .7; r.t += dt;
+    const live_ = clamp(r.t / IN, 0, 1), left = clamp((m.sec + IN - r.t) / OUT, 0, 1), on = smooth(Math.min(live_, left)); if (m.lift) { const g = clamp((r.t - IN) / m.sec, 0, 1); r.up = m.lift * Math.pow(Math.sin(g * Math.PI), .8); town.lift.y = r.up; }
+    const [lx, ly, lz] = m.seat(clock, r.up, r.no), c = Math.cos(q.ry), s = Math.sin(q.ry), sx = q.x + lx * c + lz * s, sy = q.y + ly, sz = q.z - lx * s + lz * c, arc = Math.sin(on * Math.PI) * 1.1;
+    player.update(dt, 0, 0, clock); player.root.position.set(r.from.x + (sx - r.from.x) * on, r.from.y + (sy - r.from.y) * on + arc, r.from.z + (sz - r.from.z) * on); player.root.scale.setScalar(1 + (m.size - 1) * on); focusOn.up = Math.max(0, sy - 1) * on * (m.view || .75);
+    if (r.t >= m.sec + IN) endRide(ITEMS[q.i].use[1]);
+  }
+  function endRide(text) {
+    const r = ride; ride = null; busy = false; focusOn = null; town.lift.id = null; town.lift.y = 0; actLabel(null); player.root.scale.setScalar(1); player.root.position.set(r.from.x, r.from.y, r.from.z);
+    player.hop(.7, true); audio.pick(); if (text) { bits.burst([r.from.x, 1.6, r.from.z], 30, CONFETTI, { speed: 2.4 }); tip(text, 3200); }
   }
 
   function roomSpot(s) {
@@ -617,7 +642,7 @@ async function start() {
     await takeOff({ plane, player, tween, audio, bits, text: `${EVENT_ISLAND.name}로 가는 중...`, url: `${EVENT_ISLAND.url}&who=${save.who}` });
   });
 
-  const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), viewDirty() { viewDirty = true; } });
+  const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), onUse: useLux, viewDirty() { viewDirty = true; } });
   const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onWork() { drawGoal(); } });
   const build = createBuild({ audio, tip, groundAt, project, eye: camera.position, mark: (x, z) => spotMark.show(x, z), onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
@@ -684,6 +709,7 @@ async function start() {
   }
   function act() {
     if (mode === 'fly') { skipFlight(); return; }
+    if (ride) { if (ride.t > .8) endRide(''); return; }
     if (reel()) return;
     if (talk.open) { talk.next(); return; }
     if (!free()) return;
@@ -945,10 +971,10 @@ async function start() {
 
   /* 캐릭터(꾸미는 중에는 옮기는 물건) 앞을 가린 집이나 나무는 그 둘레만 비쳐 보이게 (paper.js의 SEE) */
   function seeThrough() {
-    const it = build.on ? !room && build.subject : null; if (!player || mode !== 'play' || build.on && !it || leaving) { SEE.w = 0; return; }
-    const at = it || pos, front = it ? it.front : .2, wide = it ? it.wide : 1.75;
+    const it = build.on ? !room && build.subject : null; if (!player || mode !== 'play' || build.on && !it || leaving || ride && ride.m.pick) { SEE.w = 0; return; }
+    const at = it || (ride ? player.root.position : pos), front = it ? it.front : .2, wide = it ? it.wide : ride ? .75 : 1.75, mid = ride ? ride.m.size : 1;
     camera.updateMatrixWorld(); const y = it ? 0 : player.root.position.y, drop = room ? 0 : bendDrop(at.z, camera.position.z), h = renderer.domElement.height, w = renderer.domElement.width;
-    v3.set(at.x, y + 1 - drop, at.z).applyMatrix4(camera.matrixWorldInverse); const far = -v3.z; if (far < 1) { SEE.w = 0; return; }
+    v3.set(at.x, y + mid - drop, at.z).applyMatrix4(camera.matrixWorldInverse); const far = -v3.z; if (far < 1) { SEE.w = 0; return; }
     v3.applyMatrix4(camera.projectionMatrix); SEE.set((v3.x + 1) / 2 * w, (v3.y + 1) / 2 * h, far + (y + 1) * camera.matrixWorldInverse.elements[6] - front, wide / far / Math.tan(camera.fov * Math.PI / 360) * h / 2);
   }
 
@@ -975,6 +1001,7 @@ async function start() {
   let greeted = false;
   function welcome() {
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500);
+    if (cloud.cut) { tip(`섬의 물건 값이 새로 정해졌어요. 가진 솔방울도 3분의 1로 바뀌었어요 (${won(cloud.cut)}개 → ${won(save.coins)}개)`, 7000); cloud.cut = 0; return; }
     if (how === 'back' || how === 'merged') { tip(`${CAST[save.who].name}의 기록을 불러왔어요! ${how === 'merged' ? '따로 놀던 기록도 하나로 합쳤어요' : '하던 곳부터 이어서 해요'}`, 4600); return; }
     if (Object.keys(save.goals).length) { tip(XMAS ? '메리 크리스마스! 종이섬에 돌아왔어요' : NEWYEAR ? '새해맞이 이벤트 중! 광장에서 복주머니를 열어 보세요' : '종이섬에 돌아왔어요!', NEWYEAR ? 5200 : 3600); return; }
     if (!greeted) tip(`${XMAS ? '메리 크리스마스! ' : ''}${ISLAND.name}에 온 걸 환영해요!`, 3600);
@@ -991,9 +1018,9 @@ async function start() {
     town.trees.forEach((q) => { if (q.shake > 0) { q.shake = Math.max(0, q.shake - dt * 1.4); q.tilt = Math.sin(q.shake * 26) * .12 * q.shake; q.fruit.tilt = q.tilt; } });
     land.rocks.forEach((r) => { if (r.bounce > 0) { r.base = r.base || r.s; r.bounce = Math.max(0, r.bounce - dt * 4); r.s = r.base * (1 - Math.sin(r.bounce * Math.PI) * .12); } });
     land.heaven.clouds.forEach((c, i) => { c.position.x = c.userData.x + Math.sin(clock * .05 + i * 2) * 2.5; c.rotation.z = Math.sin(clock * .4 + i) * .015; });
-    updatePlane(dt); updateFish(dt); town.frame(dt, view); flutter(); spotMark.update(dt); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room) room.update(dt, clock); if (social) social.update(dt, clock);
+    updatePlane(dt); updateFish(dt); town.frame(dt, view, clock); flutter(); spotMark.update(dt); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room) room.update(dt, clock); if (social) social.update(dt, clock);
     if (player) {
-      if (leaving) { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else movePlayer(dt);
+      if (leaving) { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else if (ride) rideOn(dt); else movePlayer(dt);
       [...Object.values(npcs), ...Object.values(keepers)].forEach((n) => { if (talk.open && $('talkName').textContent === n.info.name && $('talkNext').hidden) n.talking = .1; roam(n, dt); if (!busy && Math.random() < dt * .06) n.hop(.4); });
       pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); grow(); updateThings(dt); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
       if (mode === 'play' && !leaving && clock > posAt) { posAt = clock + 3; const p = here(); if (!save.pos || Math.hypot(save.pos[0] - p.x, save.pos[1] - p.z) > .5) { save.pos = [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]; touch(); } }
