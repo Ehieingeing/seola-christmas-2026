@@ -134,6 +134,15 @@ export const fixtureOf = (id) => { const m = /^([a-z]+)(\d)$/.exec(id); return m
 const free = (a, b) => (a === 'path' ? b !== 'path' && b !== 'field' : a === 'fence' && b === 'field');
 export const apart = (a, b) => free(a, b) || free(b, a);
 /* 놓는 것의 크기 [가로, 세로, 층]. 층 0은 바닥(길), 1은 물건, 2는 바닥까지 차지하는 것. 앞마당(들어가는 자리)도 크기에 들어 있어요 */
+/* 방향 r: 0~3은 90도씩, 4~7은 거기서 45도 더 돌린 것 (예전에 놓은 것의 번호가 그대로 맞게). 서버의 r 규칙은 design/supabase-turn45.sql */
+export const angleOf = (r) => ((r % 4) + (r > 3 ? .5 : 0)) * Math.PI / 2;
+export const nextTurn = (r) => (r > 3 ? (r - 3) % 4 : r + 4);
+/* 비스듬한 울타리는 칸의 모서리에서 모서리까지 닿게 길게 늘여요 */
+export const stretch = (kind, r) => (kind === 'fence' && r > 3 ? Math.SQRT2 : 1);
+/* 돌려 놓았을 때 차지하는 칸 [가로, 세로, 층]. 비스듬하면 가로세로의 가운데 크기 네모로 재요 */
+export function footOf(kind, data, r = 0) {
+  const [w, d, l] = sizeOf(kind, data); if (l === 3) return [w, d, l]; if (r > 3) { const s = kind === 'fence' ? .8 : (w + d) / 2; return [s, s, l]; } return r % 2 ? [d, w, l] : [w, d, l];
+}
 export function sizeOf(kind, data = {}) {
   if (kind === 'house') return [4.5, 4, 2];
   if (kind === 'site') return [TOWN[data.f].w, TOWN[data.f].d, 2];

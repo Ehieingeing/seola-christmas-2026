@@ -305,7 +305,7 @@ export class Flock {
     let n = 0;
     this.items.forEach((t) => {
       if (t.hidden || Math.abs(t.x - view.x) > view.half * this.reach || t.z > view.near || t.z < view.far) return;
-      this.o.position.set(t.x, t.y || 0, t.z); this.o.rotation.set(0, t.ry || 0, t.tilt || 0); this.o.scale.setScalar(t.s || 1); this.o.updateMatrix();
+      this.o.position.set(t.x, t.y || 0, t.z); this.o.rotation.set(0, t.ry || 0, t.tilt || 0); this.o.scale.setScalar(t.s || 1); if (t.sx) this.o.scale.x *= t.sx; this.o.updateMatrix();
       this.o.matrix.toArray(this.matrix.array, n++ * 16);
     });
     this.count = n; this.matrix.needsUpdate = true;

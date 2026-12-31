@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Kit, rect, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
-import { NOTE_COLORS, TOWN, CROPS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, fixtureOf, apart } from './data.js';
+import { NOTE_COLORS, TOWN, CROPS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
 import { world, me, serverNow } from './net.js';
 import { save } from './save.js';
 import { Flock, PLACE, terrain, fruitKit, onSand } from './land.js';
@@ -98,15 +98,15 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
     world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); });
     /* 바위, 긴 의자, 가로등처럼 처음부터 있던 물건. 크리스마스에는 가로등에 전구 줄이 걸려 있어서 처음 자리에 있어요 */
     land.fixtures.forEach((f) => {
-      f.still = XMAS && f.fix === 'lamp'; const m = f.still ? null : moved.get(f.id), [w, d, l] = sizeOf('decor', { i: f.id }); f.thing = m || null; f.hidden = f.id === held || veiled.has(f.id); f.r = m ? m.r : 0;
-      f.x = m ? m.x : f.bx; f.z = m ? m.z : f.bz; f.ry = m ? -m.r * Math.PI / 2 : f.a; f.y = onSand(f.x, f.z) ? -.14 : 0; if (f.glow) { f.glow.position.set(f.x, 2.74, f.z + .3); f.glow.visible = !f.hidden; }
-      const odd = f.r % 2; areas.push({ x: f.x, z: f.z, w: odd ? d : w, d: odd ? w : d, l, t: f }); if (f.wall && f.id !== held) colliders.push({ x: f.x, z: f.z, a: f.ry, ...f.wall });
+      f.still = XMAS && f.fix === 'lamp'; const m = f.still ? null : moved.get(f.id); f.thing = m || null; f.hidden = f.id === held || veiled.has(f.id); f.r = m ? m.r : 0; const [w, d, l] = footOf('decor', { i: f.id }, f.r);
+      f.x = m ? m.x : f.bx; f.z = m ? m.z : f.bz; f.ry = m ? -angleOf(m.r) : f.a; f.y = onSand(f.x, f.z) ? -.14 : 0; if (f.glow) { f.glow.position.set(f.x, 2.74, f.z + .3); f.glow.visible = !f.hidden; }
+      areas.push({ x: f.x, z: f.z, w, d, l, t: f }); if (f.wall && f.id !== held) colliders.push({ x: f.x, z: f.z, a: f.ry, ...f.wall });
     });
     land.trees.forEach((b) => { const m = moved.get(b.id); trees.push(tree(b.id, { kind: b.kind, full: b.s, ry: b.ry, x: m ? m.x : b.x, z: m ? m.z : b.z, at: 0, thing: m || null, base: b, own: true })); live.add(b.id); });
     world.things.forEach((t) => {
       if (t.k === 'decor' && t.ref) return;
-      const [w, d, l] = sizeOf(t.k, t.data), odd = t.r % 2; if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: odd ? d : w, d: odd ? w : d, l, t });
-      const at = { x: t.x, z: t.z, y: 0, ry: -t.r * Math.PI / 2 }, gone = t.id === held;
+      const [w, d, l] = sizeOf(t.k, t.data), foot = footOf(t.k, t.data, t.r); if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: foot[0], d: foot[1], l, t });
+      const at = { x: t.x, z: t.z, y: 0, ry: -angleOf(t.r) }, long = stretch(t.k, t.r), solid_ = (hx, hz) => colliders.push({ x: t.x, z: t.z, hx, hz, a: at.ry }), gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
       if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
@@ -117,8 +117,8 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
         const c = cropOf(t.data); add(`field:${t.data.w ? 1 : 0}`, at); if (c) add(`crop:${t.data.c}:${c.stage}`, { ...at, y: .02 }); t.shown = c ? c.stage : -1;
         if (t.temp) return; const mine = t.o === me.id; spots.push({ x: t.x, z: t.z, h: c && c.stage ? 1.2 : .7, r: 1.35, label: c ? (c.ripe ? (mine ? `${ITEMS[t.data.c].name} 거두기` : '밭 구경하기') : t.data.w ? '밭 살펴보기' : '물 주기') : mine ? '씨앗 심기' : '빈 밭 보기', run: () => onField(world.things.get(t.id)) }); return;
       }
-      if (t.k === 'fence') { add_(`fence:${t.data.s}`, at); block(t, odd ? .05 : .5, odd ? .5 : .05); colliders[colliders.length - 1].wall = true; return; }
-      const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) block(t, Math.max(.1, (odd ? d : w) / 2 - .26), Math.max(.1, (odd ? w : d) / 2 - .26));
+      if (t.k === 'fence') { add_(`fence:${t.data.s}`, { ...at, sx: long }); solid_(.5 * long, .05); colliders[colliders.length - 1].wall = true; return; }
+      const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26));
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
     /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */
@@ -138,7 +138,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
 
   /* ---------- 놓아도 되는지: 칸마다 살펴보고, 안 되면 까닭도 알려줘요 ---------- */
   function test(kind, data, x, z, r, self) {
-    const soil = kind === 'decor' && fixtureOf(data.i) ? 'fixture' : kind, [w0, d0, l] = sizeOf(kind, data), w = r % 2 ? d0 : w0, d = r % 2 ? w0 : d0, cells = []; let why = '';
+    const soil = kind === 'decor' && fixtureOf(data.i) ? 'fixture' : kind, [w, d, l] = footOf(kind, data, r), cells = []; let why = '';
     const pull = big(kind) ? roster.filter((t) => over({ x, z, w, d }, t.x, t.z, 1.5, 1.5)) : [];
     const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && !apart(kind, a.tree ? 'tree' : a.t.k) && over(a, x, z, w, d));
     const nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d / .5)), sx = w / nx, sz = d / nz;
@@ -152,7 +152,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   function at(x, z) {
     const list = areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => b.l - a.l || a.w * a.d - b.w * b.d);
     /* 울타리가 밭이나 길과 같이 있으면: 울타리 바로 위를 눌렀을 때만 울타리 */
-    const off = (a) => Math.abs(a.w < a.d ? a.x - x : a.z - z), fence = list.filter((a) => !a.tree && a.t.k === 'fence').sort((a, b) => off(a) - off(b))[0], ground = list.find((a) => !a.tree && apart('fence', a.t.k));
+    const off = (a) => { const q = angleOf(a.t.r); return Math.abs((a.x - x) * Math.sin(q) - (a.z - z) * Math.cos(q)); }, fence = list.filter((a) => !a.tree && a.t.k === 'fence').sort((a, b) => off(a) - off(b))[0], ground = list.find((a) => !a.tree && apart('fence', a.t.k));
     return fence && ground ? (off(fence) < .22 ? fence : ground) : fence && list[0].t && list[0].t.k === 'fence' ? fence : list[0];
   }
   /* 그 자리에 서 있는 주민(가슴 높이)이 앞의 물건에 가리는지. 가까이 가서 볼 때의 화면을 기준으로 봐요 */

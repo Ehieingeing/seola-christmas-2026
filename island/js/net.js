@@ -1,6 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
-import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FLOWERS, PATHS, FENCES, sizeOf, fixtureOf, apart } from './data.js';
+import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FLOWERS, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -22,7 +22,7 @@ export function tidyHome(h) {
   const o = h && typeof h === 'object' ? h : {}, c = (k) => int(o[k], 0, HOME[k].length - 1);
   /* items: 집 안 가구 [이름, x, z, 방향] · up: 이층집의 2층 (벽지, 바닥, 커튼, 조명, 가구가 1층과 따로예요) */
   const inside = (p) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
-    items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 3)]) }; };
+    items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 7)]) }; };
   return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
 }
 const TIDY = {
@@ -37,7 +37,7 @@ function tidyThing(t) {
   const k = pick(t.k, TIDY), d = k && TIDY[k](t.data && typeof t.data === 'object' ? t.data : {}), x = num(t.x, 45), z = num(t.z, 32);
   /* 옮긴 바위나 의자: 이름과 번호가 같을 때만 믿어요 */
   if (k === 'decor' && d && (t.ref || fixtureOf(d.i)) && t.ref !== d.i) return null;
-  return d && x !== null && z !== null ? { id: t.id, k, ref: typeof t.ref === 'string' ? t.ref : null, o: line(t.o, 16), n: line(t.n, TEXT.name) || '친구', v: who(t.v), x, z, r: int(t.r, 0, 3), data: d } : null;
+  return d && x !== null && z !== null ? { id: t.id, k, ref: typeof t.ref === 'string' ? t.ref : null, o: line(t.o, 16), n: line(t.n, TEXT.name) || '친구', v: who(t.v), x, z, r: int(t.r, 0, 7), data: d } : null;
 }
 function takeWorld(w) {
   const o = w && typeof w === 'object' ? w : {}, list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
@@ -155,7 +155,7 @@ async function send() {
   live.send('world'); jobs.forEach((j) => j.done(j.res));
   if (queue.length) send(); else sending = false;
 }
-const spotOf = (kind, data, x, z, r) => { const [w, d, l] = sizeOf(kind, data); return { x, z, r, w: r % 2 ? d : w, d: r % 2 ? w : d, l }; };
+const spotOf = (kind, data, x, z, r) => { const [w, d, l] = footOf(kind, data, r); return { x, z, r, w, d, l }; };
 export const addThing = (kind, data, x, z, r = 0, ref) => edit({ op: 'add', kind, data, ...(ref ? { ref } : {}), ...spotOf(kind, data, x, z, r) });
 export const moveThing = (t, x, z, r = 0) => edit({ op: 'move', id: t.id, ...spotOf(t.k, t.data, x, z, r) });
 export const setHome = (data) => { const h = myHouse(); return h ? edit({ op: 'set', id: h.id, data }) : Promise.resolve('no'); };

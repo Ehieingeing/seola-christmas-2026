@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { MAT } from '../../js/paper.js';
 import { touchDevice } from '../../js/ui.js';
-import { ITEMS, HOME, PATHS, FENCES, FIELD_COST, FLOWERS, sizeOf } from './data.js';
+import { ITEMS, HOME, PATHS, FENCES, FIELD_COST, FLOWERS, sizeOf, footOf, angleOf, nextTurn, stretch } from './data.js';
 import { save, countOf } from './save.js';
 import { preview } from './decor.js';
 import { icon } from './icons.js';
@@ -100,10 +100,15 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     res = place.test(tool.kind, tool.data, at.x, at.z, at.r, tool.from);
     if (place.duck) { place.duck(res.trees || []); if (tool.kind !== 'path') place.veil(null); }
     const done = spotKey() === laid && !res.ok;      /* 방금 놓은 자리에서는 미리보기를 숨겨서, 놓인 모습이 보이게 */
-    res.cells.slice(0, 220).forEach(([x, z, w, d, ok], i) => { o3.position.set(x, .075, z); o3.scale.set(done ? Math.max(w, .5) : w * .92, 1, done ? Math.max(d, .5) : d * .92); o3.updateMatrix(); cells.setMatrixAt(i, o3.matrix); cells.setColorAt(i, CELL[done ? 2 : ok ? 1 : 0]); });      /* 이어 놓는 중에는 지금 있는 칸이 노란색 */
-    ghost.visible = !done; cells.count = done && !trail ? 0 : Math.min(220, res.cells.length); cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true;
-    Object.values(GHOST).forEach((m) => m.color.copy(res.ok ? GOOD : BAD)); ghost.position.set(at.x, 0, hangs() ? .04 - place.limit[1] : at.z); ghost.rotation.y = -at.r * Math.PI / 2; drawButtons();
+    /* 비스듬하게 놓을 때는 칸도 물건과 같이 돌려서 보여줘요 */
+    const a = tilted() ? angleOf(at.r) : 0; let show = res.cells; if (a) { const [w0, d0] = sizeOf(tool.kind, tool.data), w = w0 * stretch(tool.kind, at.r), nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d0 / .5)); show = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const p = ((i + .5) / nx - .5) * w, q = ((j + .5) / nz - .5) * d0; show.push([at.x + p * Math.cos(a) - q * Math.sin(a), at.z + p * Math.sin(a) + q * Math.cos(a), w / nx, d0 / nz, res.ok]); } }
+    o3.rotation.y = -a; show.slice(0, 220).forEach(([x, z, w, d, ok], i) => { o3.position.set(x, .075, z); o3.scale.set(done ? Math.max(w, .5) : w * .92, 1, done ? Math.max(d, .5) : d * .92); o3.updateMatrix(); cells.setMatrixAt(i, o3.matrix); cells.setColorAt(i, CELL[done ? 2 : ok ? 1 : 0]); });      /* 이어 놓는 중에는 지금 있는 칸이 노란색 */
+    ghost.visible = !done; cells.count = done && !trail ? 0 : Math.min(220, show.length); cells.instanceMatrix.needsUpdate = true; cells.instanceColor.needsUpdate = true;
+    Object.values(GHOST).forEach((m) => m.color.copy(res.ok ? GOOD : BAD)); ghost.position.set(at.x, 0, hangs() ? .04 - place.limit[1] : at.z); ghost.rotation.y = -angleOf(at.r); ghost.scale.x = stretch(tool.kind, at.r); drawButtons();
   }
+  const tilted = () => at.r > 3 && !hangs();
+  /* 비스듬한 울타리에서 화살표 쪽으로 이어지는 다음 자리까지 */
+  const along = (dx, dz) => { const s = at.r % 2 ? -1 : 1; return dx ? [dx, dx * s] : [dz * s, dz]; };
   const hangs = () => !!(tool && tool.kind === 'decor' && (ITEMS[tool.data.i] || {}).wall);      /* 벽에 거는 것은 벽을 따라서만 움직여요 */
   function moveTo(x, z, force) { if (!tool || !tool.kind) return; const lim = place.limit, nx = snap(tool.kind, Math.max(-lim[0], Math.min(lim[0], x))), nz = hangs() ? .25 - lim[1] : snap(tool.kind, Math.max(-lim[1], Math.min(lim[1], z))); if (!force && nx === at.x && nz === at.z) return; at.x = nx; at.z = nz; check(); }
 
@@ -115,7 +120,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   /* 처음에는 가까운 빈자리에서 시작해요 */
   function findSpot(s) { for (let r = 1; r < 30; r++) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = snap(tool.kind, s.x + Math.cos(a) * r), z = snap(tool.kind, s.z + Math.sin(a) * r); if (Math.abs(x) <= place.limit[0] && Math.abs(z) <= place.limit[1] && place.test(tool.kind, tool.data, x, z, at.r, tool.from).ok) { moveTo(x, z, true); return; } } }
   function drop(quiet) { clearGhost(); raw = pen = null; trail = false; laid = ''; if (place.duck) { place.duck([]); place.veil(null); } if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
-  function turn() { if (!tool || !tool.kind || hangs() || ['house', 'site', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = (at.r + 1) % 4; pen = null; audio.paper(); check(); }
+  function turn() { if (!tool || !tool.kind || hangs() || ['house', 'site', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = nextTurn(at.r); pen = null; audio.paper(); check(); }
   async function put() {
     if (!tool || !tool.kind || busy || !res) return; if (!res.ok) { audio.nibble(); return; }
     const t = tool, spot = { ...at };
@@ -194,12 +199,14 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     const [dx, dz] = KEY[dir]; pointer = raw = pan = glide = null; chase = true; if (!tool || !tool.kind) { focus.x = within(focus.x + dx, place.limit[0]); focus.z = within(focus.z + dz, place.limit[1]); return; }
     if (trail && canTrail()) { lay(dx, dz); return; }
     /* 방금 놓은 울타리 옆으로 갈 때는 딱 이어지는 자리로 */
+    if (tool.kind === 'fence' && at.r > 3 && spotKey() === laid) { const [ax, az] = along(dx, dz); pen = null; moveTo(at.x + ax, at.z + az); return; }
     const s = STEP[tool.kind] || (tool.kind === 'fence' && spotKey() === laid && (at.r % 2 ? dz : dx) ? 1 : .5); pen = null; moveTo(at.x + dx * s, at.z + dz * s);
   }
   function lay(dx, dz) {
     const t = tool, one = () => { const poor = tool.cost > save.coins; if (res.ok) put(); return !poor && tool === t; }; if (!one()) return;      /* 서 있던 칸이 비어 있으면 거기부터 */
     if (t.kind !== 'fence') { moveTo(at.x + dx, at.z + dz); one(); return; }
     /* 울타리는 끝에서 끝으로 이어 가고, 꺾으면 저절로 돌아가요 */
+    if (at.r > 3) { const [ax, az] = along(dx, dz); moveTo(at.x + ax, at.z + az); one(); return; }
     if (!pen) pen = at.r % 2 ? { x: at.x, z: at.z + (dz || 1) * .5 } : { x: at.x + (dx || 1) * .5, z: at.z };
     at.r = dx ? 0 : 1; moveTo(pen.x + dx * .5, pen.z + dz * .5, true); pen = { x: pen.x + dx, z: pen.z + dz }; one();
   }
@@ -237,6 +244,6 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   function start(p, x, z, t, first) { place = p; on = true; pan = glide = null; settle = speed.x = speed.z = 0; pressing = stale = false; focus = { x, z, far: true }; pointer = null; bar.hidden = false; document.body.classList.add('building'); onOpen(); open(t, first); }
   function close() { if (!on) return; drop(true); shown = ''; if (place.look) place.look.reset(); on = false; cancel(); drawPad(); bar.hidden = true; document.body.classList.remove('building'); if (cells.parent) cells.parent.remove(cells); onClose(); }
   /* 옮기는 물건의 자리와 크기: 앞을 가린 나무를 비쳐 보이게 할 때 써요 */
-  const subject = () => { if (!tool || !tool.kind) return null; const s = sizeOf(tool.kind, tool.data), odd = at.r % 2; return { x: at.x, z: at.z, front: (odd ? s[0] : s[1]) / 2 + .55, wide: Math.max(1.75, (odd ? s[1] : s[0]) / 2 + .7) }; };
+  const subject = () => { if (!tool || !tool.kind) return null; const s = footOf(tool.kind, tool.data, at.r); return { x: at.x, z: at.z, front: s[1] / 2 + .55, wide: Math.max(1.75, s[0] / 2 + .7) }; };
   return { get subject() { return subject(); }, get cover() { return bar.offsetHeight / innerHeight; }, get on() { return on; }, get focus() { return focus; }, get state() { return { tool, at, res, tab, trail, laid }; }, start, close, down, move, up, cancel, key, step, frame, redraw() { if (on) { if (tool && tool.kind) check(); draw(); } }, moveTo, put, turn };
 }
