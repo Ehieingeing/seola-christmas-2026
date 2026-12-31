@@ -40,18 +40,24 @@ export function house(k, h) {
   const roof = HOME.roof[h.roof], wall = HOME.wall[h.wall], door = HOME.door[h.door], side = dim(wall, .93);
   if (h.lv === 0) { k.push([0, 0, 0], [0, -.16, 0]); tent(k, roof, dim(roof, .93)); k.pop(); return; }
   if (h.lv === 1) {
-    body(k, { w: 3.1, d: 2.2, h: 1.55, rh: 1.15, wall, side, roof, snow: ROOF_SNOW, over: .28 });
-    k.sheet(arch(.8, 1.2), door, { p: [-.55, .02, 1.12] }).ball(.05, PAPER.yellow, { p: [-.3, .58, 1.2], n: 6, m: 5 }); windowPane(k, .75, .62, [.75, .85, 1.12], { bar: door });
-    k.box(.42, .75, .42, '#C97B6B', { p: [.95, 2.45, -.3], bucket: 'crayon' }).box(.5, .1, .5, SNOW, { p: [.95, 2.85, -.3] });
+    body(k, { w: 3.3, d: 2.3, h: 1.75, rh: 1.2, wall, side, roof, snow: ROOF_SNOW, over: .28 });
+    k.sheet(arch(.85, 1.3), door, { p: [-.6, .02, 1.17] }).ball(.05, PAPER.yellow, { p: [-.33, .62, 1.25], n: 6, m: 5 }); windowPane(k, .85, .7, [.8, .95, 1.17], { bar: door });
+    k.box(.42, .75, .42, '#C97B6B', { p: [1, 2.65, -.3], bucket: 'crayon' }).box(.5, .1, .5, SNOW, { p: [1, 3.05, -.3] });
     return;
   }
-  body(k, { w: 3.5, d: 2.3, h: 2.85, rh: 1.25, wall, side, roof, snow: ROOF_SNOW, over: .3 });
-  k.box(3.66, .14, 2.46, door, { p: [0, 1.52, 0], bucket: 'crayon' });
-  k.sheet(arch(.9, 1.28), door, { p: [0, .02, 1.17] }).ball(.05, PAPER.yellow, { p: [.28, .62, 1.25], n: 6, m: 5 });
-  [-1.15, 1.15].forEach((x) => windowPane(k, .68, .62, [x, .85, 1.17], { bar: door })); [-1, 1].forEach((x) => windowPane(k, .72, .62, [x, 2.25, 1.17], { bar: door }));
-  windowPane(k, .5, .5, [0, 2.25, 1.17], { round: true, bar: door });
-  for (let i = 0; i < 5; i++) k.sheet([[-.13, 0], [.13, 0], [.13, -.2], [0, -.32], [-.13, -.2]], i % 2 ? SNOW : roof, { t: .05, p: [-.52 + i * .26, 1.5, 1.42], r: [-.7, 0, 0], wobble: 0 });
-  k.box(.44, .8, .44, '#C97B6B', { p: [1.05, 4, -.35], bucket: 'crayon' }).box(.52, .1, .52, SNOW, { p: [1.05, 4.42, -.35] });
+  /* 이층집: 텐트나 종이집보다 훨씬 넓고 높아요. 2층에는 문이 달린 발코니가 있어요 */
+  const f = 1.37, y2 = 1.72;
+  body(k, { w: 4, d: 2.7, h: 3.2, rh: 1.4, wall, side, roof, snow: ROOF_SNOW, over: .3 });
+  k.box(4.16, .15, 2.86, door, { p: [0, y2, 0], bucket: 'crayon' });
+  k.sheet(arch(.95, 1.36), door, { p: [0, .02, f] }).ball(.05, PAPER.yellow, { p: [.3, .66, f + .08], n: 6, m: 5 });
+  [-1.3, 1.3].forEach((x) => { windowPane(k, .82, .72, [x, .95, f], { bar: door }); windowPane(k, .74, .72, [x, 2.5, f], { bar: door }); });
+  /* 발코니 */
+  k.sheet(arch(.72, 1.08), '#BFE3F7', { t: .08, p: [0, y2 + .1, f] }).box(.05, .96, .04, door, { p: [0, y2 + .6, f + .06] });
+  k.box(1.7, .1, .56, '#D9AC73', { p: [0, y2 + .06, f + .3], bucket: 'kraft' }).box(1.74, .07, .07, SNOW, { p: [0, y2 + .56, f + .54] });
+  [-1, 1].forEach((q) => k.box(.07, .07, .5, SNOW, { p: [q * .84, y2 + .56, f + .3] })); for (let i = 0; i < 7; i++) k.box(.06, .46, .05, SNOW, { p: [-.81 + i * .27, y2 + .32, f + .54] });
+  for (let i = 0; i < 6; i++) k.sheet([[-.13, 0], [.13, 0], [.13, -.18], [0, -.29], [-.13, -.18]], i % 2 ? SNOW : roof, { t: .05, p: [-.65 + i * .26, y2 + .01, f + .58], wobble: 0 });
+  windowPane(k, .5, .5, [0, 3.62, f - .02], { round: true, bar: door });
+  k.box(.48, .95, .48, '#C97B6B', { p: [1.3, 4.35, -.4], bucket: 'crayon' }).box(.58, .1, .58, SNOW, { p: [1.3, 4.85, -.4] });
 }
 
 /* 문패 */

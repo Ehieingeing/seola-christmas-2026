@@ -19,9 +19,9 @@ export function el(tag, cls, ...kids) {
   kids.flat().forEach((k) => { if (k !== null && k !== undefined && k !== false) e.append(k); });
   return e;
 }
-const btn = (label, cls, fn) => { const b = el('button', `btn ${cls || ''}`, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
+export const btn = (label, cls, fn) => { const b = el('button', `btn ${cls || ''}`, label); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const price = (n) => el('span', 'price', icon('coin', 22), won(n));
-const head = (title, sub) => { const h = el('h2', '', title); h.id = 'modalTitle'; return [h, sub ? el('p', 'sub', sub) : null]; };
+export const head = (title, sub) => { const h = el('h2', '', title); h.id = 'modalTitle'; return [h, sub ? el('p', 'sub', sub) : null]; };
 /* 받침 있는 말 뒤에는 '을', 없으면 '를' */
 export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? a : b); };
 
@@ -165,9 +165,9 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
     const paint = (label, key) => el('div', 'paint', el('span', 'lbl', label), HOME[key].map((color, i) => { const b = el('button', `dab${c[key] === i ? ' on' : ''}`); b.type = 'button'; b.style.background = color; b.setAttribute('aria-label', `${label} 색 ${i + 1}`); b.setAttribute('aria-pressed', String(c[key] === i)); b.addEventListener('click', () => { if (c[key] !== i) { audio.pop(); change(set({ [key]: i })); } }); return b; }));
 
     show(...head(`${h.n}네 ${HOME.levels[c.lv].name}`, said || '바꾼 모습은 섬의 모든 친구에게 보여요.'), shareNote(),
-      up ? el('div', 'good', icon('coin', 52), el('div', '', el('b', '', `${josa(up.name, '으로', '로')} 키우기`), price(up.cost)), btn(poor ? '모자라요' : '키우기', poor ? 'plain' : 'green', () => { if (save.coins < up.cost) { audio.nibble(); home(`${ISLAND.coin}이 ${won(up.cost - save.coins)}개 모자라요.`); return; } change(set({ lv: c.lv + 1 }), () => { audio.fanfare(); tip(`${josa(up.name, '이', '가')} 됐어요!`); }, up.cost); })) : null,
+      up ? el('div', 'good', icon('coin', 52), el('div', '', el('b', '', `${josa(up.name, '으로', '로')} 키우기`), el('p', '', up.note), price(up.cost)), btn(poor ? '모자라요' : '키우기', poor ? 'plain' : 'green', () => { if (save.coins < up.cost) { audio.nibble(); home(`${ISLAND.coin}이 ${won(up.cost - save.coins)}개 모자라요.`); return; } change(set({ lv: c.lv + 1 }), () => { audio.fanfare(); tip(`${josa(up.name, '이', '가')} 됐어요! ${up.done}`, 4600); }, up.cost); })) : null,
       paint('지붕', 'roof'), c.lv ? [paint('벽', 'wall'), paint('문', 'door')] : null,
-      el('span', 'lbl top', '집 안'), el('div', 'good go', icon(`paper:${c.paper}`, 48), el('div', '', el('b', '', '인테리어 바꾸기'), el('p', '', `벽지, 바닥, 커튼, 조명과 가구 (${c.items.length} / ${HOME.items}개)`)), btn('바꾸러 가기', 'green', () => { close(); onDecor('paper'); })),
+      el('span', 'lbl top', '집 안'), el('div', 'good go', icon(`paper:${c.paper}`, 48), el('div', '', el('b', '', '인테리어 바꾸기'), el('p', '', `벽지, 바닥, 커튼, 조명과 가구 (${c.items.length + (c.lv > 1 ? c.up.items.length : 0)} / ${HOME.items * (c.lv > 1 ? 2 : 1)}개)`)), btn('바꾸러 가기', 'green', () => { close(); onDecor('paper'); })),
       el('div', 'foot', btn('이사하기', 'plain', () => { close(); onMove(); })));
   }
   const shareNote = () => (world.mode === 'shared' ? null : el('p', 'hint warn', world.mode === 'device' ? '지금은 이 기기에만 저장돼요. 마을 저장소를 켜면 모두에게 보여요.' : '마을에 연결하지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
@@ -231,7 +231,7 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
     houses().forEach((h) => cabin(h.x, h.z, HOME.wall[h.data.wall], HOME.roof[h.data.roof])); const sites = Object.keys(TOWN).map(siteOf).filter(Boolean); sites.forEach((s) => { if (isOpen(s.data.f)) cabin(s.x, s.z, '#E8EBF2', '#7E8FC4', 1.3); else { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.x) - 36, Z(s.z) - 24, 72, 48); g.setLineDash([]); } });
     if (bridgeBuilt()) { g.fillStyle = '#C97B3F'; g.fillRect(X(PLACE.bridge.x - 3.4), Z(1.8), 6.8 * q, 2.4 * q); }
     const small = innerWidth < 600, label = (t, x, z, color = '#5B4636') => { g.font = `400 ${small ? 50 : 36}px "Single Day", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = '#FFFDF6'; g.strokeText(t, X(x), Z(z)); g.fillStyle = color; g.fillText(t, X(x), Z(z)); };
-    label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); label('꽃들판', 29, -2); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
+    label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); label('꽃들판', 29, -2); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
     show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)), goalList());
@@ -323,5 +323,5 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
   const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
   function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
-  return { get open() { return !modal.hidden; }, close, refresh, show: (name, arg) => open(() => pages[name](arg), name) };
+  return { get open() { return !modal.hidden; }, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name) { if (page === name) { const y = bodyEl.scrollTop; pages[name](); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
 }

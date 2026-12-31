@@ -9,6 +9,7 @@ import { save, addItem, spend, roomFor, touch } from './save.js';
 import { live, me, myName, line, loadWorld } from './net.js';
 import { check } from './sync.js';
 import { josa } from './panels.js';
+import { createChatLog, newMark } from './chatlog.js';
 
 const $ = (id) => document.getElementById(id);
 /* 그림마다 머리 꼭대기와 손 자리가 달라요 (그림 크기에 대한 비율) */
@@ -30,7 +31,7 @@ export function dress(sticker, art, wear) {
   });
 }
 
-export function createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount }) {
+export function createSocial({ scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -52,11 +53,11 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
     if (p.bubble) p.bubble.remove(); clearTimeout(p.bubbleTimer);
     p.bubble = div('say', text); p.bubbleTimer = setTimeout(() => { if (p.bubble) p.bubble.remove(); p.bubble = null; }, ms);
   }
-  const self = { bubble: null };
-  function emote(p, sticker, at, id) {
-    const e = EMOTES.find((x) => x[0] === id); if (!e) return;
+  const self = { bubble: null }, log = createChatLog($('chatLog'));
+  function emote(p, sticker, at, id, mark) {
+    const e = EMOTES.find((x) => x[0] === id); if (!e) return; if (p === self) log.add(save.who, myName(), e[1], mark, true); else log.add(p.who, p.name, e[1], mark); if (p !== self && !near(p)) return;
     bubble(p, id === 'dance' ? `♪ ${e[1]} ♪` : e[1], 2600);
-    if (p !== self && !near(p)) return;
+
     if (id === 'like') bits.burst([at.x, 2.3, at.z], 16, [PAPER.pink, PAPER.red], { speed: 2, life: 1.2 });
     if (id === 'party') { bits.burst([at.x, 2.6, at.z], 44, [PAPER.red, PAPER.yellow, PAPER.blue, PAPER.green, PAPER.pink], { speed: 3.8, life: 1.7 }); audio.pick(); } else audio.pop();
     if (id === 'dance') [0, 620, 1240].forEach((t) => setTimeout(() => sticker.hop(.5, true), t)); else if (id === 'haha') [0, 580].forEach((t) => setTimeout(() => sticker.hop(.45), t)); else sticker.hop(.7);
@@ -79,7 +80,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
 
   /* ---------- 카드로 물어보기: 걷거나 말하는 중에도 답할 수 있게 화면을 막지 않아요. 대화창이 열려 있으면 그 안에 붙어요 ---------- */
   let askTimer = 0, answer = null, asker = null;
-  function dockCard() { const c = $('ask'); if ($('chat').hidden) document.body.append(c); else $('chat').prepend(c); document.body.classList.toggle('asking', !c.hidden); }
+  function dockCard() { const c = $('ask'); if ($('chat').hidden) document.body.append(c); else $('chat').prepend(c); document.body.classList.toggle('asking', !c.hidden); log.bottom(); }
   function askCard(text, choices, ms, from = null) {
     if (answer) return Promise.resolve(null);
     $('askText').textContent = text; $('askBtns').replaceChildren(...choices.map(([v, t, cls = 'green']) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls}`; b.textContent = t; b.addEventListener('click', () => reply(v)); return b; }));
@@ -150,7 +151,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
   /* ---------- 받은 소식 ---------- */
   function hear(m) {
     if (m.t === 's' && m.o === me.id) check();      /* 내 캐릭터가 다른 화면에서도 움직여요 */
-    if (m.t === 'joined') { sentAt = -9; tell(true); loadWorld(); onCount(peers.size); return; }
+    if (m.t === 'joined') { sentAt = -9; tell(true); loadWorld(); if (!$('chat').hidden) log.load(true); onCount(peers.size); return; }
     if (m.t === 'lost') { [...peers.keys()].forEach((id) => leave(id, true)); onCount(0); return; }
     if (m.t === 'world') { clearTimeout(hear.timer); hear.timer = setTimeout(loadWorld, 250); return; }
     if (m.t === 'mail') { if (m.w === save.who) { clearTimeout(hear.post); hear.post = setTimeout(checkMail, 300); } return; }
@@ -166,7 +167,9 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
       return;
     }
     if (!p) return; p.heard = clock;
-    if (m.t === 'say') { if (clock - p.said < .6) return; p.said = clock; if (!near(p)) return; if (typeof m.e === 'string') { emote(p, p.sticker, p, m.e); return; } const text = line(m.v, TEXT.chat); if (text) { bubble(p, text, 3200 + text.length * 110); p.sticker.talking = Math.min(2, text.length * .09); for (let i = 0; i < Math.min(5, text.length); i++) setTimeout(() => audio.blip(CAST[p.who].pitch), i * 90); } return; }
+    if (m.t === 'say') { if (clock - p.said < .6) return; p.said = clock; if (typeof m.e === 'string') { emote(p, p.sticker, p, m.e, m.k); return; } const text = line(m.v, TEXT.chat); if (text) { log.add(p.who, p.name, text, m.k); if (!near(p)) return;      /* 다른 곳에 있는 친구의 말은 기록에만 남아요 */
+      bubble(p, text, 3200 + text.length * 110); p.sticker.talking = Math.min(2, text.length * .09); for (let i = 0; i < Math.min(5, text.length); i++) setTimeout(() => audio.blip(CAST[p.who].pitch), i * 90); } return; }
+    if (m.t === 'fire') { if (clock - (p.fired || -99) > 8) { p.fired = clock; onFire(p.name); } return; }
     if (m.to !== me.tab) return;
     if (m.t === 'five') { five(p); tip(`${josa(p.name, '이', '가')} 하이파이브!`, 2200); }
     if (m.t === 'gift') {
@@ -193,18 +196,19 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
   /* ---------- 말하기 ---------- */
   function say(text, id) {
     if (clock - chatAt < .7) return false; chatAt = clock;
-    if (id) { emote(self, getPlayer(), pos, id); live.send('say', { e: id }); return true; }
+    const k = newMark(); if (id) { emote(self, getPlayer(), pos, id, k); live.send('say', { e: id, k }); return true; }
     const v = line(text, TEXT.chat); if (!v) return false;
-    bubble(self, v, 3200 + v.length * 110); getPlayer().talking = Math.min(2, v.length * .09); live.send('say', { v }); if (PLAY.test(v)) invite(); return true;
+    bubble(self, v, 3200 + v.length * 110); log.add(save.who, myName(), v, k, true); getPlayer().talking = Math.min(2, v.length * .09); live.send('say', { v, k }); if (PLAY.test(v)) invite(); return true;
   }
   const bar = $('chat'), input = $('chatInput');
   const gameBtn = document.createElement('button'); gameBtn.type = 'button'; gameBtn.className = 'emote play'; gameBtn.textContent = '게임하자!'; gameBtn.addEventListener('click', () => { if (!isBusy()) say('게임하자!'); });
   $('emotes').append(gameBtn, ...EMOTES.map(([id, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'emote'; b.textContent = t; b.addEventListener('click', () => { if (!isBusy()) say(null, id); }); return b; }));
   input.maxLength = TEXT.chat;
   /* 글자판이 올라오면 대화창도 올라가고, 친구들과 말풍선이 그 위에 보이게 화면도 함께 올려요 */
-  const lift = () => { const v = window.visualViewport, kb = v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0; bar.style.setProperty('--kb', `${kb}px`); onLift(!bar.hidden && kb > 60 ? (kb + bar.offsetHeight) / 2 : 0); };
+  const lift = () => { const v = window.visualViewport, kb = v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0; bar.style.setProperty('--kb', `${kb}px`); bar.classList.toggle('typing', kb > 60); if (!bar.hidden) document.body.style.setProperty('--chat-h', `${bar.offsetHeight}px`); onLift(!bar.hidden && kb > 60 ? (kb + bar.offsetHeight) / 2 : 0); };
   if (window.visualViewport) { visualViewport.addEventListener('resize', lift); visualViewport.addEventListener('scroll', lift); }
-  function toggle(on = bar.hidden) { bar.hidden = !on; $('chatBtn').setAttribute('aria-expanded', String(on)); document.body.classList.toggle('chatting', on); dockCard(); lift(); if (on && matchMedia('(pointer: fine)').matches) input.focus(); if (!on) $('view').focus({ preventScroll: true }); }
+  if (window.ResizeObserver) new ResizeObserver(lift).observe(bar);
+  function toggle(on = bar.hidden) { bar.hidden = !on; if (on) { log.load(); log.bottom(); } $('chatBtn').setAttribute('aria-expanded', String(on)); document.body.classList.toggle('chatting', on); dockCard(); lift(); if (on && matchMedia('(pointer: fine)').matches) input.focus(); if (!on) $('view').focus({ preventScroll: true }); }
   $('chatBtn').addEventListener('click', () => toggle());
   $('chatClose').addEventListener('click', () => toggle(false));
   bar.addEventListener('submit', (e) => { e.preventDefault(); if (say(input.value)) input.value = ''; });
@@ -212,7 +216,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
 
   const bye = () => live.send('bye', {});
   addEventListener('pagehide', bye);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else { lastSent = ''; sentAt = -9; } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) bye(); else { lastSent = ''; sentAt = -9; if (!$('chat').hidden) log.load(true); } });
 
   /* ---------- 매 프레임 ---------- */
   /* 말풍선은 이름표 위에 두고, 서로 겹치면 위로 비켜요 */

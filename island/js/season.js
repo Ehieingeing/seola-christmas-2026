@@ -2,11 +2,30 @@
    내 컴퓨터에서는 ?date=2026-12-27 처럼 붙여서 다른 날을 미리 볼 수 있어요 */
 export const SEASON = { from: '2026-12-24', to: '2026-12-26' };
 const asked = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('date');
-export const DAY = asked || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const today = () => asked || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const DAY = today();
 export const XMAS = DAY >= SEASON.from && DAY <= SEASON.to;
 /* 지붕에 쌓인 눈의 폭 (0이면 없음) */
 export const ROOF_SNOW = XMAS ? .46 : 0;
 export const pick = (plain, snowy) => (XMAS ? snowy : plain);
+
+/* 새해 이벤트: 12월 31일부터 1월 7일까지. 광장의 2027 조형물과 복주머니, 양머리, 새해 인사, 불꽃놀이 (newyear.js) */
+export const NEWYEAR = DAY >= '2026-12-31' && DAY <= '2027-01-07';
+/* 내 컴퓨터에서 ?countdown 을 붙이면 20초 뒤에 0시가 돼요 */
+export const NEWYEAR_AT = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('countdown') ? Date.now() + 20000 : Date.parse('2027-01-01T00:00:00+09:00');
+/* coins: 복주머니에서 나오는 솔방울(하루 한 번) · greet: 인사 한 번에 받는 세뱃돈 · need: 몇 명에게 인사하면 상품을 받는지 */
+export const NEWYEAR_GIFT = { hat: 'sheeptowel', coins: [100, 300], greet: 20, need: 6, prize: 'luckypouch', prizeCoins: 300 };
+export const NEWYEAR_TALK = {
+  bear: ['새해 복 많이 받아! 양머리 어때? 수건 두 번 돌돌 말면 돼.', '자, 세뱃돈! 꿀 사 먹지 말고... 아니, 사 먹어도 돼. 히히.'],
+  squirrel: ['새해 복 많이 받으세요! 콩!', '2027년 첫 도장은 세뱃돈 봉투에 찍었어요. 받으세요!'],
+  turtle: ['허허, 새해 복 많이 받게나.', '내가 새해를 몇 번 맞았는지는... 세다가 잠들었다네. 세뱃돈일세.'],
+  turtle2: ['새해 복 많이 받아! 형보다 0.1초 먼저 한 살 먹었어!', '이건 세뱃돈! 젖었는데 괜찮지?'],
+  hedgehog: ['...새해 복 많이 받아.', '...양머리, 가시에 자꾸 걸려. 그래도 따뜻해. 이건 세뱃돈.'],
+  bunny: ['깡충! 새해 복 많이 받아!', '올해는 토끼해 아니고 양의 해래. 난 귀에 수건 감으면 양머리가 네 개야! 세뱃돈 받아!'],
+  penguin: ['펭! 새해 복 많이 받아. 펭!', '올해 첫 물고기는 네가 낚을 것 같아. 세뱃돈이야!'],
+  cat: ['새해 복 많이 받으라냥.', '올해 계획? 낮잠 더 자기다냥. 자, 세뱃돈.'],
+  sheep: ['메에~ 새해 복 많이 받아! 2027년은 양의 해, 바로 나의 해야!', '다들 양머리를 하고 있어서 가족이 늘어난 것 같아. 세뱃돈 받으렴!']
+};
 
 /* 하루에 한 번, 광장 트리 밑 선물 */
 export const TREE_GIFT = { coins: 150, hat: 'santahat' };

@@ -101,6 +101,7 @@
 <!-- 친구들 이름표와 말풍선 -->
 <div class="people" id="people" aria-live="polite"></div>
 <form class="chat" id="chat" hidden>
+  <div class="chat-log" id="chatLog" role="log" aria-live="off" aria-label="지난 이야기" tabindex="0" hidden></div>
   <div class="emotes" id="emotes"></div>
   <div class="chat-row"><input type="text" id="chatInput" autocomplete="off" enterkeyhint="send" placeholder="친구들에게 한마디" aria-label="친구들에게 한마디"><button class="btn green" type="submit">보내기</button><button class="btn plain" type="button" id="chatClose" aria-label="말하기 닫기">×</button></div>
 </form>

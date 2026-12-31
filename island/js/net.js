@@ -20,9 +20,10 @@ const pick = (v, list) => (typeof v === 'string' && Object.hasOwn(list, v) ? v :
 const decor = (i) => { const id = pick(i, ITEMS); return id && ITEMS[id].kind === 'decor' ? id : null; };
 export function tidyHome(h) {
   const o = h && typeof h === 'object' ? h : {}, c = (k) => int(o[k], 0, HOME[k].length - 1);
-  /* items: 집 안 가구 [이름, x, z, 방향] */
-  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), paper: c('paper'), floor: c('floor'), curtain: c('curtain'), light: c('light'),
-    items: (Array.isArray(o.items) ? o.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 3)]) };
+  /* items: 집 안 가구 [이름, x, z, 방향] · up: 이층집의 2층 (벽지, 바닥, 커튼, 조명, 가구가 1층과 따로예요) */
+  const inside = (p) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
+    items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 3)]) }; };
+  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
 }
 const TIDY = {
   house: tidyHome,
@@ -55,6 +56,7 @@ export async function rpc(name, body = {}, opts = {}) {
 }
 /* 서버 준비 전(또는 내 컴퓨터 미리보기)에는 같은 일을 이 브라우저 안에서만 해요 */
 const BOX = 'seola-island-world';
+const kst = (n) => new Date(Date.now() + 9 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const overlap = (a, b) => (a.l === b.l || a.l === 2 || b.l === 2) && Math.abs(a.x - b.x) < (a.w + b.w) / 2 - .05 && Math.abs(a.z - b.z) < (a.d + b.d) / 2 - .05;
 const device = {
   read() { const zero = { bridge: 0, next: 1, things: [], museum: [], posts: [] }; try { const w = JSON.parse(localStorage.getItem(BOX)); return w && Array.isArray(w.things) ? { ...zero, ...w } : zero; } catch { return zero; } },
@@ -85,6 +87,13 @@ const device = {
   island_donate(b) { const w = this.read(); if (w.museum.some((m) => m.i === b.p_item)) return 'taken'; w.museum.push({ i: b.p_item, n: b.p_name, v: b.p_who }); this.write(w); return 'ok'; },
   island_post(b) { const w = this.read(); w.posts = [{ id: Date.now(), owner: me.id, who: b.p_who, name: b.p_name, body: b.p_body, color: b.p_color, at: new Date().toISOString() }, ...w.posts].slice(0, 60); this.write(w); return 'ok'; },
   island_unpost(b) { const w = this.read(); w.posts = w.posts.filter((p) => p.id !== b.p_id || p.owner !== me.id); this.write(w); return 'ok'; },
+  /* scores: 사람마다 하루에 한 줄 { o, w, n, d: 날짜, s: 점수, t: 때 } */
+  island_score(b) { const w = this.read(), d = kst(0), l = (w.scores = w.scores || []), r = l.find((q) => q.o === me.id && q.d === d); if (!r) l.push({ o: me.id, w: b.p_who, n: b.p_name, d, s: b.p_score, t: Date.now() }); else { r.w = b.p_who; r.n = b.p_name; if (b.p_score > r.s) { r.s = b.p_score; r.t = Date.now(); } } this.write(w); return 'ok'; },
+  island_ranks() {
+    const all = this.read().scores || [], order = (l) => l.slice().sort((a, b) => b.s - a.s || a.t - b.t), top = new Map(); order(all).forEach((r) => { if (!top.has(r.o)) top.set(r.o, r); });
+    const prizes = []; for (let i = 1; i <= 7; i++) { const d = kst(-i), r = order(all.filter((q) => q.d === d)).findIndex((q) => q.o === me.id) + 1; if (r && r < 4) prizes.push({ d, r }); }
+    return { today: order(all.filter((q) => q.d === kst(0))).slice(0, 10), best: [...top.values()].slice(0, 10), prizes };
+  },
   island_give(b) { const w = this.read(); let n; if (!b.p_id) n = w.bridge = Math.min(BRIDGE_COST, w.bridge + b.p_n); else { const t = w.things.find((q) => q.id === b.p_id && q.k === 'site'); if (!t) return null; n = t.data.paid = Math.min(TOWN[t.data.f].cost, t.data.paid + b.p_n); } this.write(w); return n; }
 };
 /* mode: 'shared' 모두 함께 · 'device' 이 기기에서만 · 'offline' 연결이 끊김 */
@@ -154,6 +163,23 @@ export const donate = (id) => change('island_donate', { p_key: save.key, p_who: 
 export const giveSite = (t, n) => change('island_give', { p_id: t.id, p_n: n });
 export const writePost = (body, color) => change('island_post', { p_key: save.key, p_who: save.who, p_name: myName(), p_body: body, p_color: color });
 export const removePost = (id) => change('island_unpost', { p_key: save.key, p_id: id });
+/* 풍차 방앗간 대회 순위. 서버에 아직 없으면 'none' */
+export async function sendScore(score) { if (world.mode === 'offline') await loadWorld(); if (world.mode === 'offline') return 'offline'; try { return await ask('island_score', { p_key: save.key, p_who: save.who, p_name: myName(), p_score: score }); } catch (e) { if (e.status === 404) return 'none'; console.warn(e); return 'offline'; } }
+export async function readRanks() {
+  if (world.mode === 'offline') return null;
+  try {
+    const w = await ask('island_ranks', { p_key: save.key }), list = (v) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r === 'object').slice(0, 10), rows = (v) => list(v).map((r) => ({ o: line(r.o, 16), w: who(r.w), n: line(r.n, TEXT.name) || '친구', s: int(r.s, 0, 9999) }));
+    return { today: rows(w && w.today), best: rows(w && w.best), prizes: list(w && w.prizes).filter((p) => /^\d{4}-\d\d-\d\d$/.test(p.d) && int(p.r, 1, 3, 0)).map((p) => ({ d: p.d, r: p.r })) };
+  } catch (e) { if (e.status !== 404) console.warn(e); return null; }
+}
+/* 주고받은 말. 서버에 대화 저장소(design/supabase-talk-mill.sql)가 아직 없으면 null */
+let talkOff = false;
+export async function readTalk() {
+  if (talkOff || world.mode !== 'shared') return null;
+  try { const w = await rpc('island_talk'); return (Array.isArray(w) ? w : []).filter((r) => r && typeof r === 'object' && line(r.v, TEXT.chat)).map((r) => ({ k: line(r.k, 12), o: line(r.o, 16), w: who(r.w), n: line(r.n, TEXT.name) || '친구', v: line(r.v, TEXT.chat), t: (num(r.t, 1e11) || 0) * 1000 })); }
+  catch (e) { if (e.status === 404) talkOff = true; else console.warn(e); return null; }
+}
+export async function writeTalk(text, k) { if (talkOff || world.mode !== 'shared') return; try { await rpc('island_say', { p_key: save.key, p_who: save.who, p_name: myName(), p_body: text, p_mark: k }); } catch (e) { if (e.status === 404) talkOff = true; else console.warn(e); } }
 export const giveBridge = (n) => change('island_give', { p_id: 0, p_n: n });
 
 /* ---------- 실시간 채널: 접속한 사람끼리만 주고받고, 어디에도 남지 않아요 ---------- */

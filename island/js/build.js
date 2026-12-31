@@ -20,7 +20,7 @@ const TILE = ['path', 'field', 'flower', 'fence'];      /* 이어서 놓는 것�
 const STEP = { path: 1, field: 1, flower: 1 };
 const snap = (kind, v) => { const s = STEP[kind] || .5; return Math.round(v / s) * s; };
 
-export function createBuild({ audio, tip, groundAt, project, eye, showStick, onOpen, onClose }) {
+export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, onClose }) {
   const bar = $('build'), tabsEl = $('buildTabs'), listEl = $('buildList'), whyEl = $('buildWhy'), btns = $('buildBtns');
   const cells = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), 220);
   cells.frustumCulled = false; cells.renderOrder = 2; cells.setColorAt(0, CELL[0]); const o3 = new THREE.Object3D();
@@ -144,12 +144,12 @@ export function createBuild({ audio, tip, groundAt, project, eye, showStick, onO
     const g = groundAt(x, y);
     if (tool && tool.kind) { if (!g) return; const [mx, mz] = place.inside ? [2, 9] : [4.5, 3]; moveTo(g.x, g.z); const far = Math.abs(at.x - focus.x) > mx || Math.abs(at.z - focus.z) > mz, spot = { x: at.x, z: at.z }; put(); if (far && on) glide = spot; return; }
     const t = tool && hit(x, y); if (t) { if (tool.mode === 'move') grab(t); else erase(t); return; }
-    if (g) glide = { x: within(g.x, place.limit[0]), z: within(g.z, place.limit[1]) };
+    if (g) { glide = { x: within(g.x, place.limit[0]), z: within(g.z, place.limit[1]) }; mark(g.x, g.z); }
   }
   /* 마우스로 끌기: 누른 곳에서 멀리 끌수록 그쪽으로 빨리 가요. 커서가 메뉴 위에 있으면 멈춰요 */
   function steer(x, y) {
     const b = bar.getBoundingClientRect(), dx = x - pointer.x0, dy = y - pointer.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 110);
-    pan = x >= b.left && x <= b.right && y >= b.top && y <= b.bottom ? null : { x: dx / d * k, z: dy / d * k }; showStick(pan && { x: pointer.x0, y: pointer.y0, dx: pan.x, dy: pan.z });
+    pan = x >= b.left && x <= b.right && y >= b.top && y <= b.bottom ? null : { x: dx / d * k, z: dy / d * k };
   }
   /* 누른 곳에 보이는 것: 나무 꼭대기나 가로등처럼 키가 큰 것은 윗부분을 눌러도 골라요. 앞에 있는 것부터 봐요 */
   function hit(x, y) {
@@ -186,7 +186,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, showStick, onO
     if (tool.mode === 'erase') { if (painting) { const t = place.at(g.x, g.z); if (t && place.canErase(t) && TILE.includes(t.k)) erase(t); } return; }
     moveTo(g.x, g.z); if (painting) paint();
   }
-  function cancel() { painting = false; lastTile = ''; raw = null; if (pan) settle = .6; pan = null; showStick(null); if (pointer) { if (pointer.type === 'mouse') pointer.down = false; else pointer = null; } }
+  function cancel() { painting = false; lastTile = ''; raw = null; if (pan) settle = .6; pan = null; if (pointer) { if (pointer.type === 'mouse') pointer.down = false; else pointer = null; } }
   function up(e) { const p = pointer; if (!p || p.id !== e.pointerId) return; const tapped = p.down && !p.moved && !p.sweep && e.type === 'pointerup'; cancel(); if (p.type === 'mouse') { if (tapped && e.button < 1) click(e.clientX, e.clientY); return; } if (p.type !== 'mouse' && p.down && !p.moved && e.type === 'pointerup') tap(e.clientX, e.clientY); }
 
   /* ---------- 화살표: 한 칸씩 옮겨요. 이어 놓기를 켜면 옮길 때마다 놓아요 ---------- */

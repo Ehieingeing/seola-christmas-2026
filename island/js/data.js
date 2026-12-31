@@ -74,7 +74,9 @@ export const ITEMS = {
   shellpin: { name: '조개 머리핀', kind: 'wear', slot: 'head', size: .62, dy: -.12, dx: .34, note: '바다 냄새가 살짝 나요.' },
   starpin: { name: '별 머리핀', kind: 'wear', slot: 'head', size: .66, dy: -.1, dx: .34, note: '불가사리는 별이 되고 싶었대요.' },
   cherryband: { name: '체리 머리띠', kind: 'wear', slot: 'head', size: 1.2, dy: .05, note: '걸을 때마다 체리가 달랑거려요.' },
+  sheeptowel: { name: '양머리', kind: 'wear', slot: 'head', size: 1.3, dy: .12, event: true, note: '수건을 돌돌 말면 완성! 2027년은 양의 해예요.' },
   santahat: { name: '산타 모자', kind: 'wear', slot: 'head', size: 1.2, dy: .1, event: true, note: '크리스마스에 광장 트리 밑에서 받았어요.' },
+  wheatcrown: { name: '밀 이삭 화관', kind: 'wear', slot: 'head', size: 1.35, dy: -.12, note: '풍차 방앗간 대회 은메달 상품이에요.' },
   crown: { name: '수정 왕관', kind: 'wear', slot: 'head', size: 1.15, dy: .08, note: '종이섬에서 제일 반짝이는 모자예요.' },
   pinwheel: { name: '바람개비', kind: 'wear', slot: 'hand', size: 1.1, note: '달리면 빙글빙글 돌 것 같아요.' },
   bouquet: { name: '꽃다발', kind: 'wear', slot: 'hand', size: 1.0, note: '누구에게 줄까요?' },
@@ -147,6 +149,15 @@ export const TOWN = {
   cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' }
 };
 export const TEA = { price: 30, sec: 240 };
+/* 풍차 방앗간 대회. medals: 한 번에 at점을 넘으면 받는 상품(한 번씩) · rank: 하루 1·2·3등 솔방울 · cup: 첫 우승 상품 · paid: 하루에 솔방울을 받는 판 수 */
+export const MILL = {
+  name: '풍차 방앗간', sec: 45, paid: 3, payMax: 150, rank: [300, 200, 100], cup: 'millcup',
+  medals: [{ name: '동메달', at: 400, coins: 100, gift: 'floursack' }, { name: '은메달', at: 800, coins: 200, gift: 'wheatcrown' }, { name: '금메달', at: 1200, coins: 400, gift: 'minimill' }],
+  orders: [
+    { dish: 'strawcake', need: { wheat: 1, strawberry: 2 } }, { dish: 'juice', need: { apple: 1, orange: 1, peach: 1 } }, { dish: 'jelly', need: { acorn: 3 } }, { dish: 'salad', need: { carrot: 2, tomato: 1 } }, { dish: 'hotteok', need: { wheat: 2, acorn: 1 } },
+    { dish: 'pumpkinsoup', need: { pumpkin: 3, wheat: 1 } }, { dish: 'bungeo', need: { wheat: 3, pumpkin: 1 } }, { dish: 'fruitbasket', need: { apple: 2, peach: 1, cherry: 2 } }, { dish: 'birthdaycake', need: { wheat: 2, strawberry: 2, cherry: 1 } }
+  ]
+};
 export const DONATE_REWARD = 60;
 /* 섬 별점: 점수를 넘으면 별이 늘고, 사람마다 한 번씩 선물을 받아요 */
 export const STARS = [0, 40, 110, 220, 380];
@@ -166,7 +177,7 @@ export const MEAL = { sec: 90, speed: 1.3 };     /* 요리를 먹으면 잠깐 �
 
 /* 집: 텐트는 공짜, 조금만 모으면 바로 큰 집이 돼요 */
 export const HOME = {
-  levels: [{ name: '텐트', cost: 0 }, { name: '종이집', cost: 200 }, { name: '이층집', cost: 600 }],
+  levels: [{ name: '텐트', cost: 0 }, { name: '종이집', cost: 200, note: '집도 방도 커지고 창문이 두 개 생겨요', done: '방이 더 넓어졌어요' }, { name: '이층집', cost: 600, note: '1층이 훨씬 넓어지고, 계단으로 올라가는 2층 방이 생겨요', done: '집 안에 2층으로 가는 계단이 생겼어요' }],
   roof: ['#4FB38A', '#E8685C', '#5E9FDB', '#F2A33C', '#A98BE0', '#F39BB8'],
   wall: ['#FFF4E2', '#FBE1D3', '#DCEBF7', '#E3F1D6', '#F7E7A9', '#E9DDF6'],
   door: ['#C97B3F', '#E8483C', '#3D8FD6', '#3FAE5A', '#8E6BD0', '#F58FB0'],
@@ -178,7 +189,8 @@ export const HOME = {
     { c: '#FFF3C4', name: '환한 조명', h: ['#FFFFFF', 2.1], s: ['#FFE9CC', 1.7], out: '#4B3A4F' }, { c: '#FFB96B', name: '노을 조명', h: ['#FFDDB8', 1.75], s: ['#FFB070', 1.9], out: '#5A3A3A' }, { c: '#F9B7CF', name: '벚꽃 조명', h: ['#FFDDE8', 1.95], s: ['#FFC2D2', 1.5], out: '#553A50' },
     { c: '#A9DCC4', name: '숲속 조명', h: ['#DDF7E2', 1.85], s: ['#E8F5B8', 1.4], out: '#2F4A44' }, { c: '#9CC8F2', name: '물빛 조명', h: ['#CFE6FF', 1.8], s: ['#BFE0FF', 1.3], out: '#2E4468' }, { c: '#5C67A8', name: '달밤 조명', h: ['#A9B4F0', 1.2], s: ['#FFD9A0', .95], out: '#20233F' }
   ],
-  room: [[6, 5], [8, 6], [10.5, 7]], items: 60
+  /* 단계마다 방 크기 [가로, 세로]. upper: 이층집의 2층 방. items: 한 층에 놓는 가구 수 */
+  room: [[6, 5], [9, 6.4], [13, 7.4]], upper: [10, 6.4], items: 60
 };
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];
 export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };
@@ -272,12 +284,12 @@ export const RESIDENTS = {
   cat: { first: ['냐옹. 난 숲에서 낮잠 자는 치즈야.', '바위를 두드리면 돌이 나와. 아주 가끔 반짝이는 것도 나온다냥.'],
     chat: [['버섯은 그늘에서 자란다냥.'], ['소나무를 흔들면 솔방울이 떨어질 때가 있어.'], ['생일 마을 트리가 여기 소나무보다 크더라. 냐옹.']] },
   sheep: { first: ['메에~ 다리가 놓였구나! 얼마 만의 손님이야!', '여긴 꽃들판이야. 체리도 따고 코스모스도 꺾어 가렴.'],
-    chat: [['풍차 옆이 제일 시원해. 메에~'], ['이쪽 바위에선 종이 수정이 더 잘 나온대.'], ['코스모스는 여기서만 피어. 몽글몽글하지?']] }
+    chat: [['풍차 방앗간에서 대회를 해! 재료를 받아서 주문을 완성하면 돼. 메에~'], ['하루 1등은 다음 날 풍차에서 상품을 받아 가렴.'], ['풍차 옆이 제일 시원해. 메에~'], ['이쪽 바위에선 종이 수정이 더 잘 나온대.'], ['코스모스는 여기서만 피어. 몽글몽글하지?']] }
 };
 
 /* ---------- 처음 온 사람에게 하는 인사 (캐릭터를 고르기 전에 한 번) ---------- */
 export const HELLO = {
-  title: '종이섬에 온 걸 환영해요!', xmas: '메리 크리스마스! 종이섬에 온 걸 환영해요',
+  title: '종이섬에 온 걸 환영해요!', newyear: '새해 복 많이 받으세요! 종이섬에 온 걸 환영해요', xmas: '메리 크리스마스! 종이섬에 온 걸 환영해요',
   icons: ['tent', 'apple', 'rod', 'coin'],
   lines: ['여기는 친구들과 함께 가꾸는 작은 섬이에요.', '마음에 드는 자리에 집을 짓고, 과일을 줍고, 물고기도 낚아 보세요.', '캐릭터를 고르면 기록이 저절로 남아서, 다음에 와도 이어서 놀 수 있어요.']
 };

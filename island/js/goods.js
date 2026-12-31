@@ -42,6 +42,10 @@ export const FURNITURE = {
     octoplush: { name: '낙지 인형', make: { octopus: 1, daisy: 2 }, use: ['안아 주기', '여덟 개의 다리로 꼬옥 안아 줬어요', 'love'], note: '무교동에서 데려온 친구예요.' },
     mushlamp: { name: '버섯 조명', make: { mushroom: 3, stone: 1 }, note: '은은하게 숲 냄새가 나요.' },
     birthdaycake: { name: '삼단 생일 케이크', make: { strawcake: 1, cherry: 2 }, use: ['촛불 불기', '후~ 소원이 이루어질 거예요!', 'party'], note: '먹기 아까워서 장식해 뒀어요.' },
+    luckypouch: { name: '2027 복주머니', event: true, note: '새해 인사를 여섯 번 하고 받았어요. 올해도 복이 가득!' },
+    floursack: { name: '밀가루 포대', note: '풍차 방앗간 대회 동메달 상품이에요. 폴폴~' },
+    minimill: { name: '꼬마 풍차', note: '풍차 방앗간 대회 금메달 상품이에요. 진짜 풍차랑 똑 닮았죠?' },
+    millcup: { name: '황금 풍차 트로피', note: '하루 1등만 받는 트로피예요. 반짝반짝!' },
     fossilstand: { name: '화석 진열대', make: { ammonite: 1, stone: 2 }, note: '우리 집이 곧 박물관이에요.' }
   }),
   ...G('wall', {

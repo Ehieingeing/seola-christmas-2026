@@ -64,7 +64,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : { r: 2.2 } }; if (old) drop(old.group); builds.set(t.id, b);
     } else b.fresh = b.x !== t.x || b.z !== t.z;
     b.t = t; b.x = t.x; b.z = t.z; b.group.position.set(t.x, 0, t.z);
-    if (t.k === 'house') Object.assign(b.spot, { x: t.x, z: t.z + 1.35, h: 2.6, label: t.o === me.id ? '우리 집' : `${t.n}네 집`, run: () => onHome(b.t) }), b.mail = Object.assign(b.mail || {}, { x: t.x + 1.8, z: t.z + 2.05, h: 1.4, r: 1.15, label: t.o === me.id ? '우체통 열기' : `${t.n}에게 편지 쓰기`, run: () => onMail(b.t) });
+    if (t.k === 'house') Object.assign(b.spot, { x: t.x, z: t.z + 1.35, h: [2.3, 2.8, 3.6][t.data.lv], label: t.o === me.id ? '우리 집' : `${t.n}네 집`, run: () => onHome(b.t) }), b.mail = Object.assign(b.mail || {}, { x: t.x + 1.8, z: t.z + 2.05, h: 1.4, r: 1.15, label: t.o === me.id ? '우체통 열기' : `${t.n}에게 편지 쓰기`, run: () => onMail(b.t) });
     else { const open = b.size === 2; Object.assign(b.spot, { x: t.x, z: t.z + (open ? 1.8 : 2), h: open ? 3 : 2.4, r: open ? 2.3 : 2.8, label: open ? `${TOWN[t.data.f].name} 들어가기` : `${TOWN[t.data.f].name} 짓기 돕기`, run: () => onSite(b.t) }); }
     return b;
   }
@@ -80,7 +80,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   let veiled = new Set(), veilKey = '';
   const look = (a) => {
     const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
-    return t.k === 'house' ? [1.8, .6, 2.4, 2.7] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
+    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
   };
   /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
   function covers(a, p, eye) {
@@ -108,7 +108,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const [w, d, l] = sizeOf(t.k, t.data), odd = t.r % 2; if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: odd ? d : w, d: odd ? w : d, l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -t.r * Math.PI / 2 }, gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.5, 1.7][t.data.lv], [1, 1.1, 1.15][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       const add_ = veiled.has(t.id) ? () => {} : add;
@@ -155,6 +155,10 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
     const off = (a) => Math.abs(a.w < a.d ? a.x - x : a.z - z), fence = list.filter((a) => !a.tree && a.t.k === 'fence').sort((a, b) => off(a) - off(b))[0], ground = list.find((a) => !a.tree && apart('fence', a.t.k));
     return fence && ground ? (off(fence) < .22 ? fence : ground) : fence && list[0].t && list[0].t.k === 'fence' ? fence : list[0];
   }
+  /* 그 자리에 서 있는 주민(가슴 높이)이 앞의 물건에 가리는지. 가까이 가서 볼 때의 화면을 기준으로 봐요 */
+  const TALL = [[PLACE.shop.x, PLACE.shop.z, 2.9, 4.6], [PLACE.office.x, PLACE.office.z, 3, 5.4], [PLACE.mill.x, PLACE.mill.z, 1.9, 6]];
+  const blocks = (x, z, ox, oz, half, tall) => oz > z && Math.abs(ox - x) < half + .8 && .8 + 7 * (oz - z) / 15 < tall;
+  const hides = (x, z) => TALL.some(([a, b, w, h]) => blocks(x, z, a, b, w, h)) || areas.some((a) => { const s = look(a); return s && s[3] > 1 && blocks(x, z, a.x, a.z + s[1] - s[2] / 2, s[0], s[3]); });
   const covered = (x, z) => areas.some((a) => Math.abs(a.x - x) < a.w / 2 + .4 && Math.abs(a.z - z) < a.d / 2 + .4);
 
   /* ---------- 광장 게시판: 최근 글이 색종이로 붙어요 ---------- */
@@ -173,7 +177,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hold, duck, veil, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    sync, tick, test, at, covered, hides, hold, duck, veil, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
     frame(dt, view) {
       builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 4 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
     }

@@ -6,7 +6,7 @@ import { stars } from './town.js';
 
 const FAIL = { taken: '방금 다른 친구가 먼저 자리를 잡았어요!', limit: '한 사람이 놓을 수 있는 만큼 다 놓았어요', wait: '아직 놓는 중이에요. 잠깐만요!', offline: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요', no: '지금은 할 수 없어요' };
 export const failText = (r) => FAIL[r] || FAIL.offline;
-export const newHome = () => ({ lv: 0, roof: Math.floor(Math.random() * HOME.roof.length), wall: 0, door: 0, paper: 0, floor: 0, items: [] });
+export const newHome = () => ({ lv: 0, roof: Math.floor(Math.random() * HOME.roof.length), wall: 0, door: 0, paper: 0, floor: 0, curtain: 0, light: 0, items: [], up: { paper: 0, floor: 0, curtain: 0, light: 0, items: [] } });
 /* 시설은 섬 별이 늘수록 하나씩 더 열 수 있어요 */
 export const canFound = (f) => stars().stars >= (TOWN[f].stars || 1);
 
@@ -16,7 +16,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     inside: false, scene, limit: [38, 25], tabs: ['move', 'tree', 'farm', 'path', 'fence', 'decor', 'home'], test: town.test, hold: (h) => town.hold(h), duck: (list) => town.duck(list), veil: (p, eye) => town.veil(p, eye),
     at(x, z) { const a = town.at(x, z); return a ? a.tree || a.t : null; },
     /* 눈에 보이는 키. 윗부분을 눌러도 고를 수 있게 (납작한 것은 0) */
-    tall: (h) => (h.spot ? 2.9 * h.s : h.fix ? { rock: 1.1, lamp: 3.2, bench: 1.1, parasol: 2.5, castle: 1.1 }[h.fix] : { house: 2.5, site: 2.6, decor: .9, fence: .7 }[h.k] || 0),
+    tall: (h) => (h.spot ? 2.9 * h.s : h.fix ? { rock: 1.1, lamp: 3.2, bench: 1.1, parasol: 2.5, castle: 1.1 }[h.fix] : { house: h.k === 'house' ? [2, 2.9, 4.4][h.data.lv] : 0, site: 2.6, decor: .9, fence: .7 }[h.k] || 0),
     /* h.spot 은 나무, h.fix 는 처음부터 있던 물건(바위, 긴 의자, 가로등...), 나머지는 친구들이 놓은 것 */
     canMove: (h) => (h.fix ? !h.still && !(h.thing && h.thing.temp) : h.spot ? h.own && !(h.thing && h.thing.temp) : h.o === me.id && !h.temp),
     canErase: (h) => (h.fix ? false : h.spot ? !h.base && h.own && !h.thing.temp : h.o === me.id && !h.temp && h.k !== 'house' && !(h.k === 'site' && h.data.paid)),
@@ -47,20 +47,23 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
   };
   /* 집 안: 가구 목록을 통째로 바꿔 저장해요 */
   const handle = (q) => ({ id: q.join(), k: 'decor', data: { i: q[0] }, x: q[1], z: q[2], r: q[3] });
-  const items = () => (myHouse() ? myHouse().data.items : []), store = (list) => setHome({ ...myHouse().data, items: list });
+  /* 지금 있는 층의 꾸밈. 이층집의 2층은 data.up에 따로 적어요 */
+  const mine = () => { const h = myHouse(), r = getRoom(); return r && r.up ? h.data.up : h.data; };
+  const write = (o) => { const d = myHouse().data, r = getRoom(); return setHome(r && r.up ? { ...d, up: { ...d.up, ...o } } : { ...d, ...o }); };
+  const items = () => (myHouse() ? mine().items : []), store = (list) => write({ items: list });
   /* 인테리어 바꾸기: 고르면 방에 먼저 입혀 보고, 마음에 들면 한꺼번에 바꿔요. 없는 벽지와 바닥은 그때 사요 */
   const wrapId = (key, i) => { const p = HOME[key][i]; return p.id ? `${key === 'paper' ? 'wp' : 'fl'}-${p.id}` : null; };
   const interior = {
-    now: (key) => ({ ...myHouse().data, ...getRoom().look })[key],
+    now: (key) => ({ ...mine(), ...getRoom().look })[key],
     /* 아직 없으면 값, 있거나 공짜면 0 */
-    cost(key, i) { const id = wrapId(key, i); return !id || countOf(id) || myHouse().data[key] === i ? 0 : costOf(id); },
-    try(key, i) { const r = getRoom(), look = { ...r.look, [key]: i }; Object.keys(look).forEach((k) => { if (myHouse().data[k] === look[k]) delete look[k]; }); r.look = Object.keys(look).length ? look : null; r.refresh(); },
+    cost(key, i) { const id = wrapId(key, i); return !id || countOf(id) || mine()[key] === i ? 0 : costOf(id); },
+    try(key, i) { const r = getRoom(), look = { ...r.look, [key]: i }; Object.keys(look).forEach((k) => { if (mine()[k] === look[k]) delete look[k]; }); r.look = Object.keys(look).length ? look : null; r.refresh(); },
     get changed() { const r = getRoom(); return !!(r && r.look); },
     get total() { const look = getRoom().look || {}; return Object.entries(look).reduce((n, [k, i]) => n + interior.cost(k, i), 0); },
     reset() { const r = getRoom(); if (r && r.look) { r.look = null; r.refresh(); } },
     async apply() {
       const look = { ...getRoom().look }, sum = interior.total, bought = Object.entries(look).filter(([k, i]) => interior.cost(k, i)).map(([k, i]) => wrapId(k, i));
-      const res = await setHome({ ...myHouse().data, ...look }); if (res !== 'ok') { tip(failText(res)); return false; }
+      const res = await write(look); if (res !== 'ok') { tip(failText(res)); return false; }
       if (sum) coins(-sum); bought.forEach((id) => addItem(id)); interior.reset(); return true;
     }
   };

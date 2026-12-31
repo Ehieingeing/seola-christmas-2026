@@ -388,6 +388,7 @@ export function buildIsland(scene) {
   const k = new Kit(), P = PLACE, texts = [];
   const text = (t, w, x, y, z, ry = 0, o = {}) => { const m = textPlane(t, w, { w: 384, h: 110, size: 78, color: '#3B2A1E', font: 'Gaegu', weight: 700, ...o }); m.position.set(x, y, z); m.rotation.y = ry; texts.push(m); };
   k.push([P.shop.x, 0, P.shop.z], [0, .12, 0]); shop(k); k.pop(); boxed(P.shop.x, P.shop.z, 2.8, 2, .12); boxed(P.shop.x + 2.95, P.shop.z + 2.5, .75, .2, .12);
+  post(k, [P.mill.x + 2.05, 0, P.mill.z + 2.1], 0, '#FFF0C9', 1.15); round(P.mill.x + 2.05, P.mill.z + 2.1, .2); text('방앗간 대회', 1.7, P.mill.x + 2.05, 1.16, P.mill.z + 2.33, 0, { size: 74, color: '#B33429', font: '"Single Day"', weight: 400 });
   text('곰실 상점', 2.4, P.shop.x + Math.sin(.12) * 2.08, 3.43, P.shop.z + Math.cos(.12) * 2.08, .12, { size: 84, color: '#B33429', font: '"Single Day"', weight: 400 });
   k.push([P.office.x, 0, P.office.z]); office(k); k.pop(); boxed(P.office.x, P.office.z, 2.9, 2);
   text('마을사무소', 2.4, P.office.x, 2.92, P.office.z + 2.13, 0, { size: 84, color: '#2F6FB0', font: '"Single Day"', weight: 400 });
