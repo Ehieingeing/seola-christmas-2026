@@ -42,13 +42,13 @@ const islandPts = (grow) => Array.from({ length: 130 }, (_, i) => {
 
 /* ---------- 집 조각 공통 ---------- */
 /* 용마루가 x축 방향인 몸통. w: 용마루 길이, d: 폭, h: 벽 높이, rh: 지붕 높이 */
-export function body(k, { w, d, h, rh, wall, side = wall, roof, roofBucket = 'crayon', over = .35, snow = .5 }) {
+export function body(k, { w, d, h, rh, wall, side = wall, roof, roofBucket = 'crayon', over = .35, snow = .5, tapes = true }) {
   const t = .14, walls = h > .05;
   const gable = walls ? [[-d / 2, 0], [d / 2, 0], [d / 2, h], [0, h + rh], [-d / 2, h]] : [[-d / 2, 0], [d / 2, 0], [0, rh]];
   if (walls) [1, -1].forEach((q) => k.sheet(rect(w, h), wall, { t, p: [0, 0, q * (d / 2 - t / 2)], bucket: 'crayon' }));
   [1, -1].forEach((q) => k.sheet(gable, side, { t, p: [q * (w / 2 - t / 2), 0, 0], r: [0, HALF, 0], bucket: walls ? 'crayon' : 'kraft' }));
   /* 벽 모서리를 마스킹 테이프로 붙였어요 */
-  if (walls) [[1, 1, '#FFE08A'], [-1, 1, '#F9C7D5']].forEach(([a, b, c], i) => tape(k, .8, c, { p: [a * (w / 2 - .22), h * (i ? .78 : .3), b * (d / 2 + .02)], r: [0, 0, a * .35] }));
+  if (walls && tapes) [[1, 1, '#FFE08A'], [-1, 1, '#F9C7D5']].forEach(([a, b, c], i) => tape(k, .8, c, { p: [a * (w / 2 - .22), h * (i ? .78 : .3), b * (d / 2 + .02)], r: [0, 0, a * .35] }));
   const slope = Math.atan2(rh, d / 2), len = Math.hypot(rh, d / 2) + (walls ? over : .05), W = w + over * 1.6;
   [0, Math.PI].forEach((turn, i) => {
     k.push([0, h + rh + .1, 0], [0, turn, 0]).push([0, 0, 0], [slope - HALF, 0, 0]);

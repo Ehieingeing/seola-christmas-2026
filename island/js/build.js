@@ -35,9 +35,9 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
 
   /* ---------- 고를 수 있는 것 ---------- */
   const has = (kind) => Object.keys(save.stash).filter((id) => ITEMS[id] && ITEMS[id].kind === kind);
-  const looks = (key) => () => HOME[key].map((p, i) => ({ look: key, i, name: p.name, c: ['curtain', 'light'].includes(key) ? p.c : null, icon: `${key}:${i}`, cost: place.look.cost(key, i) }));
+  const looks = (key) => () => HOME[key].map((p, i) => ({ look: key, i, name: p.name || HOME.names[key][i], c: ['curtain', 'light'].includes(key) ? p.c : typeof p === 'string' ? p : null, icon: `${key}:${i}`, cost: place.look.cost(key, i), tag: place.look.tag ? place.look.tag(key, i) : '' })).filter((t) => !place.look.fits || place.look.fits(key, t.i));
   const LISTS = {
-    paper: looks('paper'), floor: looks('floor'), curtain: looks('curtain'), light: looks('light'),
+    paper: looks('paper'), floor: looks('floor'), curtain: looks('curtain'), light: looks('light'), style: looks('style'), roof: looks('roof'), tile: looks('tile'), wall: looks('wall'), door: looks('door'), ex: looks('ex'),
     move: () => [{ mode: 'move', icon: 'hand', name: '집어서 옮기기' }, { mode: 'erase', icon: 'broom', name: '치우기' }],
     home: () => place.houseTools(),
     tree: () => has('sapling').map((id) => ({ kind: 'tree', data: { k: ITEMS[id].tree, small: 1 }, item: id, icon: id, name: ITEMS[id].name.replace(' 묘목', ''), n: countOf(id) })),
@@ -46,7 +46,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     fence: () => FENCES.map((p, s) => ({ kind: 'fence', data: { s }, cost: p.cost, icon: `fence${s}`, name: p.name })),
     decor: () => has('decor').filter((id) => !ITEMS[id][place.inside ? 'out' : 'wall']).map((id) => ({ kind: 'decor', data: { i: id }, item: id, icon: id, name: ITEMS[id].name, n: countOf(id) }))
   };
-  const TABS = { paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
+  const TABS = { style: '디자인', roof: '지붕 색', tile: '지붕 무늬', wall: '벽 색', door: '문 색', ex: '바깥 장식', paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
   const EMPTY = { tree: '묘목이 없어요. 곰실 상점에서 살 수 있어요.', decor: '가진 가구와 장식이 없어요. 만들기에서 만들거나 곰실 상점에서 사 보세요!', home: '집을 놓으려면 먼저 마을사무소에 들러 주세요.' };
   function button(cls, ...kids) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.append(...kids); return b; }
   function draw() {
@@ -61,9 +61,9 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   /* 벽지 · 바닥 · 커튼 · 조명 견본: 누르면 방에 입혀 봐요 */
   let shown = '';
   function swatch(t) {
-    const act = place.look.now(t.look) === t.i, art = t.c ? document.createElement('span') : icon(t.icon, 50), label = document.createElement('span'); if (t.c) { art.className = t.look === 'light' ? 'chipc bulb' : 'chipc'; art.style.background = t.c; } label.textContent = t.name;
-    if (t.cost) { const c = document.createElement('span'); c.className = 'price'; c.append(icon('coin', 18), String(t.cost)); label.append(c); }
-    const b = button(`pill look${act ? ' on' : ''}`, art, label); b.setAttribute('aria-pressed', String(act)); b.addEventListener('click', () => { if (busy) return; audio.pop(); place.look.try(t.look, t.i); draw(); }); return b;
+    const act = place.look.on ? place.look.on(t.look, t.i) : place.look.now(t.look) === t.i, art = t.c ? document.createElement('span') : icon(t.icon, 50), label = document.createElement('span'); if (t.c) { art.className = t.look === 'light' ? 'chipc bulb' : 'chipc'; art.style.background = t.c; } label.textContent = t.name;
+    if (t.tag) label.append(Object.assign(document.createElement('span'), { className: 'free', textContent: t.tag })); else if (t.cost) { const c = document.createElement('span'); c.className = 'price'; c.append(icon('coin', 18), String(t.cost)); label.append(c); }
+    const b = button(`pill look${act ? ' on' : ''}`, art, label); b.setAttribute('aria-pressed', String(act)); b.addEventListener('click', () => { if (busy) return; audio.pop(); place.look.try(t.look, t.i); if (!place.tabs.includes(tab)) tab = place.tabs[0]; draw(); }); return b;
   }
   async function wearLook() {
     const L = place.look, sum = L.total; if (busy) return; if (sum > save.coins) { audio.nibble(); tip(`솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요`); return; }
@@ -75,7 +75,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   function drawButtons() {
     drawPad(); if (pressing) { stale = true; return; } const act = (label, cls, fn, off) => { const b = button(`btn ${cls}`, label); b.disabled = !!off; b.addEventListener('click', fn); return b; }, out = [];
     if (tool && tool.kind) {
-      if (!['house', 'site', 'tree', 'path', 'field', 'flower'].includes(tool.kind) && !hangs()) out.push(act('돌리기', 'plain', turn));
+      if (!['house', 'site', 'bridge', 'tree', 'path', 'field', 'flower'].includes(tool.kind) && !hangs()) out.push(act('돌리기', 'plain', turn));
       if (tool.from && place.canErase(tool.from)) out.push(act('치우기', 'plain', () => { const t = tool && tool.from; if (t) { drop(); erase(t); } }));
       if (tool.from) out.push(act('그대로 두기', 'plain', () => { audio.paper(); drop(); }));
       out.push(act(tool.from ? '여기로 옮기기' : '여기에 놓기', 'green', put, !res || !res.ok || busy));
@@ -84,7 +84,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     if (trial) out.push(act('원래대로', 'plain', () => { audio.paper(); place.look.reset(); draw(); }, busy), act(sum ? `사서 바꾸기 (${sum.toLocaleString('ko-KR')})` : '이대로 바꾸기', 'green', wearLook, busy));
     else out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', () => { if (place.look && place.look.changed) { audio.paper(); drop(); } else close(); }));
     btns.replaceChildren(...out);
-    whyEl.textContent = trial ? (sum > save.coins ? `입혀 보는 중이에요. 솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요.` : '입혀 보는 중이에요. 마음에 드나요?') : place.look && TRY.includes(tab) ? '눌러서 방에 먼저 입혀 보세요.' : !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구나 벽 장식을 눌러 주세요.' : `옮길 것을 눌러 주세요. 나무, 바위, 의자, 가로등은 누구나 옮길 수 있어요.${touchDevice ? ' 밀면 화면이 움직여요.' : ' 끌면 그쪽으로 화면이 가요.'}`) : tool.mode === 'erase' ? (touchDevice ? '치울 것을 톡 눌러 주세요. 밀면 화면이 움직여요.' : '치울 것을 눌러 주세요. 끌면 그쪽으로 화면이 가요.') : !res ? '' : trail && canTrail() ? '이어 놓기 중! 화살표를 누를 때마다 한 칸씩 놓아요.' : spotKey() === laid ? '놓았어요! 다음 자리로 옮겨 주세요.' : res.ok ? `초록색이에요! ${touchDevice ? (tool.from ? '여기로 옮기기를 눌러 주세요.' : '여기에 놓기를 눌러 주세요.') : canTrail() ? '눌러서 놓아 주세요. Shift를 누르고 끌면 이어서 놓여요.' : '눌러서 놓아 주세요. 끌면 화면이 가요.'}${res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
+    whyEl.textContent = trial ? (sum > save.coins ? `입혀 보는 중이에요. 솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요.` : place.look.said || '입혀 보는 중이에요. 마음에 드나요?') : place.look && place.look.hint ? place.look.hint(tab) : place.look && TRY.includes(tab) ? '눌러서 방에 먼저 입혀 보세요.' : !tool ? '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구나 벽 장식을 눌러 주세요.' : `옮길 것을 눌러 주세요. 나무, 바위, 의자, 가로등은 누구나 옮길 수 있어요.${touchDevice ? ' 밀면 화면이 움직여요.' : ' 끌면 그쪽으로 화면이 가요.'}`) : tool.mode === 'erase' ? (touchDevice ? '치울 것을 톡 눌러 주세요. 밀면 화면이 움직여요.' : '치울 것을 눌러 주세요. 끌면 그쪽으로 화면이 가요.') : !res ? '' : trail && canTrail() ? '이어 놓기 중! 화살표를 누를 때마다 한 칸씩 놓아요.' : spotKey() === laid ? '놓았어요! 다음 자리로 옮겨 주세요.' : res.ok ? `초록색이에요! ${touchDevice ? (tool.from ? '여기로 옮기기를 눌러 주세요.' : '여기에 놓기를 눌러 주세요.') : canTrail() ? '눌러서 놓아 주세요. Shift를 누르고 끌면 이어서 놓여요.' : '눌러서 놓아 주세요. 끌면 화면이 가요.'}${res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
     whyEl.className = `why${trial && sum > save.coins ? ' bad' : tool && tool.kind && res ? (res.ok || spotKey() === laid || trail && canTrail() ? ' good' : ' bad') : ''}`;
   }
 
@@ -110,7 +110,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   /* 비스듬한 울타리에서 화살표 쪽으로 이어지는 다음 자리까지 */
   const along = (dx, dz) => { const s = at.r % 2 ? -1 : 1; return dx ? [dx, dx * s] : [dz * s, dz]; };
   const hangs = () => !!(tool && tool.kind === 'decor' && (ITEMS[tool.data.i] || {}).wall);      /* 벽에 거는 것은 벽을 따라서만 움직여요 */
-  function moveTo(x, z, force) { if (!tool || !tool.kind) return; const lim = place.limit, nx = snap(tool.kind, Math.max(-lim[0], Math.min(lim[0], x))), nz = hangs() ? .25 - lim[1] : snap(tool.kind, Math.max(-lim[1], Math.min(lim[1], z))); if (!force && nx === at.x && nz === at.z) return; at.x = nx; at.z = nz; check(); }
+  function moveTo(x, z, force) { if (!tool || !tool.kind) return; const lim = place.limit; let nx = snap(tool.kind, Math.max(-lim[0], Math.min(lim[0], x))), nz = hangs() ? .25 - lim[1] : snap(tool.kind, Math.max(-lim[1], Math.min(lim[1], z))); if (place.snap) [nx, nz] = place.snap(tool.kind, nx, nz); if (!force && nx === at.x && nz === at.z) return; at.x = nx; at.z = nz; check(); }
 
   /* ---------- 고르기 · 놓기 · 치우기 ---------- */
   function pick(t) {
@@ -118,9 +118,12 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     if (tool.kind) { const s = t.start || focus; at = { x: 0, z: 0, r: t.r || 0 }; makeGhost(); moveTo(s.x, s.z, true); if (!t.start && !res.ok) findSpot(s); if (t.start || !place.inside && Math.hypot(at.x - focus.x, at.z - focus.z) > 4) { focus.x = at.x; focus.z = at.z; } } draw();
   }
   /* 처음에는 가까운 빈자리에서 시작해요 */
-  function findSpot(s) { for (let r = 1; r < 30; r++) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = snap(tool.kind, s.x + Math.cos(a) * r), z = snap(tool.kind, s.z + Math.sin(a) * r); if (Math.abs(x) <= place.limit[0] && Math.abs(z) <= place.limit[1] && place.test(tool.kind, tool.data, x, z, at.r, tool.from).ok) { moveTo(x, z, true); return; } } }
+  function findSpot(s) {
+    /* 다리는 강을 따라 위아래로만 찾아요 */
+    if (tool.kind === 'bridge') { for (let r = 0; r < 60; r++) for (const q of [1, -1]) { const [x, z] = place.snap('bridge', 0, snap('bridge', s.z) + q * r * .5); if (Math.abs(z) <= place.limit[1] && place.test('bridge', tool.data, x, z, 0, tool.from).ok) { moveTo(x, z, true); return; } } return; }
+    for (let r = 1; r < 30; r++) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = snap(tool.kind, s.x + Math.cos(a) * r), z = snap(tool.kind, s.z + Math.sin(a) * r); if (Math.abs(x) <= place.limit[0] && Math.abs(z) <= place.limit[1] && place.test(tool.kind, tool.data, x, z, at.r, tool.from).ok) { moveTo(x, z, true); return; } } }
   function drop(quiet) { clearGhost(); raw = pen = null; trail = false; laid = ''; if (place.duck) { place.duck([]); place.veil(null); } if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
-  function turn() { if (!tool || !tool.kind || hangs() || ['house', 'site', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = nextTurn(at.r); pen = null; audio.paper(); check(); }
+  function turn() { if (!tool || !tool.kind || hangs() || ['house', 'site', 'bridge', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = nextTurn(at.r); pen = null; audio.paper(); check(); }
   async function put() {
     if (!tool || !tool.kind || busy || !res) return; if (!res.ok) { audio.nibble(); return; }
     const t = tool, spot = { ...at };
@@ -129,7 +132,7 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     if (tile) { laid = spotKey(); if (t.item && !countOf(t.item)) drop(); else { check(); draw(); } wait.then((ok) => { if (!ok && laid === `${spot.x}|${spot.z}|${spot.r}`) laid = ''; if (on && tool === t) check(); }); return; }
     const ok = await wait; busy = false; if (!on) return;
     if (!ok) { if (tool === t) check(); return; }
-    if (t.from) { drop(); return; } if (t.kind === 'house' || t.kind === 'site') { drop(true); close(); return; }
+    if (t.from) { drop(); return; } if (['house', 'site', 'bridge'].includes(t.kind)) { drop(true); close(); return; }
     if (t.item && countOf(t.item)) { laid = `${spot.x}|${spot.z}|${spot.r}`; check(); draw(); } else drop();
   }
   function erase(t) { if (!t) return; if (!place.canErase(t)) { audio.nibble(); tip(place.whyNot(t)); return; } audio.paper(); place.erase(t); draw(); }

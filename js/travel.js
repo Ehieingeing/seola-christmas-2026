@@ -52,7 +52,9 @@ export function spray(bits, plane, yaw, dt, power = 1) {
   if (Math.random() < dt * 60) [-1.4, 1.4].forEach((q) => bits.add([p.x + Math.cos(yaw) * q - Math.sin(yaw) * 1.8, WATER + .5, p.z - Math.sin(yaw) * q - Math.cos(yaw) * 1.8], [(Math.random() - .5) * 3 - Math.sin(yaw), 2 + Math.random() * 2.5 * power, (Math.random() - .5) * 3 - Math.cos(yaw)], ['#FFFFFF', '#DCEBFF', '#B2D0F7'][Math.floor(Math.random() * 3)], { life: .9, size: 1.2, gravity: 7 }));
 }
 
-/* 캐릭터가 비행기에 올라타서 날아가고, 종이 막이 닫힌 뒤 다음 섬으로 가요 */
+/* 닫혀 있던 막을 같은 화면에서 다시 열어요 (탐험 섬) */
+export function liftCurtain() { const box = document.querySelector('.curtain'); if (!box) return; box.classList.remove('shut'); setTimeout(() => box.remove(), 1000); }
+/* 캐릭터가 비행기에 올라타서 날아가고, 종이 막이 닫힌 뒤 다음 섬으로 가요. url 이 없으면 막이 닫힌 채로 끝나요 */
 export async function takeOff({ plane, player, tween, audio, bits, text, url }) {
   const seat = () => { plane.root.updateMatrixWorld(); return new THREE.Vector3().copy(plane.seat).applyMatrix4(plane.root.matrixWorld); };
   if (!still) {
@@ -74,7 +76,7 @@ export async function takeOff({ plane, player, tween, audio, bits, text, url }) 
     await new Promise((r) => setTimeout(r, SEC * 1000 - 1100));
     await Promise.all([closeCurtain(text), flight]);
   } else await closeCurtain(text);
-  location.href = url;
+  if (url) location.href = url;
 }
 /* 떠나는 비행기를 카메라가 고개 들어 따라가요 (focusOn에 넣어 써요) */
 export const followPlane = (plane, z) => { const p = plane.root.position, x0 = p.x; return { far: true, z, get x() { return 2 + (p.x - x0) * .75; }, get up() { return Math.max(0, p.y - WATER) * .55; } }; };

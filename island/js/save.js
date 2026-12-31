@@ -17,7 +17,7 @@ const CUT = 'cut27';
 export function trimCoins(s) { if (s.met[CUT]) return 0; const had = s.coins; s.met[CUT] = 1; s.coins = Math.floor(had / 3); return had; }
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, title: '', pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -34,7 +34,7 @@ export function clean(raw) {
   ['head', 'hand'].forEach((k) => { const id = obj(raw.wear)[k]; if (own(id) && ITEMS[id].slot === k) s.wear[k] = id; });
   Object.entries(obj(raw.visit)).slice(-30).forEach(([k, v]) => { if (typeof v === 'string') s.visit[k] = v.slice(0, 10); });
   s.boost = num(raw.boost, 0, 1e14); s.kit = num(raw.kit, 0, 1); s.star = Math.max(1, num(raw.star, 1, 5)); if (typeof obj(raw.errand).day === 'string') s.errand = { day: raw.errand.day.slice(0, 8), done: (Array.isArray(raw.errand.done) ? raw.errand.done : []).filter((id) => typeof id === 'string').slice(0, 3) };
-  s.bag = (Array.isArray(raw.bag) ? raw.bag : []).filter((b) => b && Object.hasOwn(ITEMS, b.id) && !inStash(b.id) && num(b.n, 0) > 0).slice(0, s.cap).map((b) => ({ id: b.id, n: num(b.n, 1, BAG.stack) }));
+  s.bag = (Array.isArray(raw.bag) ? raw.bag : []).filter((b) => b && Object.hasOwn(ITEMS, b.id) && !inStash(b.id) && num(b.n, 0) > 0).slice(0, BAG.size[s.cap]).map((b) => ({ id: b.id, n: num(b.n, 1, BAG.stack) }));
   Object.entries(obj(raw.seen)).forEach(([id, v]) => { if (Object.hasOwn(ITEMS, id)) s.seen[id] = { n: num(obj(v).n, 1), max: num(obj(v).max, 0, 999) }; });
   ['next', 'wild', 'met', 'goals', 'count'].forEach((k) => { s[k] = { ...obj(raw[k]) }; });
   if (Array.isArray(raw.pos) && raw.pos.length === 2 && raw.pos.every(Number.isFinite)) s.pos = raw.pos;
@@ -48,6 +48,7 @@ export function clean(raw) {
   s.contest = { day: typeof c.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day : '', best: Object.fromEntries(Object.entries(obj(c.best)).filter(([id, v]) => Object.hasOwn(ITEMS, id) && num(v, 0)).slice(0, 8).map(([id, v]) => [id, num(v, 0, 9999)])), sent: num(c.sent, 0, 99999), done: num(c.done, 0, 1), top: two(c.top, 99999), gift: two(c.gift, 1), cup: two(c.cup, 1), got: Object.fromEntries(Object.keys(obj(c.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])) };
   /* 반려동물: 종류, 색, 이름, 친한 정도, 마지막으로 밥 먹은 때와 쓰다듬은 때, 오늘 찾아 준 보물 */
   const p = obj(raw.pet); if (['dog', 'cat'].includes(p.kind)) s.pet = { kind: p.kind, look: num(p.look, 0, 3), name: (typeof p.name === 'string' && [...p.name.trim()].slice(0, 8).join('')) || (p.kind === 'dog' ? '멍멍이' : '야옹이'), love: num(p.love, 0, 9999), fed: num(p.fed, 0, 1e14), pat: num(p.pat, 0, 1e14), day: typeof p.day === 'string' ? p.day.slice(0, 10) : '', found: num(p.found, 0, 99), home: num(p.home, 0, 1), since: num(p.since, 0, 1e14) };
+  if (typeof raw.title === 'string' && /^[a-z]{2,12}$/.test(raw.title)) s.title = raw.title;      /* 이름 옆에 단 칭호 (titles.js) */
   s.at = num(raw.at, 0, 1e14);
   return s;
 }
@@ -84,14 +85,16 @@ addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 /* ---------- 가방 ---------- */
+/* 가방 칸 수. cap은 주머니를 얼마나 샀는지 (16 · 24 · 36) */
+export const slots = () => BAG.size[save.cap];
 /* 같은 것 n개를 다 넣을 수 있는지 */
-export const roomForAll = (id, n) => inStash(id) || save.bag.reduce((s, b) => s + (b.id === id ? Math.max(0, BAG.stack - b.n) : 0), 0) + (save.cap - save.bag.length) * BAG.stack >= n;
-export const roomFor = (id) => inStash(id) || save.bag.some((b) => b.id === id && b.n < BAG.stack) || save.bag.length < save.cap;
+export const roomForAll = (id, n) => inStash(id) || save.bag.reduce((s, b) => s + (b.id === id ? Math.max(0, BAG.stack - b.n) : 0), 0) + (slots() - save.bag.length) * BAG.stack >= n;
+export const roomFor = (id) => inStash(id) || save.bag.some((b) => b.id === id && b.n < BAG.stack) || save.bag.length < slots();
 export function addItem(id) {
   if (inStash(id)) { save.stash[id] = (save.stash[id] || 0) + 1; touch(); return true; }
   const slot = save.bag.find((b) => b.id === id && b.n < BAG.stack);
   if (slot) slot.n++;
-  else if (save.bag.length < save.cap) save.bag.push({ id, n: 1 });
+  else if (save.bag.length < slots()) save.bag.push({ id, n: 1 });
   else return false;
   touch(); return true;
 }

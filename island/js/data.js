@@ -161,6 +161,7 @@ export function footOf(kind, data, r = 0) {
 export function sizeOf(kind, data = {}) {
   if (kind === 'house') return [4.5, 4, 2];
   if (kind === 'site') return [TOWN[data.f].w, TOWN[data.f].d, 2];
+  if (kind === 'bridge') return [9, 3, 2];        /* 강을 건너는 다리와 양쪽 앞자리 */
   if (kind === 'tree') return [1.5, 1.5, 1];
   if (kind === 'decor') { const i = ITEMS[data.i], f = i ? null : fixtureOf(data.i); if (f) return [f.w, f.d, 1]; return i.wall ? [i.w || 1, .5, 3] : [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }      /* 층 3은 집 안의 벽 */
   if (kind === 'fence') return [.8, .2, 1];        /* 모서리에서 만날 수 있게 조금 작게 재요 */
@@ -172,6 +173,15 @@ export const TOWN = {
   aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.' },
   cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' }
 };
+/* 다리 놓기 사업: 동쪽 다리가 놓인 다음, 강 어디에나 더 놓을 수 있어요. 아주 비싸서 다 같이 모아요. cost는 design/supabase-bridge.sql의 island_bridge와 같아야 해요. rise: 가운데가 솟은 높이 */
+export const BRIDGES = {
+  log: { name: '통나무 다리', cost: 10000, rise: .24, note: '통나무를 하나하나 엮어서 놓아요. 버섯이 자라요.' },
+  stone: { name: '돌 아치 다리', cost: 20000, rise: .62, note: '돌을 둥글게 쌓아 올려요. 밤에는 돌등에 불이 켜져요.' },
+  cloud: { name: '빨간 구름다리', cost: 35000, rise: .85, note: '금빛 구슬을 얹은 빨간 난간과 청사초롱이 예뻐요.' },
+  rainbow: { name: '무지개 다리', cost: 60000, rise: .7, note: '일곱 빛깔 길 위로 커다란 무지개가 떠요.' }
+};
+/* 섬에 놓을 수 있는 다리 수(동쪽 다리는 빼고)와 한꺼번에 공사할 수 있는 수, 다리 사이의 거리 */
+export const SPANS = { max: 4, works: 2, gap: 4 };
 export const TEA = { price: 30, sec: 240 };
 /* 풍차 방앗간 대회. medals: 한 번에 at점을 넘으면 받는 상품(한 번씩) · rank: 하루 1·2·3등 솔방울 · cup: 첫 우승 상품 · paid: 하루에 솔방울을 받는 판 수 */
 export const MILL = {
@@ -185,7 +195,7 @@ export const MILL = {
 export const DONATE_REWARD = 60, DINO_REWARD = 600;
 /* 섬 별점: 점수를 넘으면 별이 늘고, 사람마다 한 번씩 선물을 받아요 */
 export const STARS = [0, 40, 110, 220, 380];
-export const POINTS = { house: 15, site: 40, tree: 3, decor: 3, fence: .5, path: .3, field: 2, flower: 1, museum: 4 };
+export const POINTS = { house: 15, site: 40, bridge: 40, tree: 3, decor: 3, fence: .5, path: .3, field: 2, flower: 1, museum: 4 };
 /* 상점에서 파는 씨앗과 묘목 */
 export const SEEDS = { 's-carrot': 15, 's-strawberry': 20, 's-tomato': 25, 's-pumpkin': 40, 't-apple': 80, 't-orange': 80, 't-peach': 100, 't-pine': 60, 't-cherry': 160 };
 /* 만들기: 재료는 가방에서 바로 빠져요 */
@@ -196,7 +206,7 @@ export const RECIPES = {
   bed: { branch: 3, daisy: 2 }, table: { branch: 2, stone: 1 }, chair: { branch: 2 }, bookshelf: { branch: 3, acorn: 1 }, rug: { tulip: 2, daisy: 2 }, bench: { branch: 2, stone: 1 }, lamppost: { branch: 1, stone: 1, shell: 1 }, scarecrow: { branch: 2, pumpkin: 1 }, fountain: { stone: 5, conch: 1 }, pumpkinlamp: { pumpkin: 1, branch: 1 },
   salad: { carrot: 1, tomato: 1 }, pumpkinsoup: { pumpkin: 2 }, strawcake: { strawberry: 2, peach: 1 }, juice: { apple: 1, orange: 1, peach: 1 }, jelly: { acorn: 3 }, grill: { mackerel: 1, branch: 1 }, bungeo: { crucian: 1, acorn: 1 }, muchim: { octopus: 1, orange: 1 }, yeonpo: { octopus: 1, mushroom: 1 }
 };
-Object.entries(FURNITURE).forEach(([id, f]) => { if (f.make) RECIPES[id] = f.make; });
+Object.entries({ ...FURNITURE, ...STYLE }).forEach(([id, f]) => { if (f.make) RECIPES[id] = f.make; });
 /* ---------- 솔방울 벌이 조절 ----------
    상점에서 받는 값 = 위의 price × 여기 숫자 (5개 단위로 맞춰요). 돈이 너무 잘 벌리면 낮추고, 너무 안 벌리면 높여요.
    원래 price는 worth에 남아요 (귀한 정도) */
@@ -214,9 +224,19 @@ export const MEAL = { sec: 90, speed: 1.3 };     /* 요리를 먹으면 잠깐 �
 /* 집: 텐트는 공짜, 조금만 모으면 바로 큰 집이 돼요 */
 export const HOME = {
   levels: [{ name: '텐트', cost: 0 }, { name: '종이집', cost: 200, note: '집도 방도 커지고 창문이 두 개 생겨요', done: '방이 더 넓어졌어요' }, { name: '이층집', cost: 600, note: '1층이 훨씬 넓어지고, 계단으로 올라가는 2층 방이 생겨요', done: '집 안에 2층으로 가는 계단이 생겼어요' }],
-  roof: ['#4FB38A', '#E8685C', '#5E9FDB', '#F2A33C', '#A98BE0', '#F39BB8'],
-  wall: ['#FFF4E2', '#FBE1D3', '#DCEBF7', '#E3F1D6', '#F7E7A9', '#E9DDF6'],
-  door: ['#C97B3F', '#E8483C', '#3D8FD6', '#3FAE5A', '#8E6BD0', '#F58FB0'],
+  roof: ['#4FB38A', '#E8685C', '#5E9FDB', '#F2A33C', '#A98BE0', '#F39BB8', '#F7D25C', '#8FD6C4', '#3E5C9A', '#8A5A3C', '#5B6070', '#F3EDE0'],
+  wall: ['#FFF4E2', '#FBE1D3', '#DCEBF7', '#E3F1D6', '#F7E7A9', '#E9DDF6', '#FFFDF6', '#F9C7D5', '#BFE8DC', '#D9CBB8', '#A9C3E8', '#B9BDCB'],
+  door: ['#C97B3F', '#E8483C', '#3D8FD6', '#3FAE5A', '#8E6BD0', '#F58FB0', '#FFFDF6', '#F2B632', '#2F4A7A', '#59B8A2', '#4A3B38', '#8C4A2F'],
+  names: { roof: ['초록', '빨강', '파랑', '주황', '보라', '분홍', '노랑', '민트', '남색', '초콜릿', '먹색', '하양'], wall: ['크림', '살구', '하늘', '연두', '노랑', '연보라', '하양', '분홍', '민트', '모래', '파랑', '돌색'], door: ['나무', '빨강', '파랑', '초록', '보라', '분홍', '하양', '노랑', '남색', '민트', '먹색', '밤색'] },
+  /* 외관: 순서가 저장되니까 새 것은 끝에만 더해요. 모양은 homes.js. style 과 tile, ex 는 한 번 사면 언제든 다시 쓸 수 있고, paint 는 색 한 곳을 칠할 때마다 내요.
+     tile: 지붕 무늬를 붙일 수 있는 디자인(목록이면 그 무늬만) · look: 견본 사진에 쓰는 [지붕, 벽, 문] */
+  paint: 100,
+  style: [
+    { name: '종이집', cost: 0, tile: 1, look: [0, 0, 0] }, { name: '벽돌집', cost: 1200, tile: 1, look: [10, 0, 8] }, { name: '통나무집', cost: 1500, tile: 1, look: [0, 9, 1] }, { name: '버섯집', cost: 2000, tile: [0, 4, 5], look: [1, 0, 0] },
+    { name: '등대집', cost: 2500, tile: 1, look: [1, 6, 2] }, { name: '한옥', cost: 3500, tile: 0, look: [10, 6, 0] }, { name: '과자집', cost: 4000, tile: 1, look: [5, 0, 0] }, { name: '동화 성', cost: 7000, tile: 0, look: [2, 6, 0] }
+  ],
+  tile: [{ name: '무늬 없음', cost: 0 }, ...['물방울', '줄무늬', '비늘 기와', '별', '하트', '체크'].map((name) => ({ name, cost: 300 }))],
+  ex: [{ name: '창가 꽃상자', cost: 400 }, { name: '문 앞 등불', cost: 400 }, { name: '줄무늬 차양', cost: 500 }, { name: '담쟁이', cost: 500 }, { name: '삼각 깃발', cost: 400 }, { name: '알전구', cost: 800 }, { name: '수탉 풍향계', cost: 800 }, { name: '앞뜰 꽃밭', cost: 600 }, { name: '꽃 리스', cost: 300 }, { name: '디딤돌 길', cost: 300 }],
   /* 집 안: 벽지와 바닥, 방 크기 [가로, 세로], 가구 수 */
   paper: PAPERS, floor: FLOORS,
   /* 커튼 색과 방 조명은 공짜. h, s 는 [색, 세기] (하늘빛과 햇빛), out 은 방 바깥 색 */
@@ -255,11 +275,12 @@ export const WILD = {
 };
 export const REGROW = { tree: 15 * 60, pine: 5 * 60, rock: 15 * 60 };   /* 초 */
 
-export const BAG = { start: 16, stack: 10 };
+/* size: 저장된 값(cap)마다 실제 칸 수. 전에 주머니를 산 사람도 그대로 늘어나요 */
+export const BAG = { start: 16, stack: 10, size: { 16: 40, 24: 60, 36: 80 } };
 /* 곰실 상점: 도구. 나머지 물건은 goods.js에서 cost가 있는 것들이에요 */
 export const SHOP = [
-  { id: 'bag1', name: '가방 주머니', price: 250, note: '가방이 16칸에서 24칸으로 늘어나요.', has: (s) => s.cap >= 24, buy: (s) => { s.cap = 24; } },
-  { id: 'bag2', name: '큰 가방 주머니', price: 900, note: '가방이 36칸으로 늘어나요.', need: (s) => s.cap >= 24, has: (s) => s.cap >= 36, buy: (s) => { s.cap = 36; } },
+  { id: 'bag1', name: '가방 주머니', price: 250, note: '가방이 40칸에서 60칸으로 늘어나요.', has: (s) => s.cap >= 24, buy: (s) => { s.cap = 24; } },
+  { id: 'bag2', name: '큰 가방 주머니', price: 900, note: '가방이 80칸으로 늘어나요.', need: (s) => s.cap >= 24, has: (s) => s.cap >= 36, buy: (s) => { s.cap = 36; } },
   { id: 'shoes', name: '골판지 운동화', price: 350, note: '걸음이 더 빨라져요.', has: (s) => s.shoes, buy: (s) => { s.shoes = 1; } },
   { id: 'rod2', name: '좋은 낚싯대', price: 600, note: '당길 시간이 길어지고, 귀한 물고기가 더 잘 물어요.', need: (s) => s.rod >= 1, has: (s) => s.rod >= 2, buy: (s) => { s.rod = 2; } }
 ];

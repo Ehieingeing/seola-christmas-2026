@@ -1,6 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
-import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FARM, FLOWERS, GROW, SPRINKLE, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
+import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, BRIDGES, SPANS, TOWN, TREES, CROPS, FARM, FLOWERS, GROW, SPRINKLE, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 import { kday, dowOf } from './weather.js';
 
@@ -24,11 +24,14 @@ export function tidyHome(h) {
   /* items: 집 안 가구 [이름, x, z, 방향] · up: 이층집의 2층 (벽지, 바닥, 커튼, 조명, 가구가 1층과 따로예요) */
   const inside = (p) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
     items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => [q[0], q[1], q[2], int(q[3], 0, 7)]) }; };
-  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
+  /* style: 집 디자인, tile: 지붕 무늬, ex: 바깥 장식 (하나마다 한 자리씩 켜고 꺼요) */
+  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), style: c('style'), tile: c('tile'), ex: int(o.ex, 0, 2 ** HOME.ex.length - 1), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
 }
 const TIDY = {
   house: tidyHome,
   site: (d) => (pick(d.f, TOWN) ? { f: d.f, paid: int(d.paid, 0, TOWN[d.f].cost) } : null),
+  /* by: 솔방울을 보탠 친구들 { o, n: 이름, v: 캐릭터, s: 보탠 만큼 } */
+  bridge: (d) => (pick(d.f, BRIDGES) ? { f: d.f, paid: int(d.paid, 0, BRIDGES[d.f].cost), by: (Array.isArray(d.by) ? d.by : []).filter((q) => q && typeof q === 'object').slice(0, 100).map((q) => ({ o: line(q.o, 16), n: line(q.n, TEXT.name) || '친구', v: who(q.v), s: int(q.s, 0, 1e6) })) } : null),
   tree: (d) => (TREES.includes(d.k) ? { k: d.k, at: num(d.at, 1e11) || 0 } : null),
   decor: (d) => (decor(d.i) || fixtureOf(d.i) ? { i: d.i } : null), flower: (d) => (FLOWERS.includes(d.i) ? { i: d.i } : null),
   path: (d) => ({ s: int(d.s, 0, PATHS.length - 1) }), fence: (d) => ({ s: int(d.s, 0, FENCES.length - 1) }),
@@ -65,19 +68,20 @@ const device = {
   island_world() { return { ...this.read(), full: true, now: Date.now() / 1000 }; },
   /* 서버의 island_edit와 같은 규칙이에요 */
   island_edit(b) {
-    const w = this.read(), at = Math.floor(Date.now() / 1000), big = (k) => k === 'house' || k === 'site', clash = (t, id) => w.things.some((q) => q.id !== id && !(q.k === 'tree' && big(t.k || t.kind)) && !apart(q.k, t.k || t.kind) && overlap(q, t));
+    const w = this.read(), at = Math.floor(Date.now() / 1000), big = (k) => k === 'house' || k === 'site' || k === 'bridge', clash = (t, id) => w.things.some((q) => q.id !== id && !(q.k === 'tree' && big(t.k || t.kind)) && !apart(q.k, t.k || t.kind) && overlap(q, t));
     const uproot = (t) => { if (big(t.k || t.kind)) w.things = w.things.filter((q) => q.k !== 'tree' || !overlap(q, t)); };
     const out = b.p_ops.map((op) => {
       const t = w.things.find((q) => q.id === op.id), own = t && t.o === me.id;
       if (op.op === 'add') {
         if (clash(op, 0) || w.things.some((q) => (op.kind === 'house' && q.k === 'house' && q.o === me.id) || (op.kind === 'site' && q.k === 'site' && q.data.f === op.data.f) || (op.ref && q.ref === op.ref))) return 'taken';
-        const data = op.kind === 'site' ? { f: op.data.f, paid: 0 } : op.kind === 'tree' && !op.ref ? { k: op.data.k, at } : op.kind === 'field' ? {} : op.data;
+        const spans = w.things.filter((q) => q.k === 'bridge'); if (op.kind === 'bridge' && spans.length >= SPANS.max) return 'full'; if (op.kind === 'bridge' && spans.filter((q) => q.data.paid < BRIDGES[q.data.f].cost).length >= SPANS.works) return 'busy';
+        const data = op.kind === 'bridge' ? { f: op.data.f, paid: 0, by: [] } : op.kind === 'site' ? { f: op.data.f, paid: 0 } : op.kind === 'tree' && !op.ref ? { k: op.data.k, at } : op.kind === 'field' ? {} : op.data;
         uproot(op); w.things.push({ id: w.next++, k: op.kind, ref: op.ref, o: me.id, n: b.p_name, v: b.p_who, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d, l: op.l, data }); return 'ok';
       }
       if (!t) return 'no';
-      if (op.op === 'move' && (own || t.ref)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); uproot(t); return 'ok'; }
+      if (op.op === 'move' && (own || t.ref) && !(t.k === 'bridge' && t.data.paid >= BRIDGES[t.data.f].cost)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); uproot(t); return 'ok'; }
       if (op.op === 'set' && own && t.k === 'house') { t.data = op.data; t.n = b.p_name; t.v = b.p_who; return 'ok'; }
-      if (op.op === 'del' && own && !t.ref && t.k !== 'house' && !(t.k === 'site' && t.data.paid)) { w.things = w.things.filter((q) => q !== t); return 'ok'; }
+      if (op.op === 'del' && own && !t.ref && t.k !== 'house' && !(['site', 'bridge'].includes(t.k) && t.data.paid)) { w.things = w.things.filter((q) => q !== t); return 'ok'; }
       if (op.op === 'sow' && own && t.k === 'field' && !t.data.c) { t.data = { c: op.c, at, g: Math.floor(Math.random() * 100) }; return 'ok'; }
       if (op.op === 'steal' && !own && t.k === 'field' && t.data.c && cropOf(tidyThing(t).data).steal) { t.data.s = [...(t.data.s || []), b.p_name]; return 'ok'; }
       if (op.op === 'water' && t.k === 'field' && t.data.c && !t.data.w && !cropOf(tidyThing(t).data).ripe) { t.data.w = at; t.data.b = own ? '' : b.p_name; return 'ok'; }
@@ -104,7 +108,12 @@ const device = {
     for (let i = 1; i <= 21; i++) { const d = kday(i), l = of(d), dow = dowOf(d); if (i <= 7 && (dow === 6 || dow === 0)) last.push({ d, rows: l.slice(0, 10) }); const r = l.findIndex((q) => q.o === me.id) + 1; if (r && r < 4) prizes.push({ d, r }); }
     return { today: of(kday()).slice(0, 10), last, prizes };
   },
-  island_give(b) { const w = this.read(); let n; if (!b.p_id) n = w.bridge = Math.min(BRIDGE_COST, w.bridge + b.p_n); else { const t = w.things.find((q) => q.id === b.p_id && q.k === 'site'); if (!t) return null; n = t.data.paid = Math.min(TOWN[t.data.f].cost, t.data.paid + b.p_n); } this.write(w); return n; }
+  island_give(b) { const w = this.read(); let n; if (!b.p_id) n = w.bridge = Math.min(BRIDGE_COST, w.bridge + b.p_n); else { const t = w.things.find((q) => q.id === b.p_id && q.k === 'site'); if (!t) return null; n = t.data.paid = Math.min(TOWN[t.data.f].cost, t.data.paid + b.p_n); } this.write(w); return n; },
+  island_fund(b) {
+    const w = this.read(), t = w.things.find((q) => q.id === b.p_id && q.k === 'bridge'); if (!t) return null;
+    const took = Math.max(0, Math.min(b.p_n, BRIDGES[t.data.f].cost - t.data.paid)), m = t.data.by.find((q) => q.o === me.id);
+    if (took) { t.data.paid += took; if (m) Object.assign(m, { s: m.s + took, n: b.p_name, v: b.p_who }); else t.data.by.push({ o: me.id, n: b.p_name, v: b.p_who, s: took }); } this.write(w); return { paid: t.data.paid, took };
+  }
 };
 /* mode: 'shared' 모두 함께 · 'device' 이 기기에서만 · 'offline' 연결이 끊김 */
 export const world = { mode: local ? 'device' : 'offline', bridge: 0, rev: 0, skew: 0, things: new Map(), museum: {}, posts: [] };
@@ -142,6 +151,15 @@ export const houseOf = (o) => all().find((t) => t.k === 'house' && t.o === o);
 export const myHouse = () => houseOf(me.id);
 export const siteOf = (f) => all().find((t) => t.k === 'site' && t.data.f === f);
 export const isOpen = (f) => { const s = siteOf(f); return !!s && s.data.paid >= TOWN[f].cost; };
+/* 다리 놓기 사업. 서버에 아직 없으면(design/supabase-bridge.sql) spansOn이 false라서 메뉴에 '준비 중'으로 나와요 */
+export const bridges = () => all().filter((t) => t.k === 'bridge');
+export const spanDone = (t) => t.data.paid >= BRIDGES[t.data.f].cost;
+let spansOn = false;
+export async function spansReady() {
+  if (spansOn || world.mode === 'device') return (spansOn = true); if (world.mode !== 'shared') return false;
+  try { await rpc('island_fund', { p_key: save.key, p_who: save.who, p_name: myName(), p_id: 0, p_n: 0 }); spansOn = true; } catch (e) { if (e.status !== 404) console.warn(e); } return spansOn;
+}
+export const canSpan = () => spansOn && bridgeBuilt() && bridges().length < SPANS.max && bridges().filter((t) => !spanDone(t)).length < SPANS.works;
 export const bridgeBuilt = () => world.bridge >= BRIDGE_COST;
 /* 바꾼 다음에는 다른 친구들 화면도 새로 고치게 알려요 */
 async function change(name, body) {
@@ -185,6 +203,8 @@ export function growth(id) {
 }
 export const sprinkle = (id) => change('island_sprinkle', { p_key: save.key, p_item: id });
 export const giveSite = (t, n) => change('island_give', { p_id: t.id, p_n: n });
+/* 다리에 솔방울 보태기. 서버가 실제로 받은 만큼(took)을 돌려줘요 */
+export const fundBridge = (t, n) => change('island_fund', { p_key: save.key, p_who: save.who, p_name: myName(), p_id: t.id, p_n: n });
 export const writePost = (body, color) => change('island_post', { p_key: save.key, p_who: save.who, p_name: myName(), p_body: body, p_color: color });
 export const removePost = (id) => change('island_unpost', { p_key: save.key, p_id: id });
 /* 풍차 방앗간 대회 순위. 서버에 아직 없으면 'none' */

@@ -60,7 +60,7 @@ export const PAPER = {
 
 /* pitch: 말소리 높이 */
 export const CAST = {
-  seola: { name: '설아', src: 'chars/seola.png', height: 2.0, pitch: 620, note: '오늘의 주인공' },
+  seola: { name: '설아', src: 'chars/seola.png', height: 1.72, pitch: 620, note: '오늘의 주인공' },
   puppy: { name: '긔미연희', src: 'chars/puppy.png', height: 1.9, pitch: 780, note: '솥 담당' },
   bird: { name: '주노니', src: 'chars/bird.png', height: 1.7, pitch: 440, note: '우체통 담당' }
 };

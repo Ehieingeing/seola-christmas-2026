@@ -42,7 +42,7 @@ function merge(p, q) {
   ['coins', 'cap', 'rod', 'shoes', 'boost', 'kit', 'star'].forEach((k) => { m[k] = Math.max(a[k], b[k]); });
   ['stash', 'next', 'met', 'goals', 'count'].forEach((k) => { m[k] = most(a[k], b[k]); });
   Object.entries(b.mail).forEach(([id, v]) => { m.mail[id] = (m.mail[id] || 0) | v; });
-  m.name = a.name || b.name; m.wear = { head: a.wear.head || b.wear.head, hand: a.wear.hand || b.wear.hand };
+  m.name = a.name || b.name; m.title = a.title || b.title; m.wear = { head: a.wear.head || b.wear.head, hand: a.wear.hand || b.wear.hand };
   Object.entries(b.visit).forEach(([k, v]) => { if (!(Number(m.visit[k]) >= Number(v))) m.visit[k] = v; });
   Object.entries(b.seen).forEach(([id, s]) => { const t = m.seen[id] || { n: 0, max: 0 }; m.seen[id] = { n: Math.max(t.n, s.n), max: Math.max(t.max, s.max) }; });
   if (b.errand.day && (!a.errand.day || Number(b.errand.day) > Number(a.errand.day))) m.errand = b.errand; else if (b.errand.day && b.errand.day === a.errand.day) m.errand = { day: a.errand.day, done: [...new Set([...a.errand.done, ...b.errand.done])] };

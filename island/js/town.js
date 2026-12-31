@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { Kit, rect, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
-import { NOTE_COLORS, TOWN, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
+import { NOTE_COLORS, TOWN, BRIDGES, SPANS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
 import { world, me, serverNow, cropOf } from './net.js';
 import { save } from './save.js';
-import { Flock, PLACE, terrain, fruitKit, onSand } from './land.js';
+import { Flock, PLACE, terrain, fruitKit, onSand, spanAt, state as ground } from './land.js';
+import { bridgeKit, workKit } from './bridges.js';
 import { XMAS } from './season.js';
 import { house, sign, mailbox, facility, kitFor } from './decor.js';
 import { MOVE } from './lux.js';
@@ -15,11 +16,11 @@ const FRUIT = { apple: '#EC5448', orange: '#F9A13B', peach: '#FBB3A6', cherry: '
 const now = () => Date.now() / 1000;
 /* 섬 별점 */
 export function stars() {
-  let n = Object.keys(world.museum).length * POINTS.museum; world.things.forEach((t) => { if (t.k === 'site') { if (t.data.paid >= TOWN[t.data.f].cost) n += POINTS.site; } else if (!t.ref) n += POINTS[t.k] * (t.k === 'house' ? 1 + t.data.lv : 1); });
+  let n = Object.keys(world.museum).length * POINTS.museum; world.things.forEach((t) => { if (t.k === 'site') { if (t.data.paid >= TOWN[t.data.f].cost) n += POINTS.site; } else if (t.k === 'bridge') { if (t.data.paid >= BRIDGES[t.data.f].cost) n += POINTS.bridge; } else if (!t.ref) n += POINTS[t.k] * (t.k === 'house' ? 1 + t.data.lv : 1); });
   const s = STARS.filter((p) => n >= p).length; return { n: Math.floor(n), stars: s, next: STARS[s] || 0 };
 }
 
-export function createTown({ scene, land, onHome, onSite, onField, onShake, onBoard, onMail, onUse, viewDirty }) {
+export function createTown({ scene, land, onHome, onSite, onSpan, onField, onShake, onBoard, onMail, onUse, viewDirty }) {
   const drop = (g) => { scene.remove(g); g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); };
   /* 이름에는 어떤 글자든 올 수 있어서, 그 글자의 글꼴을 받은 다음에 써요 */
   const text = (g, t, w, p, o = {}) => { const f = { w: 384, h: 110, size: 74, color: '#3B2A1E', font: 'Gaegu', weight: 700, ...o }; document.fonts.load(`${f.weight} 60px ${f.font}`, t).catch(() => {}).then(() => { if (!g.parent) return; const m = textPlane(t, w, f); m.position.set(...p); m.userData.own = true; g.add(m); }); };
@@ -44,12 +45,14 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   }
 
   /* ---------- 집과 시설 ---------- */
-  const builds = new Map();
+  const builds = new Map(); let worn = null;
   function render(t) {
-    const key = JSON.stringify([t.n, t.data, t.k === 'site' ? t.data.paid : 0, t.k]), old = builds.get(t.id); let b = old;
+    if (t.k === 'bridge') return span(t);
+    /* 우리 집은 외관을 바꾸는 동안 입혀 보는 모습(worn)으로 보여요 */
+    const data = worn && t.k === 'house' && t.o === me.id ? { ...t.data, ...worn } : t.data, key = JSON.stringify(t.k === 'house' ? [t.n, data.lv, data.roof, data.wall, data.door, data.style, data.tile, data.ex] : [t.data, t.data.paid, t.k]), old = builds.get(t.id); let b = old;
     if (!old || old.key !== key) {
       const size = t.k === 'house' ? t.data.lv + 1 : t.data.paid >= TOWN[t.data.f].cost ? 2 : 1, k = new Kit(), names = [];
-      if (t.k === 'house') { k.push([0, 0, -.55]); house(k, t.data); k.pop(); sign(k, -1.45, 1.55, '#FFF8E6'); mailbox(k, 1.8, 1.5, HOME.roof[t.data.roof]); names.push([`${t.n}네`, 1.3, [-1.45, 1.07, 1.74]]); }
+      if (t.k === 'house') { k.push([0, 0, -.55]); house(k, data); k.pop(); sign(k, -1.45, 1.55, '#FFF8E6'); mailbox(k, 1.8, 1.5, HOME.roof[data.roof]); names.push([`${t.n}네`, 1.3, [-1.45, 1.07, 1.74]]); }
       else {
         const f = TOWN[t.data.f], open = size === 2; facility(k, t.data);
         if (open) { const cafe = t.data.f === 'cafe', y = { museum: 3.1, aquarium: 2.45, cafe: 2.42 }[t.data.f], z = cafe ? 1.02 : t.data.f === 'museum' ? 1.36 : 1.1; k.sheet(rect(cafe ? 2.6 : 2.3, .54), '#D3A56C', { t: .08, p: [0, y - .27, z], bucket: 'kraft' }).sheet(rect(cafe ? 2.46 : 2.16, .42), '#FFF8E6', { t: .05, p: [0, y - .21, z + .06] }); names.push([f.name, cafe ? 2.2 : 1.9, [0, y, z + .12], { size: 82, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
@@ -64,10 +67,25 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
     return b;
   }
 
+  /* 다리: 공사 중이면 팻말과 모인 만큼 놓인 다리, 다 모이면 진짜 다리 */
+  function span(t) {
+    const f = BRIDGES[t.data.f], open = t.data.paid >= f.cost, key = JSON.stringify([t.data.f, t.data.paid, t.z]), old = builds.get(t.id), s = spanAt(t.z, f.rise), len = s.r - s.l; let b = old;
+    if (!old || old.key !== key) {
+      const size = open ? 2 : 1, names = []; let k;
+      if (open) { k = bridgeKit(t.data.f, len); names.push([f.name, .98, [-len / 2 - .55, .865, 1.47], { size: 66, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
+      else { const w = workKit(t.data.f, len, t.data.paid / f.cost), won = (n) => n.toLocaleString('ko-KR'); k = w.k; names.push([`${f.name} 공사`, 2.55, [w.sign[0], 1.76, w.sign[1]], { w: 600, color: '#B33429' }], [`${won(t.data.paid)} / ${won(f.cost)}`, 2.5, [w.sign[0], 1.34, w.sign[1]], { w: 600, size: 64 }]); }
+      const g = k.build(); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); names.forEach((n) => text(g, ...n));
+      b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : {} }; if (old) drop(old.group); builds.set(t.id, b);
+    } else b.fresh = false;
+    b.t = t; b.x = t.x; b.z = t.z; b.span = s; b.group.position.set((s.l + s.r) / 2, 0, t.z);
+    Object.assign(b.spot, open ? { x: s.l - .5, z: t.z + 1.4, h: 1.4, r: 1.2, weak: true, label: '다리 이름판 보기' } : { x: s.l - .7, z: t.z, h: 2.3, r: 2.4, weak: false, label: '다리 공사 돕기' }, { run: () => onSpan(world.things.get(t.id) || t) }); return b;
+  }
+
   /* ---------- 전체 다시 놓기 ---------- */
   let trees = [], roster = [], colliders = [], spots = [], areas = [], moving = [], held = null, ducked = '';
   /* 옮기려고 집은 것은 미리보기만 보이게 숨겨요 */
   function hold(h) { const id = h ? h.id : null; if (id === held) return; held = id; sync(); }
+  function wear(o) { worn = o; sync(); }
   /* 집 자리를 고르는 동안, 뽑힐 나무는 미리 숨겨요 */
   function duck(list) { const key = list.map((t) => t.id).join(); if (key === ducked) return; ducked = key; sync(); }
   /* 길을 놓는 동안, 그 칸 위에 있거나 앞에서 가리는 물건은 안 보이게 해요. 모습만 숨기고 자리는 그대로예요.
@@ -85,11 +103,11 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   function veil(p, eye) {
     const list = p ? areas.filter((a) => covers(a, p, eye)).map((a) => (a.tree || a.t).id) : [], key = list.join(); if (key === veilKey) return; veilKey = key; veiled = new Set(list); sync();
   }
-  const big = (kind) => kind === 'house' || kind === 'site', over = (a, x, z, w, d) => Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05;
+  const big = (kind) => kind === 'house' || kind === 'site' || kind === 'bridge', over = (a, x, z, w, d) => Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05;
   const block = (t, w, d, dz = 0) => colliders.push({ x: t.x, z: t.z + dz, hx: w, hz: d, a: 0 });
   function sync() {
     const groups = new Map(), add = (key, item) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }, moved = new Map(), live = new Set(), alive = new Set(), fresh = [];
-    colliders = []; spots = []; areas = []; trees = []; moving = [];
+    colliders = []; spots = []; areas = []; trees = []; moving = []; ground.spans = [];
     world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); });
     /* 바위, 긴 의자, 가로등처럼 처음부터 있던 물건. 크리스마스에는 가로등에 전구 줄이 걸려 있어서 처음 자리에 있어요 */
     land.fixtures.forEach((f) => {
@@ -103,6 +121,11 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const [w, d, l] = sizeOf(t.k, t.data), foot = footOf(t.k, t.data, t.r); if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: foot[0], d: foot[1], l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -angleOf(t.r) }, long = stretch(t.k, t.r), solid_ = (hx, hz) => colliders.push({ x: t.x, z: t.z, hx, hz, a: at.ry }), gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
+      if (t.k === 'bridge') {
+        alive.add(t.id); const b = render(t), s = b.span; b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); if (!t.temp) spots.push(b.spot);
+        if (b.size === 2) { ground.spans.push(s); colliders.push({ x: s.l - .55, z: t.z + 1.38, hx: .5, hz: .08, a: 0 }); } else colliders.push({ x: s.l - .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.r + .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.l - .52, z: t.z - 1.4, hx: 1.2, hz: .08, a: 0 });
+        return;
+      }
       if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : t.data.f === 'aquarium' ? 3.45 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
@@ -144,6 +167,8 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = terrain(cx, cz, soil) || (near.some((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06) ? '다른 것과 겹쳐요' : '');
       if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]);
     }
+    /* 다리끼리는 조금 떨어뜨려요 */
+    if (kind === 'bridge' && !why && [PLACE.bridge.z, ...areas.filter((a) => !a.tree && a.t.k === 'bridge' && !(self && a.t.id === self.id)).map((a) => a.z)].some((q) => Math.abs(q - z) < SPANS.gap)) { why = '다른 다리와 너무 가까워요'; cells.forEach((c) => { c[4] = false; }); }
     if (near.length && !why) { why = '다른 것과 겹쳐요'; cells.forEach((c) => { c[4] = false; }); }
     return { ok: !why, why, cells, trees: why ? [] : pull };
   }
@@ -188,10 +213,10 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hides, hold, duck, veil, lift, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    sync, tick, test, at, covered, hides, hold, wear, duck, veil, lift, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
     frame(dt, view, clock) {
       turn(view, clock);
-      builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 4 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
+      builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 5 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
     }
   };
 }

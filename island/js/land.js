@@ -41,8 +41,13 @@ export const PLACE = {
 /* 건물 문 앞자리: 들어갈 때와 나올 때 서는 곳 */
 export const DOORS = { shop: { x: -7.75, z: -.75 }, office: { x: 7.4, z: -1.55 } };
 const BR = { l: PLACE.bridge.x - riverHalf(3) - .9, r: PLACE.bridge.x + riverHalf(3) + .9, z: 3, half: 1.2 };
-export const state = { bridge: false, props: [], roads: [] };
-const onBridge = (x, z) => state.bridge && Math.abs(z - BR.z) < BR.half - .1 && x > BR.l && x < BR.r;
+BR.rise = .55;
+/* spans: 다리 놓기 사업으로 다 놓은 다리들 */
+export const state = { bridge: false, props: [], roads: [], spans: [] };
+/* 강의 z 자리에 놓을 다리가 닿는 양쪽 끝. 강이 비스듬한 곳에서는 조금 더 길어요 */
+export function spanAt(z, rise = .5) { let l = 99, r = -99; for (let i = -2; i <= 2; i++) { const q = z + i * .65, c = riverX(q), h = riverHalf(q); l = Math.min(l, c - h); r = Math.max(r, c + h); } return { l: l - .72, r: r + .72, z, half: 1.2, rise }; }
+const over = (s, x, z) => Math.abs(z - s.z) < s.half - .1 && x > s.l && x < s.r;
+const onBridge = (x, z) => (state.bridge && over(BR, x, z) ? BR : state.spans.find((s) => over(s, x, z)) || null);
 export const onDock = (x, z) => Math.abs(x) < 1.15 && z > 24 && z < 32;
 const wet = (x, z, pad) => Math.abs(x - riverX(z)) < riverHalf(z) + pad || ((x - POND.x) / (POND.rx + pad)) ** 2 + ((z - POND.z) / (POND.rz + pad)) ** 2 < 1;
 export function walkable(x, z) {
@@ -51,7 +56,7 @@ export function walkable(x, z) {
 }
 export function groundY(x, z) {
   if (Math.abs(x) < 1.3 && z > 5 && z < 32) return .02;
-  if (onBridge(x, z)) return .08 + Math.sin((x - BR.l) / (BR.r - BR.l) * Math.PI) * .55;
+  const s = onBridge(x, z); if (s) return .08 + Math.sin((x - s.l) / (s.r - s.l) * Math.PI) * s.rise;
   return inside(GRASS, x, z) ? 0 : -.14;
 }
 export const onSand = (x, z) => !inside(GRASS, x, z);
@@ -68,12 +73,13 @@ const P0 = PLACE, FIXED = [
 const UNDER = [[P0.shop.x, P0.shop.z, 2.6, 1.8, '건물 밑이에요'], [P0.office.x, P0.office.z, 2.7, 1.8, '건물 밑이에요'], [P0.mill.x, P0.mill.z, 1.6, 1.6, '건물 밑이에요'], [0, 26, 1.8, 6, '선착장 길이에요']];
 export function terrain(x, z, kind) {
   const loose = kind === 'decor' || kind === 'fence' || kind === 'fixture';
+  if (kind === 'bridge' && Math.abs(x - riverX(z)) < riverHalf(z) + .3) return '';
   if (wet(x, z, .25)) return '물이 있어요';
   if (!inside(GRASS, x, z) && !(loose && inside(EDGE, x, z))) return '풀밭에만 놓을 수 있어요';
   if (eastSide(x, z) && !state.bridge) return '다리가 놓이면 갈 수 있어요';
   if (((x - P0.plaza.x) / (P0.plaza.rx + .15)) ** 2 + ((z - P0.plaza.z) / (P0.plaza.rz + .15)) ** 2 < (kind === 'fixture' ? .36 : 1)) return '광장은 비워 주세요';
   const f = (kind === 'path' ? UNDER : [...FIXED, ...state.props]).find((b) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3]); if (f) return f[4];
-  if (!loose && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return kind === 'path' ? '여기는 이미 큰길이에요' : '큰길을 막으면 안 돼요';
+  if (!loose && kind !== 'bridge' && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return kind === 'path' ? '여기는 이미 큰길이에요' : '큰길을 막으면 안 돼요';
   return '';
 }
 
@@ -126,7 +132,7 @@ function wall(k, path, y0, y1, color, bucket, closed = true) {
     const [ax, az] = path[i], [bx, bz] = path[(i + 1) % n], a0 = typeof y0 === 'function' ? y0(ax, az) : y0, b0 = typeof y0 === 'function' ? y0(bx, bz) : y0;
     const u0 = run; run += Math.hypot(bx - ax, bz - az);
     /* 물길을 가로지르는 곳에는 벽을 세우지 않아요 */
-    if (closed && y0 > -.5 && wet((ax + bx) / 2, (az + bz) / 2, 0)) continue;
+    if (closed && !k.dry && y0 > -.5 && wet((ax + bx) / 2, (az + bz) / 2, 0)) continue;
     pos.push(ax, a0, az, bx, b0, bz, ax, y1, az, bx, b0, bz, bx, y1, bz, ax, y1, az);
     const p = u0 * 2.4, q = run * 2.4; uv.push(p, 1, q, 1, p, 0, q, 1, q, 0, p, 0);
   }
@@ -184,13 +190,35 @@ function ground(k) {
   /* 풀밭 가장자리 바느질 */
   const hem = outline(-2.05, 4.6), at = (q) => { const f = (q % 1) * SEG, i = Math.floor(f), a = hem[i % SEG], b = hem[(i + 1) % SEG], t = f - i; return [a[0] + (b[0] - a[0]) * t, .015, a[1] + (b[1] - a[1]) * t]; };
   for (let i = 0; i < 300; i++) { const a = at(i / 300), b = at((i + .55) / 300); if (!wet(a[0], a[2], .2) && !wet(b[0], b[2], .2)) k.stick(a, b, .035, pick('#F4FBE6', '#A9C6E6'), { n: 4 }); }
-  /* 선착장 */
+  pier(k, rnd);
+}
+/* 선착장 */
+function pier(k, rnd) {
   for (let z = 32, i = 0; z > 21.4; z -= .74, i++) {
     k.push([(rnd() - .5) * .1, .0, z], [-HALF, 0, (rnd() - .5) * .05]);
     k.sheet(rect(2.5 + rnd() * .2, .62, 0, -.31), i % 2 ? '#D9AC73' : '#E3B982', { t: .12, bucket: 'kraft' }).sheet(rect(1.8, .07, 0, -.035), PAPER.sky, { t: .02, p: [0, 0, .07], wobble: .012 });
     k.pop();
   }
   [27.6, 29.6, 31.8].forEach((z) => [-1.35, 1.35].forEach((x) => { k.cyl(.14, .14, 2.6, PAPER.bark, { p: [x, -.4, z], n: 8, bucket: 'kraft' }); k.ball(.17, PAPER.red, { p: [x, .92, z], s: [1, .6, 1], n: 8, m: 6 }); }));
+}
+
+/* ---------- 탐험 섬의 땅 (trip.js): 강과 연못이 없는 작은 섬. 남쪽 끝에 선착장이 있어요 ---------- */
+const DRY = { holes: [] };
+export function isle(scene, { rx, rz, seed, grass, rim, spots, sand = '#F6DFAE', hem = '#F4FBE6', bucket = 'crayon', far }) {
+  const line = (grow) => Array.from({ length: 160 }, (_, i) => { const a = i / 160 * TAU, c = Math.cos(a), s = Math.sin(a), w = 1 + .035 * Math.sin(a * 3 + seed) + .025 * Math.sin(a * 5 + seed * 2.3) + .012 * Math.sin(a * 11 + seed); return [Math.sign(c) * Math.pow(Math.abs(c), .84) * (rx + grow) * w, Math.sign(s) * Math.pow(Math.abs(s), .84) * (rz + grow) * w]; });
+  const green = line(-1.5), shore = line(0), edge = line(-.7), low = [line(.35), line(.8)], dz = rz - 27, rnd = seeded(seed * 17 + 3), k = new Kit(), port = rz + 2.4; k.dry = true;
+  lay(k, green, 0, grass, bucket, DRY); lay(k, shore, -.14, sand, 'snow', DRY); wall(k, green, 0, -.14, rim, 'paper'); wall(k, shore, -.14, -.55, '#EBCB90', 'edge');
+  lay(k, low[0], -.55, '#E2BE8C', 'kraft', DRY); wall(k, low[0], -.55, -1, '#D2A66C', 'edge'); lay(k, low[1], -1, '#C99A62', 'kraft', DRY); wall(k, low[1], -1, -2, '#B88950', 'edge');
+  let made = 0; for (let i = 0; i < 200 && made < 16; i++) { const x = (rnd() - .5) * rx * 2, z = (rnd() - .5) * rz * 2, r = 1 + rnd() * 1.7, p = blob(x, z, r, r * .7, i + seed * 9); if (!p.every(([a, b]) => inside(green, a, b))) continue; lay(k, p, .008 + (made % 4) * .003, spots[made++ % spots.length], bucket, DRY); }
+  const path = road([[0, rz - 1], [.5, rz * .45], [-.3, 0]], 2.1), top = road([[0, rz - 1], [.5, rz * .45], [-.3, 0]], 1.8); lay(k, path, .024, '#D9B27A', 'kraft', DRY); lay(k, top, .034, '#F0D9A8', 'paper', DRY);
+  const seam = line(-1.95), at = (q) => { const f = (q % 1) * 160, i = Math.floor(f), a = seam[i % 160], b = seam[(i + 1) % 160], t = f - i; return [a[0] + (b[0] - a[0]) * t, .015, a[1] + (b[1] - a[1]) * t]; };
+  for (let i = 0; i < 130; i++) k.stick(at(i / 130), at((i + .55) / 130), .035, hem, { n: 4 });
+  k.push([0, 0, dz]); pier(k, rnd); k.pop();
+  /* 멀리 보이는 언덕은 이 섬 색으로 */
+  const hill = new Kit(); far.forEach((color, i) => { const pts = [[-100, -6], [100, -6]]; for (let x = 100; x >= -100; x -= 1.6) pts.push([x, .4 + i * 1.7 + Math.sin(x * .09 + seed + i * 2) * (.8 + i * .7) + Math.sin(x * .23 + i * 4) * .4]); hill.sheet(pts.map(([x, y], j) => [x, j < 2 ? y : y + .16 + rnd() * .16]), SNOW, { t: .2, p: [0, 0, -30 - i * 6.5], wobble: 0 }).sheet(pts, color, { t: .4, p: [0, 0, -29.7 - i * 6.5], bucket: 'crayon', wobble: 0 }); });
+  [k, hill].forEach((q) => { const g = q.build({ cast: false }); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); });
+  const pierAt = (x, z) => Math.abs(x) < 1.15 && z > rz - 3 && z < rz + 5;
+  return { green, port, walkable: (x, z) => pierAt(x, z) || inside(edge, x, z), groundY: (x, z) => (Math.abs(x) < 1.3 && z > rz - 5.6 && z < rz + 5 ? .02 : inside(green, x, z) ? 0 : -.14) };
 }
 
 /* ---------- 건물과 소품 (모두 한 Kit에 모아요) ---------- */
@@ -349,7 +377,7 @@ export function fixtureKit(id) {
   if (id.startsWith('castle')) { [[0, 0, .55, .8], [-.55, .2, .3, .55], [.55, .22, .3, .55]].forEach(([x, z, r, h]) => k.cyl(r * .85, r, h, '#EBCB90', { p: [x, h / 2, z], n: 10, bucket: 'snow' }).cone(r * .8, .3, '#F3DCA6', { p: [x, h - .04, z], n: 8, bucket: 'snow' })); k.stick([0, .9, 0], [0, 1.5, 0], .025, PAPER.bark).sheet([[0, 0], [.34, .1], [0, .2]], PAPER.red, { t: .03, p: [0, 1.28, 0] }); }
   return k;
 }
-const tuftKit = () => { const k = new Kit(); [[-.13, .34, .35], [0, .46, 0], [.14, .32, -.35]].forEach(([x, h, r], i) => k.sheet([[-.07, 0], [.07, 0], [0, h]], pick(TINT.tuft, ['#9CC7A8', '#B4D6BC', '#8FBF9F'])[i], { t: .03, p: [x, 0, 0], r: [0, 0, r], wobble: 0 })); return k; };
+export const tuftKit = () => { const k = new Kit(); [[-.13, .34, .35], [0, .46, 0], [.14, .32, -.35]].forEach(([x, h, r], i) => k.sheet([[-.07, 0], [.07, 0], [0, h]], pick(TINT.tuft, ['#9CC7A8', '#B4D6BC', '#8FBF9F'])[i], { t: .03, p: [x, 0, 0], r: [0, 0, r], wobble: 0 })); return k; };
 export const bloomKit = (c, s = 1) => { const k = new Kit(); k.push([0, 0, 0], [0, 0, 0], s); k.stick([0, 0, 0], [0, .36, 0], .02, '#5DAF55', { n: 4 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet(circle(.085, 7, Math.cos(a) * .1, Math.sin(a) * .1), c, { t: .025, p: [0, .42, 0], r: [-.5, 0, 0], wobble: 0 }); } k.ball(.055, PAPER.yellow, { p: [0, .43, .03], n: 6, m: 5 }); return k; };
 
 /* 겨울에는 들꽃 대신 호랑가시 열매와 눈 뭉치 */
@@ -365,6 +393,7 @@ function sea(scene) {
   const rows = Object.entries(k.buckets).map(([name, list]) => { const m = new THREE.InstancedMesh(mergeGeometries(list), instMat(name), ROWS); m.frustumCulled = false; m.receiveShadow = true; for (let i = 0; i < ROWS; i++) m.setColorAt(i, name === 'edge' ? foam : tones[i % 4]); scene.add(m); return m; });
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(190, 120, 1, 70), new THREE.MeshLambertMaterial({ color: '#6FA6E0' })); bed.rotation.x = -HALF; bed.position.y = -1.75; bed.frustumCulled = false; scene.add(bed);
   return {
+    parts: [...rows, bed],
     update(time, focus) {
       const cx = Math.round(focus.x / STEP) * STEP, first = Math.floor((focus.z - 52) / 8.4) * 4;
       for (let i = 0; i < ROWS; i++) {

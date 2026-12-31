@@ -23,6 +23,11 @@ export const FURNITURE = {
     bathtub: { name: '거품 욕조', w: 2, cost: 460, use: ['거품 목욕', '뽀글뽀글! 온몸이 따끈해졌어요', 'bubble'], note: '고무 오리도 같이 드려요.' },
     fireplace: { name: '벽난로', w: 1.5, cost: 520, use: ['불 쬐기', '타닥타닥... 손끝까지 따뜻해요', 'fire'], note: '귤을 구워 먹으면 맛있대요.' },
     partition: { name: '꽃 병풍', w: 2, cost: 300, note: '뒤에 숨으면 아무도 몰라요. 아마도요.' },
+    vanity: { name: '화장대', w: 1.5, cost: 380, use: ['거울 보기', '톡톡톡! 오늘은 반짝이가 어울리네요', 'spark'], note: '전구 아홉 개가 얼굴을 환하게 비춰요.' },
+    kotatsu: { name: '귤 코타츠', w: 2, d: 2, cost: 620, use: ['들어가기', '따끈따끈... 귤 하나만 더 먹고 일어날게요', 'sleep'], note: '겨울에 한번 들어가면 봄에 나와요.' },
+    washer: { name: '세탁기', cost: 390, use: ['빨래 돌리기', '웅~ 뽀글뽀글! 양말 한 짝이 사라졌어요', 'bubble'], note: '돌아가는 걸 보고 있으면 시간이 잘 가요.' },
+    coffeebar: { name: '커피 바', cost: 430, use: ['커피 내리기', '칙~ 고소한 향이 온 집에 퍼져요', 'steam'], note: '단골손님은 언제나 나 하나.' },
+    beanbag: { name: '빈백 의자', cost: 240, note: '앉은 게 아니라 빨려 들어간 거예요.' },
     mirror: { name: '전신 거울', cost: 210, use: ['비춰 보기', '오늘도 멋진걸요!', 'spark'], note: '새 모자를 쓰면 꼭 들러요.' }
   }),
   ...G('prop', {
@@ -49,6 +54,7 @@ export const FURNITURE = {
     millcup: { name: '황금 풍차 트로피', note: '하루 1등만 받는 트로피예요. 반짝반짝!' },
     fishcup: { name: '황금 물고기 트로피', note: '토요 낚시 대회에서 우승했어요. 월척의 증거!' },
     bugcup: { name: '황금 나비 트로피', note: '일요 곤충 대회에서 우승했어요. 팔랑팔랑 반짝반짝!' },
+    lavalamp: { name: '방울 램프', cost: 280, use: ['바라보기', '몽글... 몽글... 마음이 느긋해져요', 'love'], note: '방울이 올라갔다가 내려갔다가. 끝이 없어요.' },
     fossilstand: { name: '화석 진열대', make: { ammonite: 1, stone: 2 }, note: '우리 집이 곧 박물관이에요.' }
   }),
   ...G('wall', {
@@ -58,6 +64,8 @@ export const FURNITURE = {
     garland: { name: '삼각 깃발 장식', wall: 1, w: 2, cost: 90, note: '날마다 잔칫날 같아요.' },
     wallshelf: { name: '벽 선반', wall: 1, w: 1.5, cost: 150, note: '작은 화분과 책을 올려 뒀어요.' },
     starlights: { name: '별 전구', wall: 1, w: 2, cost: 180, note: '불을 끄면 더 예뻐요.' },
+    neonsign: { name: '네온 간판', wall: 1, w: 1.5, cost: 340, note: '하트와 별이 밤새 반짝여요. 우리 집은 24시간 영업!' },
+    seawindow: { name: '바다가 보이는 창', wall: 1, w: 2, cost: 480, note: '창문을 달았더니 바다가 따라왔어요.' },
     moonlamp: { name: '달 조명', wall: 1, cost: 220, note: '우리 집에만 뜨는 달이에요.' },
     wallwreath: { name: '솔잎 리스', wall: 1, make: { branch: 2, acorn: 2 }, note: '문을 열 때마다 숲 냄새가 나요.' },
     dreamcatcher: { name: '드림캐처', wall: 1, make: { branch: 1, shell: 2 }, note: '무서운 꿈은 여기서 걸러져요.' },
@@ -79,6 +87,12 @@ export const FURNITURE = {
     well: { name: '우물', w: 1.5, d: 1.5, cost: 280, note: '안에 대고 말하면 대답해 줘요. 해 줘요...' },
     windspinner: { name: '바람개비 화단', cost: 80, note: '바람이 부는 날을 기다려요.' },
     signpost: { name: '이정표', cost: 70, note: '어디로 가든 재미있는 곳이에요.' },
+    hammock: { name: '줄무늬 해먹', w: 3, d: 1, tall: 1.7, cost: 520, note: '흔들흔들 낮잠 명당. 치즈가 노리고 있어요.' },
+    bbqgrill: { name: '바비큐 그릴', w: 1.5, cost: 460, use: ['고기 굽기', '치익~ 소시지가 노릇노릇!', 'fire'], note: '굽는 사람이 제일 많이 먹어요.' },
+    trampoline: { name: '트램펄린', w: 2, d: 2, cost: 680, use: ['뛰기', '슝! 머리가 구름에 닿을 뻔했어요', 'party'], note: '아래층이 없어서 마음껏 뛰어도 돼요.' },
+    lilypond: { name: '연꽃 연못', w: 3, d: 2, out: 1, cost: 1100, note: '개구리 한 마리가 이미 살고 있어요.' },
+    pavilion: { name: '나무 정자', w: 3, d: 3, out: 1, tall: 3.3, cost: 2200, note: '차 한 잔 하면서 쉬어 가세요.' },
+    greenhouse: { name: '유리 온실', w: 3, d: 2, out: 1, tall: 2.2, cost: 2600, note: '한겨울에도 꽃이 피어 있어요.' },
     flowerarch: { name: '꽃 아치', w: 2, d: 1, make: { tulip: 3, daisy: 3, branch: 2 }, note: '지나가면 주인공이 된 기분이에요.' },
     birdhouse: { name: '새집', make: { branch: 2, acorn: 1 }, note: '참새 가족이 이사 왔어요.' },
     stonelantern: { name: '석등', make: { stone: 4 }, note: '밤에 보면 분위기가 그윽해요.' },
@@ -96,6 +110,27 @@ export const FURNITURE = {
     carousel: { name: '회전목마', w: 4, d: 4, out: 1, tall: 3.8, ride: 1, cost: 9000, use: ['타기', '빙글빙글~ 온 섬이 돌아갔어요!', 'ride'], note: '여섯 마리 말이 쉬지 않고 달려요.' },
     ferriswheel: { name: '대관람차', w: 5, d: 2.5, out: 1, tall: 5.9, ride: 1, cost: 15000, use: ['타기', '꼭대기에서 섬이 한눈에 보였어요!', 'ride'], note: '섬 어디서나 보이는 가장 큰 놀이 기구예요.' },
     goldcone: { name: '황금 솔방울 동상', w: 2, d: 2, tall: 2.9, cost: 20000, use: ['만져 보기', '번쩍번쩍! 부자가 될 것 같아요', 'gold'], note: '종이섬 최고 부자만 세울 수 있어요.' }
+  }),
+  /* ---------- 섬 친구와 아주 친해지면(하트 다섯 개) 주는 가구. 팔지도 만들지도 않아요 (friends.js) ---------- */
+  ...G('prop', {
+    honeyhive: { name: '곰실네 꿀벌집', w: 1.5, event: 1, use: ['꿀 맛보기', '달콤해! 벌들도 인사했어요. 붕붕~', 'love'], note: '곰실이 하트를 가득 채운 친구에게만 줘요. 꿀은 셋이서 나눠 먹기!' },
+    acornhouse: { name: '다람네 도토리 집', w: 2, d: 2, tall: 1.9, event: 1, note: '다람이 겨울에 쓰려고 아껴 둔 별장이에요.' },
+    shellsofa: { name: '느루 등딱지 소파', w: 2.5, event: 1, use: ['앉아 보기', '천... 천... 히... 쉬어 가세요', 'sleep'], note: '앉으면 시간이 조금 느리게 가요.' },
+    submarine: { name: '바루의 노란 잠수함', w: 3, d: 1.5, tall: 1.9, event: 1, use: ['잠수하기', '부글부글... 깊은 바다에 다녀왔어요!', 'bubble'], note: '바루가 0.1초 만에 만들었대요.' },
+    teatable: { name: '도치의 찻상', w: 1.5, d: 1.5, event: 1, use: ['차 마시기', '...호로록. ...따뜻하다.', 'steam'], note: '...단골에게만 주는 거야. 쿠키도 있어.' },
+    carrotrocket: { name: '토밍의 당근 로켓', w: 1.5, d: 1.5, tall: 2.2, event: 1, use: ['출발!', '셋, 둘, 하나... 깡충! 달까지 갈 뻔했어요', 'fire'], note: '달에 사는 토끼 친척을 만나러 갈 거래요.' },
+    iceigloo: { name: '뒤뚱네 얼음집', w: 2.5, d: 2, event: 1, use: ['들어가 보기', '펭! 안은 생각보다 따뜻해요', 'cold'], note: '얼음낚시 구멍까지 있는 고급 얼음집이에요. 펭!' },
+    cattower: { name: '치즈의 캣타워', w: 1.5, tall: 2.3, event: 1, use: ['쓰다듬기', '고롱고롱... 치즈가 기분 좋대요', 'love'], note: '맨 위 칸은 언제나 치즈 자리다냥.' },
+    cloudbed: { name: '몽글의 구름 침대', w: 2.5, d: 2, tall: 2, event: 1, use: ['눕기', '몽글몽글... 양을 세기도 전에 잠들었어요', 'sleep'], note: '양털과 구름을 반반 섞어 만들었대요.' }
+  }),
+  /* ---------- 탐험 섬 보물 상자에서 나오는 기념품 (trip.js) ---------- */
+  ...G('prop', {
+    dinonest: { name: '공룡 알 둥지', w: 1.5, d: 1.5, event: 1, note: '화석 섬에서 가져왔어요. 하나는 벌써 깨어났어요!' },
+    pandaplush: { name: '대나무 판다', event: 1, use: ['안아 주기', '대나무 한 입을 나눠 줬어요', 'love'], note: '대나무 섬에서 따라온 친구예요.' },
+    fireflyjar: { name: '반딧불 유리병', event: 1, use: ['들여다보기', '반짝... 반짝... 여름밤이 들어 있어요', 'spark'], note: '반딧불 섬의 밤을 조금 담아 왔어요.' },
+    crystalcave: { name: '수정 동굴 조각', w: 2, d: 1.5, event: 1, use: ['두드리기', '팅~ 맑은 소리가 울려요', 'wish'], note: '수정 섬에서 떼어 온 게 아니라 떨어져 있던 거예요.' },
+    pearlchair: { name: '진주 조개 의자', w: 2, d: 1.5, event: 1, use: ['앉아 보기', '인어가 된 기분이에요!', 'royal'], note: '산호 섬의 파도가 밀어다 줬어요.' },
+    giantsunflower: { name: '웃는 해바라기', tall: 2.4, event: 1, use: ['인사하기', '해바라기가 고개를 끄덕였어요', 'love'], note: '꽃 섬에서 제일 크게 웃던 꽃이에요.' }
   })
 };
 /* 처음부터 있던 가구가 도감과 상점에서 들어갈 묶음 */
@@ -142,8 +177,67 @@ export const FLOORS = [
 const surface = (list, pre, kind) => Object.fromEntries(list.map((s, i) => [s, i]).filter(([s]) => s.id).map(([s, i]) => [`${pre}-${s.id}`, { name: s.name, kind, at: i, cost: s.cost, note: s.note, ...(s.lux ? { lux: 1 } : {}) }]));
 export const SURFACE = { ...surface(PAPERS, 'wp', 'paper'), ...surface(FLOORS, 'fl', 'floor') };
 
-/* 상점에서만 파는 꾸미개와 간식 */
+/* ---------- 만들기로만 얻는 가구 (모양은 furniture3.js). cost 가 없으면 상점에 안 나와요 ---------- */
+Object.assign(FURNITURE,
+  G('furn', {
+    butterflychair: { name: '호랑나비 의자', make: { swallowtail: 1, whitebutterfly: 1, branch: 3 }, use: ['앉아 보기', '살랑살랑... 날아갈 것 같아요', 'spark'], note: '날개에 기대어 앉으면 몸이 가벼워져요.' },
+    ladybugstool: { name: '무당벌레 의자', make: { ladybug: 2, branch: 2 }, note: '등에 앉아도 괜찮대요. 단단하거든요.' },
+    whalebed: { name: '고래 침대', w: 2, d: 2.5, tall: 1.6, make: { mackerel: 2, seaglass: 3, branch: 5 }, use: ['눕기', '푸우~ 고래 등에 누워 바다를 떠다녔어요', 'sleep'], note: '꿈속에서 바다를 한 바퀴 돌아요.' },
+    dinoshelf: { name: '아기 공룡 책장', w: 1.5, tall: 2.1, make: { fernfossil: 1, branch: 4, stone: 2 }, use: ['책 읽기', '공룡이 어깨너머로 같이 읽어요', 'paint'], note: '초식 공룡이라 책은 안 먹어요. 가끔 냄새만 맡아요.' },
+    chestnutsofa: { name: '밤송이 소파', w: 2, make: { chestnut: 4, branch: 3 }, use: ['앉아 보기', '가시는 바깥에만! 안은 아주 포근해요', 'sleep'], note: '따끔할까 봐 걱정했다면 앉아 보세요.' },
+    crystaltable: { name: '수정 탁자', w: 1.5, d: 1.5, make: { crystal: 1, seaglass: 2, stone: 3 }, note: '햇빛이 들면 온 방에 무지개가 떠요.' },
+    berrytable: { name: '딸기 탁자', w: 1.5, d: 1.5, make: { strawberry: 4, branch: 2 }, note: '딸기 한 알을 싹둑 잘라 만들었어요. 핥지는 마세요.' }
+  }),
+  G('prop', {
+    jellylamp: { name: '해파리 조명', make: { jellyfish: 1, seaglass: 2 }, use: ['불 켜기', '둥실둥실... 방이 바닷속이 됐어요', 'bubble'], note: '찌릿하지 않아요. 빛만 나요.' },
+    conchphone: { name: '소라 축음기', make: { conch: 2, branch: 2 }, use: ['음악 틀기', '소라 안에서 바다 왈츠가 흘러나와요', 'waltz'], note: '바늘을 올리면 파도 소리로 시작해요.' },
+    crabclock: { name: '꽃게 자명종', make: { crab: 1, shell: 2 }, use: ['울려 보기', '찰칵찰칵! 집게발로 박수를 쳐요', 'bell'], note: '아침마다 옆으로 걸어가며 울려요.' },
+    cicadaradio: { name: '매미 라디오', make: { cicada: 1, branch: 2 }, use: ['라디오 켜기', '맴맴맴~ 여름 노래만 나와요', 'tune'], note: '주파수를 돌려도 매미 노래예요.' },
+    pearlbox: { name: '진주 오르골', make: { pearl: 1, shell: 2 }, use: ['태엽 감기', '진주 위 발레리나가 빙그르르 돌아요', 'piano'], note: '조개를 열면 작은 무대가 나와요.' },
+    stonefamily: { name: '돌멩이 가족', make: { stone: 3, daisy: 1 }, use: ['인사하기', '...아기 돌멩이가 웃은 것 같아요!', 'love'], note: '오래 보고 있으면 정이 들어요.' },
+    featherpen: { name: '깃펜 책상', make: { feather: 2, branch: 1 }, use: ['글씨 쓰기', '사각사각... 오늘 일기를 다 썼어요', 'paint'], note: '새가 떨어뜨린 깃털로 쓰면 글씨가 날아갈 듯해요.' },
+    carrotplush: { name: '당근 인형', make: { carrot: 3, cosmos: 1 }, use: ['안아 주기', '당근당근! 토밍이 부러워해요', 'love'], note: '안으면 흙냄새가 살짝 나요.' },
+    sharkplush: { name: '귀상어 쿠션', w: 1.5, make: { hammerhead: 1, daisy: 2 }, use: ['안아 주기', '양쪽 눈으로 나를 봐 줬어요', 'love'], note: '무섭게 생겼지만 폭신폭신해요.' },
+    meteorlamp: { name: '별똥별 조명', make: { meteorite: 1, stone: 2 }, use: ['소원 빌기', '반짝! 별똥별이 알아들은 것 같아요', 'wish'], note: '운석 속에 별이 하나 자고 있었어요.' },
+    snailplanter: { name: '달팽이 화분', make: { snail: 1, tulip: 2, stone: 1 }, note: '물을 주면 아주 천천히 고마워해요.' },
+    pufferbank: { name: '복어 저금통', make: { puffer: 1, stone: 1 }, use: ['동전 넣기', '땡그랑! 배가 조금 더 볼록해졌어요', 'gold'], note: '저금할수록 부풀어요.' }
+  }),
+  G('wall', {
+    butterflymobile: { name: '나비 모빌', wall: 1, make: { whitebutterfly: 2, branch: 1 }, note: '바람이 없어도 살랑살랑 움직여요.' },
+    starfishgarland: { name: '불가사리 장식줄', wall: 1, w: 2, make: { starfish: 2, seaglass: 2 }, note: '벽에 여름 바다를 걸었어요.' },
+    agateclock: { name: '마노 벽시계', wall: 1, make: { agate: 1, branch: 2 }, note: '줄무늬 하나에 만 년씩 걸렸대요.' },
+    dinoprint: { name: '공룡 발자국 액자', wall: 1, make: { footprint: 1, branch: 2 }, note: '누가 우리 집 벽을 밟고 지나갔을까요?' },
+    flowercurtain: { name: '들꽃 발', wall: 1, w: 1.5, make: { tulip: 2, daisy: 2, cosmos: 2 }, note: '지나갈 때마다 꽃향기가 따라와요.' },
+    ruglily: { name: '연잎 깔개', w: 2, d: 2, flat: 1, make: { frog: 1, tulip: 2, daisy: 2 }, note: '개구리가 두고 간 연잎이에요. 물은 안 고여요.' },
+    rugberry: { name: '딸기 깔개', w: 2, d: 2, flat: 1, make: { strawberry: 5, daisy: 2 }, note: '밟아도 안 뭉개지는 왕딸기예요.' }
+  }),
+  G('yard', {
+    mushhouse: { name: '버섯 요정집', w: 1.5, d: 1.5, tall: 1.8, make: { mushroom: 5, branch: 3, firefly: 1 }, use: ['똑똑 두드리기', '안에서 작은 목소리가 들렸어요!', 'spark'], note: '밤이 되면 안에서 누가 불을 켜요.' },
+    tuskgate: { name: '매머드 상아 문', w: 3, d: 1, tall: 2.6, make: { mammothmolar: 1, sabertooth: 1, stone: 4 }, note: '지나갈 때는 발을 쿵쿵 굴러 주세요.' },
+    stonetower: { name: '소원 돌탑', w: 1.5, d: 1.5, tall: 2, make: { stone: 8 }, use: ['소원 빌기', '돌 하나를 올리고 소원을 빌었어요', 'wish'], note: '여덟 개를 안 무너뜨리고 쌓다니 대단해요.' },
+    pumpkincarriage: { name: '호박 마차', w: 3, d: 2, out: 1, tall: 2.3, make: { pumpkin: 6, branch: 5, swallowtail: 1 }, use: ['타 보기', '자정까지는 꼭 돌아와야 해요!', 'royal'], note: '밤 열두 시가 지나도 그대로예요. 종이거든요.' },
+    frogfountain: { name: '개구리 분수', w: 1.5, d: 1.5, out: 1, make: { frog: 1, stone: 5, seaglass: 1 }, use: ['물장난하기', '개굴! 물총에 맞았어요', 'water'], note: '하루 종일 물을 뿜어도 안 지쳐요.' },
+    coralarch: { name: '산호 아치', w: 2.5, d: 1, tall: 2.4, make: { coralpiece: 4, shell: 3, starfish: 1 }, note: '지나가면 귀에서 파도 소리가 나요.' },
+    flowercart: { name: '꽃수레', w: 2, make: { tulip: 3, cosmos: 3, branch: 3 }, use: ['꽃향기 맡기', '흐음~ 온 섬의 꽃이 다 모였어요', 'love'], note: '꽃 사세요! 돈은 안 받아요.' },
+    jadetoad: { name: '옥 두꺼비', make: { jade: 1, stone: 3 }, use: ['쓰다듬기', '복이 굴러올 것 같아요. 두껍!', 'gold'], note: '동전을 물고 있으면 복이 들어온대요.' },
+    beetlestatue: { name: '장수풍뎅이 동상', w: 1.5, make: { rhinobeetle: 1, stone: 4 }, note: '숲의 천하장사를 기념해요.' },
+    crystaldragon: { name: '수정 용', w: 2.5, d: 2, tall: 2.3, make: { crystal: 2, amethyst: 2, jade: 1, meteorite: 1 }, use: ['여의주 만지기', '우르릉! 여의주가 환하게 빛났어요', 'wish'], note: '만들기의 끝판왕! 귀한 돌을 다 모은 사람만 만들 수 있어요.' }
+  })
+);
+/* 상점에서 파는 꾸미개와 간식. make 가 있으면 만들기로만 얻어요 */
 export const STYLE = {
+  butterflypin: { name: '나비 머리핀', kind: 'wear', slot: 'head', size: .7, dy: -.1, dx: .34, make: { whitebutterfly: 1, seaglass: 1 }, note: '머리에 앉아서 날아갈 생각을 안 해요.' },
+  featherhat: { name: '깃털 모자', kind: 'wear', slot: 'head', size: 1.35, dy: .02, make: { feather: 3, branch: 1 }, note: '숲속 의적이 된 기분이에요.' },
+  coralcrown: { name: '산호 왕관', kind: 'wear', slot: 'head', size: 1.3, dy: .1, make: { coralpiece: 2, pearl: 1 }, note: '용궁에서 대관식을 했어요.' },
+  pumpkinhat: { name: '호박 모자', kind: 'wear', slot: 'head', size: 1.25, dy: .04, make: { pumpkin: 2, branch: 1 }, note: '속은 싹싹 긁어서 죽을 끓였어요.' },
+  froghat: { name: '개구리 모자', kind: 'wear', slot: 'head', size: 1.3, dy: .1, make: { frog: 1, daisy: 1 }, note: '비 오는 날에 더 신나요. 개굴!' },
+  beetlehelm: { name: '장수풍뎅이 투구', kind: 'wear', slot: 'head', size: 1.45, dy: .14, make: { rhinobeetle: 1, stone: 1 }, note: '천하장사의 뿔이 달렸어요.' },
+  dinohat: { name: '아기 공룡 모자', kind: 'wear', slot: 'head', size: 1.35, dy: .04, make: { dinoegg: 1, fernfossil: 1 }, note: '크앙! 무섭죠? ...귀엽다고요?' },
+  carrotsword: { name: '당근 검', kind: 'wear', slot: 'hand', size: 1.3, dx: .12, hy: .12, make: { carrot: 3, branch: 1 }, note: '배고프면 먹을 수 있는 전설의 검이에요.' },
+  meteorstaff: { name: '별똥별 지팡이', kind: 'wear', slot: 'hand', size: 1.4, dx: .1, hy: .08, make: { meteorite: 1, branch: 2 }, note: '우주에서 온 돌을 박았어요. 살짝 따뜻해요.' },
+  raykite: { name: '가오리연', kind: 'wear', slot: 'hand', size: 1.3, dx: .26, hy: .42, make: { ray: 1, branch: 2, feather: 1 }, note: '바다 대신 하늘을 헤엄쳐요.' },
+  fireflylamp: { name: '반딧불 등', kind: 'wear', slot: 'hand', size: 1.05, dx: .16, make: { firefly: 1, seaglass: 1, branch: 1 }, note: '반딧불이가 산책을 같이 나와 줬어요.' },
+  mushumbrella: { name: '버섯 우산', kind: 'wear', slot: 'hand', size: 1.3, dx: .2, hy: .34, make: { pinemushroom: 1, mushroom: 2, branch: 1 }, note: '비를 맞으면 조금씩 자란대요.' },
   strawhat: { name: '밀짚모자', kind: 'wear', slot: 'head', size: 1.45, dy: .02, cost: 130, note: '밭일할 때 꼭 써요.' },
   beret: { name: '빨간 베레모', kind: 'wear', slot: 'head', size: 1.15, dy: .0, cost: 160, note: '오늘부터 예술가예요.' },
   catears: { name: '고양이 귀', kind: 'wear', slot: 'head', size: 1.15, dy: .02, cost: 180, note: '치즈가 동생으로 받아 준대요.' },
@@ -152,6 +246,16 @@ export const STYLE = {
   wizardhat: { name: '마법사 모자', kind: 'wear', slot: 'head', size: 1.4, dy: .14, cost: 260, note: '수리수리 마수리!' },
   kingcrown: { name: '임금님 왕관', kind: 'wear', slot: 'head', size: 1.25, dy: .1, cost: 5000, lux: 1, note: '황금과 보석으로 만들었어요. 목에 힘이 들어가요.' },
   umbrella: { name: '노란 우산', kind: 'wear', slot: 'hand', size: 1.35, cost: 150, note: '맑은 날에도 들고 싶어요.' },
+  /* 섬 친구와 친해지면(하트 세 개) 주는 꾸미개 (friends.js) */
+  honeyhat: { name: '꿀단지 모자', kind: 'wear', slot: 'head', size: 1.2, dy: .06, event: 1, note: '곰실이 비운 꿀단지예요. 아직도 달콤한 냄새가 나요.' },
+  bigstamp: { name: '왕도장', kind: 'wear', slot: 'hand', size: 1.15, event: 1, note: '다람이 아끼는 도장이에요. 콩! 참 잘했어요.' },
+  explorerhat: { name: '관장님 탐험 모자', kind: 'wear', slot: 'head', size: 1.4, dy: -.02, event: 1, note: '느루가 젊었을 때(120년 전) 쓰던 모자예요.' },
+  snorkel: { name: '바루의 물안경', kind: 'wear', slot: 'head', size: 1.2, dy: -.12, event: 1, note: '쓰면 바루처럼 0.1초 빨라지는 기분이에요.' },
+  teacup: { name: '도치의 찻잔', kind: 'wear', slot: 'hand', size: 1.05, event: 1, note: '...식기 전에 마셔.' },
+  bunnyears: { name: '토끼 귀', kind: 'wear', slot: 'head', size: 1.3, dy: .2, event: 1, note: '토밍이 한 쪽씩 정성껏 접었어요. 깡충!' },
+  fishflag: { name: '만선 깃발', kind: 'wear', slot: 'hand', size: 1.35, event: 1, note: '뒤뚱이 월척을 낚은 날에만 흔드는 깃발이에요.' },
+  cattoy: { name: '깃털 낚싯대', kind: 'wear', slot: 'hand', size: 1.3, event: 1, note: '흔들면 치즈가 어디서든 달려온다냥.' },
+  woolcap: { name: '몽글몽글 털모자', kind: 'wear', slot: 'head', size: 1.3, dy: .06, event: 1, note: '몽글이 직접 깎은 털로 떴어요. 메에~' },
   icecream: { name: '아이스크림', kind: 'wear', slot: 'hand', size: .95, cost: 90, note: '종이라서 안 녹아요.' },
   magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' }
 };

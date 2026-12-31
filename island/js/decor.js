@@ -3,10 +3,14 @@ import * as THREE from 'three';
 import { Kit, rect, arch, circle, starPts, seeded } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { body, windowPane } from '../../js/world.js';
+import { homeShape } from './homes.js';
 import { HOME, TOWN, fixtureOf } from './data.js';
+import { bridgeKit } from './bridges.js';
 import { tent, leafyKit, pineKit, bloomKit, bench, fixtureKit } from './land.js';
 import { ROOF_SNOW, NOW } from './season.js';
 import { MORE } from './furniture.js';
+import { NEW } from './furniture2.js';
+import { MADE } from './furniture3.js';
 import { LUX, still } from './lux.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
@@ -34,31 +38,13 @@ export const DECOR = {
   pumpkinlamp(k) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.2, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .16, .28, Math.sin(a) * .16], s: [1, 1.35, 1], n: 8, m: 7 }); } k.stick([0, .5, 0], [.05, .7, 0], .05, '#5DAF55'); [-.12, .12].forEach((x) => k.sheet([[-.07, 0], [.07, 0], [0, .12]], '#FFE27A', { t: .04, p: [x, .32, .35], bucket: 'glow', wobble: 0 })); k.sheet([[-.16, .08], [-.06, .04], [0, .07], [.06, .04], [.16, .08], [.08, -.04], [-.08, -.04]], '#FFE27A', { t: .04, p: [0, .2, .36], bucket: 'glow', wobble: 0 }); }
 };
 
-Object.assign(DECOR, MORE, LUX);
+Object.assign(DECOR, MORE, NEW, MADE, LUX);
 
-/* ---------- 집: 텐트 → 종이집 → 이층집 ---------- */
+/* ---------- 집: 텐트 → 종이집 → 이층집 (디자인과 바깥 장식은 homes.js) ---------- */
 export function house(k, h) {
-  const roof = HOME.roof[h.roof], wall = HOME.wall[h.wall], door = HOME.door[h.door], side = dim(wall, .93);
+  const roof = HOME.roof[h.roof], wall = HOME.wall[h.wall], door = HOME.door[h.door];
   if (h.lv === 0) { k.push([0, 0, 0], [0, -.16, 0]); tent(k, roof, dim(roof, .93)); k.pop(); return; }
-  if (h.lv === 1) {
-    body(k, { w: 3.3, d: 2.3, h: 1.75, rh: 1.2, wall, side, roof, snow: ROOF_SNOW, over: .28 });
-    k.sheet(arch(.85, 1.3), door, { p: [-.6, .02, 1.17] }).ball(.05, PAPER.yellow, { p: [-.33, .62, 1.25], n: 6, m: 5 }); windowPane(k, .85, .7, [.8, .95, 1.17], { bar: door });
-    k.box(.42, .75, .42, '#C97B6B', { p: [1, 2.65, -.3], bucket: 'crayon' }).box(.5, .1, .5, SNOW, { p: [1, 3.05, -.3] });
-    return;
-  }
-  /* 이층집: 텐트나 종이집보다 훨씬 넓고 높아요. 2층에는 문이 달린 발코니가 있어요 */
-  const f = 1.37, y2 = 1.72;
-  body(k, { w: 4, d: 2.7, h: 3.2, rh: 1.4, wall, side, roof, snow: ROOF_SNOW, over: .3 });
-  k.box(4.16, .15, 2.86, door, { p: [0, y2, 0], bucket: 'crayon' });
-  k.sheet(arch(.95, 1.36), door, { p: [0, .02, f] }).ball(.05, PAPER.yellow, { p: [.3, .66, f + .08], n: 6, m: 5 });
-  [-1.3, 1.3].forEach((x) => { windowPane(k, .82, .72, [x, .95, f], { bar: door }); windowPane(k, .74, .72, [x, 2.5, f], { bar: door }); });
-  /* 발코니 */
-  k.sheet(arch(.72, 1.08), '#BFE3F7', { t: .08, p: [0, y2 + .1, f] }).box(.05, .96, .04, door, { p: [0, y2 + .6, f + .06] });
-  k.box(1.7, .1, .56, '#D9AC73', { p: [0, y2 + .06, f + .3], bucket: 'kraft' }).box(1.74, .07, .07, SNOW, { p: [0, y2 + .56, f + .54] });
-  [-1, 1].forEach((q) => k.box(.07, .07, .5, SNOW, { p: [q * .84, y2 + .56, f + .3] })); for (let i = 0; i < 7; i++) k.box(.06, .46, .05, SNOW, { p: [-.81 + i * .27, y2 + .32, f + .54] });
-  for (let i = 0; i < 6; i++) k.sheet([[-.13, 0], [.13, 0], [.13, -.18], [0, -.29], [-.13, -.18]], i % 2 ? SNOW : roof, { t: .05, p: [-.65 + i * .26, y2 + .01, f + .58], wobble: 0 });
-  windowPane(k, .5, .5, [0, 3.62, f - .02], { round: true, bar: door });
-  k.box(.48, .95, .48, '#C97B6B', { p: [1.3, 4.35, -.4], bucket: 'crayon' }).box(.58, .1, .58, SNOW, { p: [1.3, 4.85, -.4] });
+  homeShape(k, h, roof, wall, door);
 }
 
 /* 문패 */
@@ -159,6 +145,7 @@ export function kitFor(key) {
 export function preview(kind, data) {
   if (kind === 'house') return from((k) => { k.push([0, 0, -.55]); house(k, data); k.pop(); });
   if (kind === 'site') return from((k) => facility(k, { f: data.f, paid: 1e6 }));
+  if (kind === 'bridge') return bridgeKit(data.f, 6.4);
   if (kind === 'tree') return kitFor(data.small ? 'sapling' : data.k === 'pine' ? 'pine' : `leafy:${data.k}`);
   if (kind === 'decor' && fixtureOf(data.i)) return fixtureKit(data.i);
   if (kind === 'decor') { const k = kitFor(`decor:${data.i}`); still(k, data.i); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);

@@ -11,6 +11,7 @@ import { check } from './sync.js';
 import { josa } from './panels.js';
 import { createChatLog, newMark } from './chatlog.js';
 import { petOf } from './pet.js';
+import { titleOf } from './titles.js';
 
 const $ = (id) => document.getElementById(id);
 /* 그림마다 머리 꼭대기와 손 자리가 달라요 (그림 크기에 대한 비율) */
@@ -27,7 +28,7 @@ export function dress(sticker, art, wear) {
   ['head', 'hand'].forEach((slot) => {
     const id = wear[slot], it = id && ITEMS[id]; if (!it) return;
     const [ax, ay] = ANCHOR[sticker.id][slot] || [.87, .72], m = new THREE.Mesh(wearGeo, iconMaterial(id)), s = it.size * h / 1.9;
-    m.scale.setScalar(s); m.position.set((ax - .5) * w + (it.dx || 0) * h / 1.9, h * (1 - ay) - h * .025 + (slot === 'head' ? (it.dy || 0) * h / 1.9 + s * .12 : s * .18), .068); m.renderOrder = 2; m.frustumCulled = false; m.castShadow = slot === 'hand';
+    m.scale.setScalar(s); m.position.set((ax - .5) * w + (it.dx || 0) * h / 1.9, h * (1 - ay) - h * .025 + (slot === 'head' ? (it.dy || 0) * h / 1.9 + s * .12 : s * .18 + (it.hy || 0) * h / 1.9), .068); m.renderOrder = 2; m.frustumCulled = false; m.castShadow = slot === 'hand';
     sticker.body.add(m); sticker.wearing.push(m);
   });
 }
@@ -43,7 +44,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {
     if (!isPlaying() || document.hidden) return;
-    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire() }, key = JSON.stringify(s);
+    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title }, key = JSON.stringify(s);
     const moved = key !== lastSent, gap = !peers.size ? 5 : moved ? .25 : 4;
     if (!force && clock - sentAt < gap) return;
     sentAt = clock; lastSent = key; live.send('s', s);
@@ -162,7 +163,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
       const isNew = !p; if (!p) { p = arrive(m); if (!p) return; }
       const x = num(m.x), z = num(m.z), r = line(m.r, 24); if (r !== p.room || Math.hypot(x - p.tx, z - p.tz) > 9) { p.x = x; p.z = z; p.room = r; }
       Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16) });
-      const name = line(m.n, TEXT.name) || CAST[p.who].name; if (name !== p.name) { p.name = name; p.tag.textContent = name; }
+      const name = line(m.n, TEXT.name) || CAST[p.who].name, title = titleOf(m.ti); if (name !== p.name || title !== p.titled) { p.name = name; p.titled = title; p.title = title ? m.ti : ''; p.tag.replaceChildren(...(title ? [Object.assign(document.createElement('i'), { textContent: title })] : []), name); }
       const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a));
       if (isNew) { if (clock > 3) tip(`${josa(p.name, '이', '가')} 섬에 왔어요!`, 3000); audio.pick(); if (clock - helloAt > .4) { helloAt = clock; tell(true); } }
       return;
@@ -245,5 +246,5 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
     });
 
   }
-  return { update, peers, toggle, say, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
+  return { update, peers, toggle, say, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room, title: p.title })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
 }

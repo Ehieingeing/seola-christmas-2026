@@ -1,15 +1,21 @@
 /* 가구 사진관: 3D 모양을 작은 종이 스티커 그림으로 찍어요. 섬을 그리는 화면(renderer)을 잠깐 빌려 써요 */
 import * as THREE from 'three';
 import { Kit, SEE, rect } from '../../js/paper.js';
-import { ITEMS, HOME } from './data.js';
-import { DECOR } from './decor.js';
+import { ITEMS, HOME, BRIDGES } from './data.js';
+import { bridgeKit } from './bridges.js';
+import { DECOR, house } from './decor.js';
+import { homeShape } from './homes.js';
 import { still } from './lux.js';
 import { paperArt, floorArt } from './surfaces.js';
 
 /* 벽지는 벽 한 조각, 바닥은 바닥 한 조각 */
 function modelOf(id) {
+  if (id.startsWith('br') && Object.hasOwn(BRIDGES, id.slice(2))) return { k: bridgeKit(id.slice(2), 4.6), view: [.35, .42, 1] };
   const k = new Kit(), it = ITEMS[id], [kind, n] = id.split(':'), at = it ? it.at : Number(n);
   if (kind === 'paper' || it && it.kind === 'paper') { const p = HOME.paper[at]; k.sheet(rect(2.2, 2.2), p.c, { t: .1, p: [0, 0, -.05], bucket: 'crayon', wobble: 0 }); paperArt(k, p, 2.2, 2.2); return { k, view: [0, 0, 1] }; }
+  if (kind === 'style') { const s = HOME.style[at].look; house(k, { lv: 1, style: at, roof: s[0], wall: s[1], door: s[2] }); return { k, view: [.42, .34, 1] }; }
+  if (kind === 'tile') { homeShape(k, { lv: 1, tile: at }, HOME.roof[2], HOME.wall[0], HOME.door[0]); return { k, view: [0, .8, .7] }; }
+  if (kind === 'ex') { homeShape(k, { lv: 1, ex: 1 << at }, at === 6 ? '#8FD6C4' : '#A5D8F0', HOME.wall[0], '#D9AC73'); return { k, view: [.1, .3, 1] }; }
   if (kind === 'floor' || it && it.kind === 'floor') { floorArt(k, HOME.floor[at], 2.4, 2.4); return { k, view: [0, 1, .001] }; }
   DECOR[id](k); still(k, id); return { k, view: it.flat ? [0, .95, .75] : it.wall ? [.25, .12, 1] : [.5, .5, 1] };
 }

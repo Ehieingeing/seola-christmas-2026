@@ -176,7 +176,14 @@ const DISHES = {
   patbingsu: ['팥빙수', '머리가 띵! 딸기도 올렸어요.', { bean: 1, milk: 1, strawberry: 1 }],
   hwachae: ['과일 화채', '여름에 다 같이 떠먹어요.', { apple: 1, peach: 1, cherry: 1, milk: 1 }],
   pizza: ['버섯 피자', '치즈가 쭈욱 늘어나요.', { flour: 1, tomato: 1, mushroom: 1, milk: 1 }],
-  curryrice: ['카레라이스', '노란 냄새에 온 섬이 모여들어요.', { rice: 1, carrot: 1, tomato: 1, pepper: 1 }]
+  curryrice: ['카레라이스', '노란 냄새에 온 섬이 모여들어요.', { rice: 1, carrot: 1, tomato: 1, pepper: 1 }],
+  ramyeon: ['해물라면', '후루룩! 밤에 끓이면 두 배로 맛있어요.', { flour: 1, egg: 1, shrimp: 1, squid: 1 }],
+  tunabowl: ['참치회덮밥', '큰맘 먹고 참치를 썰었어요. 한 그릇의 사치!', { tuna: 1, rice: 1, seaweed: 1 }],
+  pumpkinjeon: ['호박전', '노릇노릇, 가장자리가 제일 맛있어요.', { pumpkin: 1, flour: 1, egg: 1 }],
+  pinegrill: ['송이버섯 구이', '솔잎 위에 구웠어요. 소금만 살짝!', { pinemushroom: 1, branch: 1 }],
+  tomatoegg: ['토마토 달걀볶음', '새콤하고 보들보들해요. 5분이면 뚝딱!', { tomato: 1, egg: 2 }],
+  tanghulu: ['탕후루', '바사삭! 이가 시려도 못 끊어요.', { strawberry: 3, cherry: 1, branch: 1 }],
+  applepie: ['사과 파이', '창가에 식혀 두면 누가 한 조각 가져가요.', { apple: 3, flour: 1, egg: 1 }]
 };
 export const DISH_NEEDS = Object.fromEntries(Object.entries(DISHES).map(([id, d]) => [id, d[2]]));
 /* 상점과 식품관 재료 선반에서 사요 */
