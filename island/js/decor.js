@@ -1,6 +1,6 @@
 /* 놓을 수 있는 것들의 모양: 집, 마을 시설, 가구와 장식, 길, 울타리, 밭. 모두 발치가 0이고 앞은 카메라 쪽(+z)이에요 */
 import * as THREE from 'three';
-import { Kit, rect, arch, circle, seeded } from '../../js/paper.js';
+import { Kit, rect, arch, circle, starPts, seeded } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { body, windowPane } from '../../js/world.js';
 import { HOME, TOWN, fixtureOf } from './data.js';
@@ -138,6 +138,9 @@ export function kitFor(key) {
   if (a === 'path') return from(PATH[b]); if (a === 'fence') return from(FENCE[b]); if (a === 'flower') return from(flower(BLOOM[b]));
   if (a === 'field') return from(b === '1' ? soil('#8A5A3A', '#7A4E31') : soil('#B07B4F', '#9C6A42'));
   if (a === 'crop') return from(c === '2' ? RIPE[b] : c === '1' ? LEAVES : SPROUT);
+  /* 풍작인 밭의 금빛 별과, 서리해 간 자리에 꽂아 둔 쪽지 */
+  if (a === 'bounty') return from((k) => [[-.36, 1.05, .1, .15], [.38, 1.2, 0, .18], [.02, 1.45, .05, .12]].forEach(([x, y, z, r], i) => k.sheet(starPts(r, .5), PAPER.yellow, { t: .05, p: [x, y, z], r: [0, 0, i * .3 - .2], bucket: 'glow', wobble: 0 })));
+  if (a === 'thief') return from((k) => k.cyl(.025, .03, .75, PAPER.bark, { p: [.4, .37, .38], n: 6, bucket: 'kraft' }).sheet(rect(.4, .3), '#FFFDF6', { t: .03, p: [.4, .56, .41], r: [0, 0, -.1] }).box(.24, .025, .01, '#E8483C', { p: [.41, .76, .44] }).box(.18, .025, .01, '#A08F7E', { p: [.4, .68, .44] }));
   if (a === 'decor') return from(DECOR[b]);
   return new Kit();
 }

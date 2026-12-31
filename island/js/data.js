@@ -102,10 +102,10 @@ export const ITEMS = {
   fountain: { name: '분수', kind: 'decor', w: 2.5, d: 2.5, note: '솔방울을 던지면 소원이 이루어질지도?' },
   pumpkinlamp: { name: '호박등', kind: 'decor', note: '씨익 웃고 있어요.' },
 
-  's-carrot': { name: '당근 씨앗', kind: 'seed', crop: 'carrot', note: '밭에 심으면 3분 뒤에 자라요.' },
-  's-strawberry': { name: '딸기 씨앗', kind: 'seed', crop: 'strawberry', note: '밭에 심으면 4분 뒤에 자라요.' },
-  's-tomato': { name: '토마토 씨앗', kind: 'seed', crop: 'tomato', note: '밭에 심으면 5분 뒤에 자라요.' },
-  's-pumpkin': { name: '호박 씨앗', kind: 'seed', crop: 'pumpkin', note: '밭에 심으면 8분 뒤에 자라요.' },
+  's-carrot': { name: '당근 씨앗', kind: 'seed', crop: 'carrot', note: '밭에 심으면 10분 뒤에 자라요.' },
+  's-strawberry': { name: '딸기 씨앗', kind: 'seed', crop: 'strawberry', note: '밭에 심으면 15분 뒤에 자라요.' },
+  's-tomato': { name: '토마토 씨앗', kind: 'seed', crop: 'tomato', note: '밭에 심으면 20분 뒤에 자라요.' },
+  's-pumpkin': { name: '호박 씨앗', kind: 'seed', crop: 'pumpkin', note: '밭에 심으면 30분 뒤에 자라요.' },
   't-apple': { name: '사과나무 묘목', kind: 'sapling', tree: 'apple', note: '심으면 3분 만에 쑥쑥 자라요.' },
   't-orange': { name: '귤나무 묘목', kind: 'sapling', tree: 'orange', note: '심으면 3분 만에 쑥쑥 자라요.' },
   't-peach': { name: '복숭아나무 묘목', kind: 'sapling', tree: 'peach', note: '심으면 3분 만에 쑥쑥 자라요.' },
@@ -120,7 +120,10 @@ export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'fl
 
 /* ---------- 마을 꾸미기 ---------- */
 /* 밭: 물을 한 번 주면 남은 시간이 절반이 돼요. sec는 심고 나서 다 자랄 때까지(초) */
-export const CROPS = { carrot: { sec: 180 }, strawberry: { sec: 240 }, tomato: { sec: 300 }, pumpkin: { sec: 480 } };
+/* 다 자라는 데 걸리는 시간(초). 물을 주면 남은 시간이 절반이 돼요. design/supabase-farm.sql의 값과 같아야 해요 */
+export const CROPS = { carrot: { sec: 600 }, strawberry: { sec: 900 }, tomato: { sec: 1200 }, pumpkin: { sec: 1800 } };
+/* 수확: n 보통, rich 풍작 · steal: 친구들이 서리할 수 있는 개수 [보통, 풍작] · luck: 풍작이 될 확률(%) [물을 안 줌, 주인이 줌, 친구가 줌]. 서버와 같아야 해요 */
+export const FARM = { n: 3, rich: 5, steal: [1, 2], luck: [15, 25, 40] };
 export const TREE_GROW = 180;
 export const TREES = ['apple', 'orange', 'peach', 'cherry', 'pine'];
 export const PATHS = [{ name: '흙길', cost: 0 }, { name: '나무길', cost: 3 }, { name: '돌길', cost: 3 }, { name: '벽돌길', cost: 5 }];
@@ -278,7 +281,7 @@ export const costOf = (id) => (onSale().includes(id) ? Math.ceil(ITEMS[id].cost 
 /* 주민: 이름과 목소리는 생일 마을 친구들과 같아요 (js/config.js의 VILLAGERS) */
 export const RESIDENTS = {
   bear: { room: 'shop', at: [0, -1.9], first: ['어서 와! 난 상점을 하는 곰실이라고 해.', '섬에서 주운 건 뭐든 가져와. 솔방울로 바꿔 줄게!', '씨앗이랑 묘목도 팔아. 밭을 일궈서 키워 봐!'],
-    chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['반값 가구는 날마다 세 가지씩 바뀌어. 오늘 건 봤어?'], ['벽지는 한 번 사면 계속 쓸 수 있어. 오늘은 별, 내일은 구름!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸?'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
+    chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['반값 가구는 날마다 세 가지씩 바뀌어. 오늘 건 봤어?'], ['벽지는 한 번 사면 계속 쓸 수 있어. 오늘은 별, 내일은 구름!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸? 풍작이 될 확률이 확 올라!'], ['풍작이면 다섯 개나 열린대. 금빛 별이 반짝이면 풍작이야!'], ['다 익은 밭은 얼른 거둬. 누가 서리해 갈지도 몰라. 난 아니야!'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
   squirrel: { room: 'office', at: [0, -1.7], chat: [['섬은 다 같이 꾸미는 거예요. 길도 깔고 꽃도 심어 보세요!'], ['집 지을 자리에 나무가 있어도 괜찮아요. 저절로 뽑혀요!'], ['문 옆 빨간 우체통 보셨어요? 친구에게 편지랑 선물을 보낼 수 있어요!'], ['도장을 하도 찍었더니 손목이 튼튼해졌어요. 콩!']] },
   turtle: { room: 'museum', at: [0, -2.2], first: ['허허... 어서 오게나. 난 관장 느루일세.', '여긴 섬에서 찾은 귀한 것들을 모아 두는 곳이지.', '땅에서 반짝이는 곳을 삽으로 파면 화석이 나온다네. 기증해 주면 자네 이름을 적어 두겠네.'],
     chat: [['화석은 하루아침에 안 만들어진다네. 나도 그렇고.'], ['천천히 보게나. 서두르면 놓치는 게 많아.']] },

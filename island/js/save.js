@@ -72,6 +72,8 @@ addEventListener('pagehide', flush);
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
 
 /* ---------- 가방 ---------- */
+/* 같은 것 n개를 다 넣을 수 있는지 */
+export const roomForAll = (id, n) => inStash(id) || save.bag.reduce((s, b) => s + (b.id === id ? Math.max(0, BAG.stack - b.n) : 0), 0) + (save.cap - save.bag.length) * BAG.stack >= n;
 export const roomFor = (id) => inStash(id) || save.bag.some((b) => b.id === id && b.n < BAG.stack) || save.bag.length < save.cap;
 export function addItem(id) {
   if (inStash(id)) { save.stash[id] = (save.stash[id] || 0) + 1; touch(); return true; }

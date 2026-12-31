@@ -1,6 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
-import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FLOWERS, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
+import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FARM, FLOWERS, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -31,7 +31,7 @@ const TIDY = {
   tree: (d) => (TREES.includes(d.k) ? { k: d.k, at: num(d.at, 1e11) || 0 } : null),
   decor: (d) => (decor(d.i) || fixtureOf(d.i) ? { i: d.i } : null), flower: (d) => (FLOWERS.includes(d.i) ? { i: d.i } : null),
   path: (d) => ({ s: int(d.s, 0, PATHS.length - 1) }), fence: (d) => ({ s: int(d.s, 0, FENCES.length - 1) }),
-  field: (d) => (pick(d.c, CROPS) ? { c: d.c, at: num(d.at, 1e11) || 0, w: num(d.w, 1e11), b: line(d.b, TEXT.name) } : {})
+  field: (d) => (pick(d.c, CROPS) ? { c: d.c, at: num(d.at, 1e11) || 0, w: num(d.w, 1e11), b: line(d.b, TEXT.name), g: int(d.g, 0, 99, 100), s: (Array.isArray(d.s) ? d.s : []).slice(0, 2).map((n) => line(n, TEXT.name) || '친구') } : {})
 };
 function tidyThing(t) {
   const k = pick(t.k, TIDY), d = k && TIDY[k](t.data && typeof t.data === 'object' ? t.data : {}), x = num(t.x, 45), z = num(t.z, 32);
@@ -77,9 +77,10 @@ const device = {
       if (op.op === 'move' && (own || t.ref)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); uproot(t); return 'ok'; }
       if (op.op === 'set' && own && t.k === 'house') { t.data = op.data; t.n = b.p_name; t.v = b.p_who; return 'ok'; }
       if (op.op === 'del' && own && !t.ref && t.k !== 'house' && !(t.k === 'site' && t.data.paid)) { w.things = w.things.filter((q) => q !== t); return 'ok'; }
-      if (op.op === 'sow' && own && t.k === 'field' && !t.data.c) { t.data = { c: op.c, at }; return 'ok'; }
-      if (op.op === 'water' && t.k === 'field' && t.data.c && !t.data.w) { t.data.w = at; t.data.b = own ? '' : b.p_name; return 'ok'; }
-      if (op.op === 'reap' && own && t.k === 'field' && t.data.c) { t.data = {}; return 'ok'; }
+      if (op.op === 'sow' && own && t.k === 'field' && !t.data.c) { t.data = { c: op.c, at, g: Math.floor(Math.random() * 100) }; return 'ok'; }
+      if (op.op === 'steal' && !own && t.k === 'field' && t.data.c && cropOf(tidyThing(t).data).steal) { t.data.s = [...(t.data.s || []), b.p_name]; return 'ok'; }
+      if (op.op === 'water' && t.k === 'field' && t.data.c && !t.data.w && !cropOf(tidyThing(t).data).ripe) { t.data.w = at; t.data.b = own ? '' : b.p_name; return 'ok'; }
+      if (op.op === 'reap' && own && t.k === 'field' && t.data.c && cropOf(tidyThing(t).data).ripe) { t.data = {}; return 'ok'; }
       return 'no';
     });
     this.write(w); return out;
@@ -100,6 +101,14 @@ const device = {
 export const world = { mode: local ? 'device' : 'offline', bridge: 0, rev: 0, skew: 0, things: new Map(), museum: {}, posts: [] };
 /* 밭과 나무가 자란 시간은 서버 시계로 재요 */
 export const serverNow = () => Date.now() / 1000 + world.skew;
+/* 밭이 얼마나 자랐는지. 물을 주면 남은 시간이 절반이 돼요. 서버의 island_crop(design/supabase-farm.sql)과 같은 규칙이에요
+   g: 심을 때 서버가 뽑은 운(0~99) · s: 서리해 간 친구들. 풍작인지는 다 익어야 알려줘요 */
+export function cropOf(d) {
+  if (!d.c) return null;
+  const end = d.at + CROPS[d.c].sec, ready = d.w ? d.w + Math.max(0, end - d.w) / 2 : end, t = serverNow(), left = Math.max(0, ready - t);
+  const ripe = left <= 0, rich = ripe && d.g < FARM.luck[d.w ? (d.b ? 2 : 1) : 0], gone = (d.s || []).length;
+  return { left, ripe, rich, gone, n: (rich ? FARM.rich : FARM.n) - gone, steal: ripe ? Math.max(0, FARM.steal[rich ? 1 : 0] - gone) : 0, stage: ripe ? 2 : (t - d.at) / (ready - d.at) > .45 ? 1 : 0 };
+}
 let onWorld = () => {}, loading = null, again = false;
 export const watchWorld = (fn) => { onWorld = fn; };
 const ask = async (name, body) => (world.mode === 'device' ? device[name](body || {}) : rpc(name, body));
@@ -142,7 +151,7 @@ export function edit(op) {
   if (op.op === 'move') Object.assign(t, { x: op.x, z: op.z, r: op.r });
   if (op.op === 'del') world.things.delete(op.id);
   if (op.op === 'set') t.data = tidyHome(op.data);
-  if (op.op === 'sow') t.data = { c: op.c, at: serverNow(), w: null, b: '' }; if (op.op === 'water') t.data = { ...t.data, w: serverNow(), b: t.o === me.id ? '' : myName() }; if (op.op === 'reap') t.data = {};
+  if (op.op === 'sow') t.data = { c: op.c, at: serverNow(), w: null, b: '', g: 100, s: [] }; if (op.op === 'steal') t.data = { ...t.data, s: [...t.data.s, myName()] }; if (op.op === 'water') t.data = { ...t.data, w: serverNow(), b: t.o === me.id ? '' : myName() }; if (op.op === 'reap') t.data = {};
   onWorld(); queue.push(job); const done = new Promise((r) => { job.done = r; });
   if (!sending) { sending = true; setTimeout(send, 120); }
   return done;

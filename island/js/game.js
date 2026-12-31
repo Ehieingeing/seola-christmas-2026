@@ -14,10 +14,10 @@ import { decorateNewYear, createNewYear } from './newyear.js';
 import { decorate } from './xmas.js';
 import { WATER, takeOff, followPlane, openCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
 import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WILD, DIG, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
-import { save, touch, flush, addItem, roomFor, countOf, spend } from './save.js';
+import { save, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit } from './sync.js';
-import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, isOpen, bridgeBuilt, giveBridge, giveSite, edit, me, live } from './net.js';
-import { createTown, cropOf, stars } from './town.js';
+import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, isOpen, bridgeBuilt, giveBridge, giveSite, edit, me, live, cropOf } from './net.js';
+import { createTown, stars } from './town.js';
 import { createRoom } from './rooms.js';
 import { createBuild } from './build.js';
 import { createPlaces, failText } from './places.js';
@@ -465,6 +465,14 @@ async function start() {
 
   /* ---------- 밭 ---------- */
   let lastSeed = '';
+  /* 서리: 다 익은 친구 밭에서 하나씩. 주인 몫은 늘 남아요 */
+  async function steal(t, c) {
+    const id = t.data.c, name = ITEMS[id].name; if (!c.steal) { tip(`이미 서리한 자국이 있어요. 나머지는 ${t.n}님 몫이에요`); return; } if (!roomFor(id)) { bagFull(); return; }
+    let pick = null; await scene_({ x: t.x, z: t.z }, async () => { pick = await talk.say(`${t.n}네 밭`, [`${c.rich ? '풍작이에요! ' : ''}${josa(name, '이', '가')} 잘 익었어요. 몰래 하나 서리할까요?`], [['yes', '하나만 서리하기'], ['no', '참기']]); }); if (pick !== 'yes') return;
+    const now = world.things.get(t.id), k = now && now.data.c === id ? cropOf(now.data) : null; if (!k || !k.steal) { audio.nibble(); tip('한발 늦었어요! 벌써 없어졌어요'); return; }
+    const r = await edit({ op: 'steal', id: t.id }); if (r !== 'ok') { audio.nibble(); tip(r === 'no' ? '한발 늦었어요! 벌써 없어졌어요' : failText(r)); return; }
+    collect(id); player.hop(.7, true); bits.burst([t.x, .6, t.z], 14, ['#B07B4F', '#7CCB6A'], { speed: 2, life: .9 }); live.send('steal', { o: t.o, i: id }); tip(`쉿! ${josa(name, '을', '를')} 하나 서리했어요${k.steal > 1 ? '. 풍작이라 하나 더 할 수 있어요' : ''}`);
+  }
   async function fieldWork(t) {
     if (!t) return; const c = cropOf(t.data), mine = t.o === me.id, at = [t.x, .6, t.z];
     if (!c) {
@@ -473,12 +481,12 @@ async function start() {
       lastSeed = seed; if (!spend(seed)) return; audio.pop(); player.hop(.35); bits.burst(at, 10, ['#B07B4F', '#7CCB6A'], { speed: 1.6, life: .8 }); const r = await edit({ op: 'sow', id: t.id, c: ITEMS[seed].crop }); if (r === 'ok') goalStep('farm'); else { addItem(seed); tip(failText(r)); } return;
     }
     if (c.ripe) {
-      if (!mine) { tip(`${t.n}님의 ${josa(ITEMS[t.data.c].name, '이', '가')} 다 익었어요`); return; } const id = t.data.c, n = t.data.b ? 3 : 2, by = t.data.b; if (!roomFor(id)) { bagFull(); return; }
-      const r = await edit({ op: 'reap', id: t.id }); if (r !== 'ok') { tip(failText(r)); return; } for (let i = 0; i < n; i++) collect(id); player.hop(.6); bits.burst(at, 18, [PAPER.yellow, '#7CCB6A', '#FFFDF6'], { speed: 2.4, life: 1.1 }); if (by) tip(`${josa(by, '이', '가')} 물을 줘서 하나 더 열렸어요!`); return;
+      if (!mine) { await steal(t, c); return; } const id = t.data.c, by = t.data.s, n = c.n; if (!roomForAll(id, n)) { bagFull(); return; }
+      const r = await edit({ op: 'reap', id: t.id }); if (r !== 'ok') { tip(failText(r)); return; } for (let i = 0; i < n; i++) collect(id); player.hop(.6); bits.burst(at, 18, [PAPER.yellow, '#7CCB6A', '#FFFDF6'], { speed: 2.4, life: 1.1 }); if (c.rich) audio.fanfare(); tip(`${c.rich ? '풍작이에요! ' : ''}${josa(ITEMS[id].name, '을', '를')} ${n}개 거뒀어요${by.length ? `. ${josa([...new Set(by)].join(', '), '이', '가')} ${by.length}개 서리해 갔어요!` : ''}`, by.length ? 4600 : 3200); return;
     }
     if (!t.data.w) {
       if (!save.kit) { tip('물뿌리개가 필요해요! 마을사무소에서 입주 신고를 하면 받을 수 있어요'); return; } audio.splash(); player.hop(.3); for (let i = 0; i < 18; i++) bits.add([t.x + (Math.random() - .5) * .9, 1.5, t.z + (Math.random() - .5) * .7], [(Math.random() - .5) * .6, 0, 0], ['#8ACBF1', '#DDF2FC'][i % 2], { life: .8, size: .9, gravity: 6 });
-      const r = await edit({ op: 'water', id: t.id }); if (r !== 'ok') { tip(failText(r)); return; } if (!mine) { coins(10); note('coin', `${ISLAND.coin} 10개`); tip(`${t.n}님의 밭에 물을 줬어요. 고마워할 거예요!`); return; }
+      const r = await edit({ op: 'water', id: t.id }); if (r !== 'ok') { tip(failText(r)); return; } if (!mine) { coins(10); note('coin', `${ISLAND.coin} 10개`); tip(`${t.n}님의 밭에 물을 줬어요. 풍작이 될 확률이 많이 올랐어요!`); return; }
     }
     const k = cropOf((world.things.get(t.id) || t).data); if (k) tip(`${ITEMS[t.data.c].name} 자라는 중! ${k.left > 60 ? `${Math.ceil(k.left / 60)}분` : `${Math.ceil(k.left)}초`} 남았어요`);
   }

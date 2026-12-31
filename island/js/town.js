@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { Kit, rect, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
-import { NOTE_COLORS, TOWN, CROPS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
-import { world, me, serverNow } from './net.js';
+import { NOTE_COLORS, TOWN, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
+import { world, me, serverNow, cropOf } from './net.js';
 import { save } from './save.js';
 import { Flock, PLACE, terrain, fruitKit, onSand } from './land.js';
 import { XMAS } from './season.js';
@@ -12,12 +12,6 @@ import { house, sign, mailbox, facility, kitFor } from './decor.js';
 
 const FRUIT = { apple: '#EC5448', orange: '#F9A13B', peach: '#FBB3A6', cherry: '#D9304A' };
 const now = () => Date.now() / 1000;
-/* 밭이 얼마나 자랐는지. 물을 주면 남은 시간이 절반이 돼요 */
-export function cropOf(d) {
-  if (!d.c) return null;
-  const end = d.at + CROPS[d.c].sec, ready = d.w ? d.w + Math.max(0, end - d.w) / 2 : end, t = serverNow(), left = Math.max(0, ready - t);
-  return { left, ripe: left <= 0, stage: left <= 0 ? 2 : (t - d.at) / (ready - d.at) > .45 ? 1 : 0 };
-}
 /* 섬 별점 */
 export function stars() {
   let n = Object.keys(world.museum).length * POINTS.museum; world.things.forEach((t) => { if (t.k === 'site') { if (t.data.paid >= TOWN[t.data.f].cost) n += POINTS.site; } else if (!t.ref) n += POINTS[t.k] * (t.k === 'house' ? 1 + t.data.lv : 1); });
@@ -114,8 +108,8 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const add_ = veiled.has(t.id) ? () => {} : add;
       if (t.k === 'flower') { add_(`flower:${t.data.i}`, at); return; }
       if (t.k === 'field') {
-        const c = cropOf(t.data); add(`field:${t.data.w ? 1 : 0}`, at); if (c) add(`crop:${t.data.c}:${c.stage}`, { ...at, y: .02 }); t.shown = c ? c.stage : -1;
-        if (t.temp) return; const mine = t.o === me.id; spots.push({ x: t.x, z: t.z, h: c && c.stage ? 1.2 : .7, r: 1.35, label: c ? (c.ripe ? (mine ? `${ITEMS[t.data.c].name} 거두기` : '밭 구경하기') : t.data.w ? '밭 살펴보기' : '물 주기') : mine ? '씨앗 심기' : '빈 밭 보기', run: () => onField(world.things.get(t.id)) }); return;
+        const c = cropOf(t.data); add(`field:${t.data.w ? 1 : 0}`, at); if (c) { add(`crop:${t.data.c}:${c.stage}`, { ...at, y: .02, s: c.rich ? 1.25 : 1 }); if (c.rich) add('bounty', at); if (c.gone) add('thief', at); } t.shown = c ? c.stage : -1;
+        if (t.temp) return; const mine = t.o === me.id; spots.push({ x: t.x, z: t.z, h: c && c.stage ? 1.2 : .7, r: 1.35, label: c ? (c.ripe ? (mine ? `${c.rich ? '풍작! ' : ''}${ITEMS[t.data.c].name} 거두기` : c.steal ? `${c.rich ? '풍작! ' : ''}${ITEMS[t.data.c].name} 서리하기` : '밭 구경하기') : t.data.w ? '밭 살펴보기' : '물 주기') : mine ? '씨앗 심기' : '빈 밭 보기', run: () => onField(world.things.get(t.id)) }); return;
       }
       if (t.k === 'fence') { add_(`fence:${t.data.s}`, { ...at, sx: long }); solid_(.5 * long, .05); colliders[colliders.length - 1].wall = true; return; }
       const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26));

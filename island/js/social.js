@@ -169,6 +169,7 @@ export function createSocial({ scene, art, cast, pos, vel, project, audio, bits,
     if (!p) return; p.heard = clock;
     if (m.t === 'say') { if (clock - p.said < .6) return; p.said = clock; if (typeof m.e === 'string') { emote(p, p.sticker, p, m.e, m.k); return; } const text = line(m.v, TEXT.chat); if (text) { log.add(p.who, p.name, text, m.k); if (!near(p)) return;      /* 다른 곳에 있는 친구의 말은 기록에만 남아요 */
       bubble(p, text, 3200 + text.length * 110); p.sticker.talking = Math.min(2, text.length * .09); for (let i = 0; i < Math.min(5, text.length); i++) setTimeout(() => audio.blip(CAST[p.who].pitch), i * 90); } return; }
+    if (m.t === 'steal') { const id = typeof m.i === 'string' && Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'crop' ? m.i : null; if (id && line(m.o, 16) === me.id && clock - (p.stole || -99) > 1) { p.stole = clock; audio.nibble(); tip(`앗! ${josa(p.name, '이', '가')} 우리 밭에서 ${josa(ITEMS[id].name, '을', '를')} 서리해 갔어요!`, 4200); } return; }
     if (m.t === 'fire') { if (clock - (p.fired || -99) > 8) { p.fired = clock; onFire(p.name); } return; }
     if (m.to !== me.tab) return;
     if (m.t === 'five') { five(p); tip(`${josa(p.name, '이', '가')} 하이파이브!`, 2200); }
