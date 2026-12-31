@@ -74,7 +74,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   let veiled = new Set(), veilKey = '';
   const look = (a) => {
     const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
-    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
+    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.f === 'aquarium' && t.data.paid >= TOWN.aquarium.cost ? 5.4 : 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
   };
   /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
   function covers(a, p, eye) {
@@ -102,7 +102,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
       const [w, d, l] = sizeOf(t.k, t.data), foot = footOf(t.k, t.data, t.r); if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: foot[0], d: foot[1], l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -angleOf(t.r) }, long = stretch(t.k, t.r), solid_ = (hx, hz) => colliders.push({ x: t.x, z: t.z, hx, hz, a: at.ry }), gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : t.data.f === 'aquarium' ? 3.45 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       const add_ = veiled.has(t.id) ? () => {} : add;

@@ -1,6 +1,6 @@
 /* 창: 가방, 상점, 도감, 지도, 이어하기 */
 import { CAST, VILLAGERS } from '../../js/config.js';
-import { ITEMS, KINDS, GROUPS, SHOP, SEEDS, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, BOOK, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
+import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, BOOK, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon } from './icons.js';
 import { save, touch, takeItems, addItem, countOf, spend } from './save.js';
 import { cloud, push, switchCharacter } from './sync.js';
@@ -272,6 +272,12 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
     })) : el('p', 'hint', old.length ? '가방에 있는 건 벌써 모두 전시되어 있어요. 새로운 걸 찾아 와 주세요!' : f === 'museum' ? '기증할 것이 없어요. 반짝이는 땅을 파거나 바닷가와 숲을 돌아보세요!' : '기증할 물고기가 없어요. 낚시하고 다시 와 주세요!'));
   }
 
+  /* 수조 앞에서 보는 이름표: 누가 데려온 물고기인지 */
+  function tank(kind) {
+    const all = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === kind), here = all.filter((id) => world.museum[id]);
+    show(...head(`${WATERS[kind]} 수조`, here.length ? `${all.length}가지 중 ${here.length}가지가 살고 있어요.` : '물만 찰랑찰랑. 아직 아무도 없어요.'), el('section', 'book', el('div', 'book-grid', all.map((id) => { const m = world.museum[id]; return el('div', `page${m ? '' : ' unknown'}`, icon(id, 58), el('b', '', m ? ITEMS[id].name : '???'), el('span', '', m ? `${m.n}님` : '빈자리')); }))), el('p', 'hint', '낚은 물고기를 안내대의 바루에게 기증하면 여기서 헤엄쳐요.'));
+  }
+
   /* ---------- 우체통: 받은 편지 · 보낸 편지 · 편지 쓰기 ---------- */
   const note = { view: 'in', to: null, body: '', color: 0, gift: null, pick: false }; let sending = false;
   const day = (t) => (Date.now() - t < 864e5 ? ago(t) : new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }));
@@ -320,7 +326,7 @@ export function createPanels({ audio, onGot, onOpen, onClose, onCoins, onGoal, o
     return el('div', 'cloud', el('span', 'lbl', `${name}의 섬 기록`), note, el('div', 'btns', btn('다른 캐릭터로 바꾸기', 'plain', (e) => { e.currentTarget.disabled = true; note.textContent = '저장하고 있어요...'; switchCharacter(); })));
   }
 
-  const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate };
+  const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate, tank };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
   function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
   return { get open() { return !modal.hidden; }, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name) { if (page === name) { const y = bodyEl.scrollTop; pages[name](); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };

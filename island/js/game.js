@@ -13,7 +13,7 @@ import { XMAS, DAY, XMAS_TALK, XMAS_TUNE, TREE_GIFT, NEWYEAR, NEWYEAR_GIFT } fro
 import { decorateNewYear, createNewYear } from './newyear.js';
 import { decorate } from './xmas.js';
 import { WATER, takeOff, followPlane, openCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WILD, DIG, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
+import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WATERS, WILD, DIG, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
 import { save, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit } from './sync.js';
 import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, isOpen, bridgeBuilt, giveBridge, giveSite, edit, me, live, cropOf } from './net.js';
@@ -257,20 +257,24 @@ async function start() {
   }
   function newFish(water, lo = 0, hi = 0) {
     const mesh = new THREE.Mesh(fishShape, new THREE.MeshBasicMaterial({ color: '#2F5F8E', transparent: true, opacity: 0, depthWrite: false })); mesh.renderOrder = 1; mesh.frustumCulled = false; scene.add(mesh);
-    const f = { water, lo, hi, mesh, alive: false, back: Math.random() * 3, h: 1, r: 4.9, label: '낚싯대 던지기', on: () => f.alive && !fishing };
+    const f = { water, salt: water !== 'river' && water !== 'pond', lo, hi, mesh, alive: false, back: Math.random() * 3, h: 1, r: 4.9, label: `${WATERS[water]}에 낚싯대 던지기`, on: () => f.alive && !fishing };
     f.run = () => { if (save.rod) cast_(f); else tip('낚싯대가 필요해요! 강가의 뒤뚱을 찾아가 보세요'); };
     schools.push(f);
   }
-  [[-22, -14], [-12, -4], [6, 14], [14, 23]].forEach(([a, b]) => newFish('river', a, b)); newFish('pond'); newFish('pond'); [[-33, -20], [-20, -6], [5, 12], [18, 33]].forEach(([a, b]) => newFish('sea', a, b));
+  [[-22, -14], [-12, -4], [6, 14], [14, 23]].forEach(([a, b]) => newFish('river', a, b)); newFish('pond'); newFish('pond'); newFish('pond');
+  /* 바다는 셋: 서쪽 끝은 깊은 바다, 다리 건너 동쪽은 산호 바다 */
+  [['deep', -33, -27], ['deep', -27, -20], ['sea', -20, -13], ['sea', -13, -6], ['sea', 5, 12], ['reef', 18, 25], ['reef', 25, 33]].forEach(([w, a, b]) => newFish(w, a, b));
+  /* 물 위 그림자는 물고기 크기만큼. 멸치는 콩알만 하고 고래상어는 아주 커요 */
+  function shadow(id) { const s = ITEMS[id].size; return s ? .35 + .5 * Math.log10((s[0] + s[1]) / 2) + Math.random() * .12 : .95; }
   function updateFish(dt) {
     schools.forEach((f) => {
       const o = f.mesh.material;
-      if (!f.alive) { o.opacity = Math.max(0, o.opacity - dt * 2); f.mesh.visible = o.opacity > 0; if (clock > f.back) { [f.hx, f.hz] = home(f); f.x = f.hx; f.z = f.hz; f.a = Math.random() * 6; f.size = .8 + Math.random() * .7; f.alive = true; f.mesh.visible = true; } return; }
+      if (!f.alive) { o.opacity = Math.max(0, o.opacity - dt * 2); f.mesh.visible = o.opacity > 0; if (clock > f.back) { [f.hx, f.hz] = home(f); f.x = f.hx; f.z = f.hz; f.a = Math.random() * 6; f.got = weigh(CATCH[f.water].map(([id, w, rare]) => [id, rare && save.rod >= 2 ? w * 2.2 : w])); f.size = shadow(f.got); f.alive = true; f.mesh.visible = true; } return; }
       o.opacity = Math.min(.55, o.opacity + dt * .6);
       const hooked = fishing && fishing.fish === f;
       if (hooked) { const dx = fishing.x - f.x, dz = fishing.z - f.z, d = Math.hypot(dx, dz); if (d > .75) { f.x += dx / d * dt * 1.1; f.z += dz / d * dt * 1.1; } f.a = Math.atan2(dz, -dx); }
       else { const w = f.water === 'river' ? .7 : 1.1; f.x = f.hx + Math.sin(clock * .5 + f.size * 9) * w; f.z = f.hz + Math.sin(clock * .37 + f.size * 5) * .7; f.a = Math.atan2(Math.cos(clock * .37 + f.size * 5) * .26, -Math.cos(clock * .5 + f.size * 9) * .5 * w); }
-      f.mesh.position.set(f.x, f.water === 'sea' ? -.98 : -.29, f.z); f.mesh.rotation.y = f.a + Math.sin(clock * 6 + f.size) * .12; f.mesh.scale.setScalar(f.size * 1.15);
+      f.mesh.position.set(f.x, f.salt ? -.98 : -.29, f.z); f.mesh.rotation.y = f.a + Math.sin(clock * 6 + f.size) * .12; f.mesh.scale.setScalar(f.size * 1.15);
     });
   }
   const bobber = new Kit().ball(.17, PAPER.red, { p: [0, .08, 0], n: 10, m: 8 }).ball(.172, '#FFFDF6', { p: [0, .03, 0], s: [1, .75, 1], n: 10, m: 8 }).stick([0, .2, 0], [0, .42, 0], .025, PAPER.bark).build({ receive: false }); bobber.visible = false; scene.add(bobber);
@@ -282,7 +286,7 @@ async function start() {
   function cast_(f) {
     if (!roomFor('minnow') && save.bag.length >= save.cap) { bagFull(); return; }
     scene_({ x: (pos.x * 2 + f.x) / 3, z: (pos.z * 2 + f.z) / 3, far: true }, async () => {
-      const d = Math.hypot(f.x - pos.x, f.z - pos.z) || 1, k = (d - .7) / d, y0 = f.water === 'sea' ? -1 : -.3;
+      const d = Math.hypot(f.x - pos.x, f.z - pos.z) || 1, k = (d - .7) / d, y0 = f.salt ? -1 : -.3;
       const it = fishing = { fish: f, x: pos.x + (f.x - pos.x) * k, z: pos.z + (f.z - pos.z) * k, y: y0, dip: 0, phase: 'cast', side: f.x < pos.x ? -1 : 1 };
       player.lookX = it.side * .5; rod.visible = lineMesh.visible = bobber.visible = true; actLabel('기다리기...', true); audio.paper();
       const from = [pos.x, 2.6, pos.z];
@@ -297,13 +301,13 @@ async function start() {
       if (!pulled) {
         it.phase = 'bite'; it.sink = 1; audio.bite(); actLabel('당기기!', false, true); $('bang').hidden = false; bits.burst([it.x, y0 + .1, it.z], 16, ['#FFFFFF', '#B2D0F7'], { speed: 2, up: 2.4, life: .7 });
         await rest(save.rod >= 2 ? 1.5 : 1.05);
-        if (pulled) got = weigh(CATCH[f.water].map(([id, w, rare]) => [id, rare && save.rod >= 2 ? w * 2.2 : w]));
+        if (pulled) got = f.got;
         else it.late = true;
       }
       it.phase = 'done'; $('bang').hidden = true; f.alive = false; f.back = clock + 7 + Math.random() * 12;
       if (got) {
         audio.splash(); const info = ITEMS[got], size = info.size ? Math.round((info.size[0] + (info.size[1] - info.size[0]) * Math.pow(Math.random(), 1.4)) * 10) / 10 : 0, best = save.seen[got] ? save.seen[got].max : 0;
-        const fly = placeThing(got, it.x, it.z, { on: () => false, held: true, size: 1.15 });
+        const fly = placeThing(got, it.x, it.z, { on: () => false, held: true, size: 1.15 * clamp((info.big || .72) / .72, .85, 2) });
         bobber.visible = false; rod.visible = lineMesh.visible = false;
         await tween(reduceMotion ? .1 : .65, (t) => { fly.mesh.position.set(it.x + (pos.x - it.x) * t, y0 + (2.15 - y0) * t + Math.sin(t * Math.PI) * 1.7, it.z + (pos.z + .1 - it.z) * t); fly.mesh.rotation.z = (1 - t) * 5; });
         const g = gain(got, Math.floor(size)); player.lookX = 0; player.hop(.9, true); audio[info.price >= 300 ? 'fanfare' : 'pick'](); bits.burst([pos.x, 2.8, pos.z], info.price >= 300 ? 60 : 24, CONFETTI, { speed: 3.4, life: 1.5 });
@@ -380,12 +384,12 @@ async function start() {
     if (performance.now() - playedAt < 700) return; playedAt = performance.now(); const [, text, effect] = ITEMS[s.use].use, p = (n, colors, o) => bits.burst([s.x, 1.3, s.z + .2], n, colors, o);
     player.hop(.8, true); tip(PLAY[effect](s, p) || text, 3200);
   }
-  const TANK_NAME = { river: '강', pond: '연못', sea: '바다' };
+
   function roomSpot(s) {
     if (s.exit) { leaveRoom(); return; } if (s.to) { goRoom(s.to, null, true); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town'); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
     if (s.item) { const m = world.museum[s.item], it = ITEMS[s.item]; scene_({ x: s.x, z: s.z }, () => talk.say(m ? it.name : '빈 진열대', m ? [it.note, `${m.n}님이 기증했어요.`] : ['아직 비어 있어요. 어떤 것이 들어올까요?'])); return; }
-    if (s.tank) { const all = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === s.tank), have = all.filter((id) => world.museum[id]); scene_({ x: s.x, z: s.z }, () => talk.say(`${TANK_NAME[s.tank]} 수조`, have.length ? have.map((id) => `${ITEMS[id].name}: ${world.museum[id].n}님이 데려왔어요.`) : [`물만 찰랑찰랑. 아직 아무도 없어요.`])); }
+    if (s.tank) { panels.show('tank', s.tank); return; }
   }
 
   /* ---------- 주민 ---------- */
@@ -830,7 +834,7 @@ async function start() {
   function resize() { aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = aspect; camera.fov = aspect < .8 ? 50 : 40; if (lifted) camera.setViewOffset(innerWidth, innerHeight, 0, lifted, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); viewDirty = true; }
   addEventListener('resize', resize);
   function cameraFor(t, z, far) {
-    if (room) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2, build.on ? .9 : -.5 + t.z * .22); wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); return; }
+    if (room) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2 + Math.max(0, (room.tall || 0) - 3.4) * .3, build.on ? .9 : -.5 + t.z * (.22 + clamp((room.d - 7.6) * .1, 0, .5)));      /* 넓은 전시관에서는 앞뒤로도 따라가요 */ wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); return; }
     const tall = aspect < .8 ? 1.12 : 1, x = clamp(t.x, -33, 33);
     wantLook.set(x, 1.75 + (far ? .2 : focusOn ? -.6 : 0) + (t.up || 0), t.z - 1); wantEye.set(x, 2.6 + 5.2 * z * tall + (z > 1.4 ? (z - 1.4) * 5 : 0), t.z + 14 * z * tall);
   }

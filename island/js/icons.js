@@ -1,5 +1,6 @@
 /* 아이템 그림: 잉크 선 + 흰 스티커 테두리. 화면 아이콘과 섬에 놓인 물건이 같은 그림을 써요 */
 import * as THREE from 'three';
+import { fishArt } from './fish.js';
 
 const INK = '#4A372B', S = 128;
 const P = (d) => new Path2D(d);
@@ -115,6 +116,8 @@ const ART = {
   shoes(g) { ink(g, 'M10 40 L40 34 Q48 54 78 58 Q92 60 92 76 H12Z', '#6FB7E8'); ink(g, 'M8 74 H94 V86 H8Z', '#FFFDF6'); ink(g, 'M44 46 l10 -8 M54 52 l10 -8', null, 4); ink(g, 'M14 58 Q30 64 44 58', null, 3); },
   coin(g) { ink(g, 'M50 8 Q84 26 78 62 Q70 90 50 94 Q30 90 22 62 Q16 26 50 8Z', '#B97B47'); ['M28 34 Q50 48 72 34', 'M22 50 Q50 66 78 50', 'M24 66 Q50 82 76 66', 'M50 12 V92'].forEach((d) => ink(g, d, null, 3.4)); [[38, 28], [62, 28], [34, 46], [64, 46], [38, 64], [62, 64]].forEach(([x, y]) => dot(g, x, y, 2.6, '#EFC48C')); }
 };
+
+Object.assign(ART, fishArt({ P, ink, dot, oval, shine, fish, INK }));
 
 /* 씨앗 봉투와 묘목 화분은 자란 모습을 작게 그려 넣어요 */
 ['carrot', 'strawberry', 'tomato', 'pumpkin'].forEach((c) => { ART[`s-${c}`] = (g) => { ink(g, 'M18 12 L26 18 L34 12 L42 18 L50 12 L58 18 L66 12 L74 18 L82 12 V94 H18Z', '#FFF3D0'); ink(g, 'M18 76 H82 V94 H18Z', '#7CCB6A'); g.save(); g.translate(26, 26); g.scale(.48, .48); ART[c](g); g.restore(); }; });

@@ -1,12 +1,14 @@
 /* 종이섬 내용: 아이템, 주민, 할 일. 여기만 고치면 섬 내용이 바뀌어요 (가구·벽지·바닥·상점 물건은 goods.js) */
 import { FURNITURE, SURFACE, STYLE, SNACK, OLD_GROUP, PAPERS, FLOORS } from './goods.js';
+import { FISH } from './fish.js';
 export { GROUPS } from './goods.js';
+export { CATCH, WATERS } from './fish.js';
 
 export const ISLAND = { name: '종이섬', coin: '솔방울' };
 export const EVENT_ISLAND = { url: '../?open&from=island', name: '설아네 생일 마을', note: '이벤트 섬' };
 
 /* price: 상점에 파는 값 · kind: 도감 묶음 */
-export const KINDS = { fruit: '과일', forest: '숲', beach: '바닷가', flower: '꽃', rock: '바위', river: '강 물고기', pond: '연못', sea: '바다 물고기', etc: '그 밖', fossil: '화석', crop: '농작물', food: '요리', wear: '꾸미개', decor: '가구·장식', seed: '씨앗', sapling: '묘목', paper: '벽지', floor: '바닥' };
+export const KINDS = { fruit: '과일', forest: '숲', beach: '바닷가', flower: '꽃', rock: '바위', river: '강 물고기', pond: '연못', sea: '바다 물고기', reef: '산호 바다', deep: '깊은 바다', etc: '그 밖', fossil: '화석', crop: '농작물', food: '요리', wear: '꾸미개', decor: '가구·장식', seed: '씨앗', sapling: '묘목', paper: '벽지', floor: '바닥' };
 export const ITEMS = {
   apple: { name: '사과', kind: 'fruit', price: 40, note: '과수원 나무를 흔들면 떨어져요.' },
   orange: { name: '귤', kind: 'fruit', price: 40, note: '까먹다 보면 손이 노래져요.' },
@@ -28,20 +30,23 @@ export const ITEMS = {
   stone: { name: '돌멩이', kind: 'rock', price: 25, note: '바위를 두드리면 나와요.' },
   crystal: { name: '종이 수정', kind: 'rock', price: 400, note: '셀로판지처럼 반짝여요. 아주 드물어요.' },
 
-  minnow: { name: '피라미', kind: 'river', price: 40, size: [6, 14], note: '강에서 가장 흔해요.' },
+  minnow: { name: '피라미', kind: 'river', price: 40, big: .56, crowd: 3, size: [6, 14], note: '강에서 가장 흔해요.' },
   crucian: { name: '붕어', kind: 'river', price: 80, size: [15, 35], note: '붕어빵은 아니에요.' },
-  carp: { name: '잉어', kind: 'river', price: 180, size: [40, 85], note: '힘이 아주 세요.' },
-  salmon: { name: '연어', kind: 'river', price: 450, size: [60, 100], note: '고향 강으로 돌아온 귀한 손님이에요.' },
+  carp: { name: '잉어', kind: 'river', price: 180, big: .92, size: [40, 85], note: '힘이 아주 세요.' },
+  salmon: { name: '연어', kind: 'river', price: 450, big: .95, size: [60, 100], note: '고향 강으로 돌아온 귀한 손님이에요.' },
 
-  frog: { name: '개구리', kind: 'pond', price: 90, size: [5, 11], note: '낚으려던 건 아니었는데...' },
+  frog: { name: '개구리', kind: 'pond', price: 90, big: .62, size: [5, 11], note: '낚으려던 건 아니었는데...' },
   goldfish: { name: '금붕어', kind: 'pond', price: 160, size: [6, 18], note: '누가 연못에 놓아줬을까요?' },
-  catfish: { name: '메기', kind: 'pond', price: 320, size: [40, 90], note: '수염이 멋져요.' },
+  catfish: { name: '메기', kind: 'pond', price: 320, big: .95, size: [40, 90], note: '수염이 멋져요.' },
 
-  mackerel: { name: '전갱이', kind: 'sea', price: 70, size: [18, 38], note: '바다에서 가장 자주 만나요.' },
-  squid: { name: '오징어', kind: 'sea', price: 220, size: [22, 48], note: '먹물 조심!' },
-  puffer: { name: '복어', kind: 'sea', price: 260, size: [15, 40], note: '화나면 동그래져요. 늘 화나 있어요.' },
-  octopus: { name: '낙지', kind: 'sea', price: 380, size: [30, 70], note: '연포탕이 생각나도 참아요.' },
-  seabream: { name: '참돔', kind: 'sea', price: 900, size: [40, 90], note: '바다의 왕! 좋은 낚싯대면 더 잘 잡혀요.' },
+  mackerel: { name: '전갱이', kind: 'sea', price: 70, big: .66, crowd: 4, size: [18, 38], note: '바다에서 가장 자주 만나요.' },
+  squid: { name: '오징어', kind: 'sea', price: 220, big: .8, size: [22, 48], note: '먹물 조심!' },
+  puffer: { name: '복어', kind: 'sea', price: 260, big: .7, size: [15, 40], note: '화나면 동그래져요. 늘 화나 있어요.' },
+  octopus: { name: '낙지', kind: 'sea', price: 380, big: .85, low: 1, size: [30, 70], note: '연포탕이 생각나도 참아요.' },
+  seabream: { name: '참돔', kind: 'sea', price: 900, big: 1, size: [40, 90], note: '바다의 왕! 좋은 낚싯대면 더 잘 잡혀요.' },
+
+  /* 나머지 물고기는 fish.js에 있어요 */
+  ...FISH,
 
   boot: { name: '헌 장화', kind: 'etc', price: 10, note: '누가 잃어버린 걸까요? 한 짝뿐이에요.' },
 
@@ -157,7 +162,7 @@ export function sizeOf(kind, data = {}) {
 /* 마을 사업: 자리를 먼저 정하고, 다 같이 솔방울을 모으면 문을 열어요. cost는 design/supabase-island.sql의 값과 같아야 해요 */
 export const TOWN = {
   museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: ['fossil', 'rock', 'beach', 'forest', 'flower'], note: '화석과 섬에서 찾은 것들을 기증해서 함께 채워요.' },
-  aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea'], note: '낚은 물고기를 기증하면 커다란 수조에서 헤엄쳐요.' },
+  aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.' },
   cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' }
 };
 export const TEA = { price: 30, sec: 240 };
@@ -207,12 +212,7 @@ export const HOME = {
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];
 export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };
 export const EMOTES = [['hi', '안녕!'], ['like', '좋아!'], ['haha', '하하하!'], ['party', '축하해!'], ['dance', '둠칫둠칫']];
-/* 낚일 확률 (무게). rare는 좋은 낚싯대일 때 두 배가 돼요 */
-export const CATCH = {
-  river: [['minnow', 40], ['crucian', 32], ['carp', 16], ['salmon', 4, 1], ['boot', 5]],
-  pond: [['frog', 36], ['goldfish', 30], ['catfish', 10, 1], ['boot', 5]],
-  sea: [['mackerel', 40], ['squid', 20], ['puffer', 14], ['octopus', 9], ['seabream', 3, 1], ['boot', 4]]
-};
+
 /* 땅에서 돋아나는 것들: 구역마다 최대 개수와 다시 나는 시간(초) */
 export const WILD = {
   beach: { max: 9, every: 20, pick: [['shell', 60], ['conch', 26], ['starfish', 9]] },
@@ -286,13 +286,13 @@ export const RESIDENTS = {
   turtle: { room: 'museum', at: [0, -2.2], first: ['허허... 어서 오게나. 난 관장 느루일세.', '여긴 섬에서 찾은 귀한 것들을 모아 두는 곳이지.', '땅에서 반짝이는 곳을 삽으로 파면 화석이 나온다네. 기증해 주면 자네 이름을 적어 두겠네.'],
     chat: [['화석은 하루아침에 안 만들어진다네. 나도 그렇고.'], ['천천히 보게나. 서두르면 놓치는 게 많아.']] },
   turtle2: { room: 'aquarium', at: [0, -2.2], first: ['안녕! 난 느루 형 동생, 바루야. 형보다 0.1초 빨라!', '물고기를 데려오면 여기서 편하게 살게 해 줄게. 이름표에 네 이름도 적어 줄 거야.'],
-    chat: [['낙지는 유리병 뚜껑도 연대. 그래서 뚜껑에 테이프 붙였어.'], ['개구리도 받아! 수영은 잘하니까.']] },
+    chat: [['낙지는 유리병 뚜껑도 연대. 그래서 뚜껑에 테이프 붙였어.'], ['개구리도 받아! 수영은 잘하니까.'], ['수족관 정말 넓어졌지? 한 바퀴 도는 데 난 사흘 걸려.'], ['가운데 큰 수조는 고래상어 자리야. 아직 비었으면... 부탁해!'], ['서쪽 끝 바다에는 깊은 바다 친구들이, 다리 건너 바다에는 산호 친구들이 살아.']] },
   hedgehog: { room: 'cafe', at: [0, -1.7], first: ['...어서 와. 도치야. 차 마실래?', '...솔방울 차. 마시면 몸이 가벼워져.'],
     chat: [['...오늘 바람 좋더라.'], ['...단골 되면 쿠키 줄게. 아마도.'], ['...혼자 조용히 있어도 괜찮아. 여긴 그런 곳이야.']] },
   bunny: { first: ['깡충! 난 과수원지기 토밍이야.', '나무 앞에 서서 흔들면 과일이 떨어져. 다시 열리는 데는 2분이면 돼!'],
     chat: [['복숭아가 사과보다 비싸게 팔려. 비밀이야!'], ['나무를 옮겨 심어도 열매는 그대로 열려. 신기하지?'], ['당근 심었어? 진짜? 언제 다 자라?'], ['다리 건너에는 체리가 열린대. 먹어 보고 싶다...'], ['설아 생일 잔치 때 뛰느라 다리가 아직도 아파. 깡충!']] },
   penguin: { first: ['펭! 새로 온 친구구나? 난 낚시꾼 뒤뚱이야.', '이 낚싯대 줄게. 물에 비친 그림자 가까이 가서 던져 봐.', '찌가 톡톡 할 땐 참고, 쑥 들어가면 그때 당기는 거야. 펭!'],
-    chat: [['강, 연못, 바다마다 사는 물고기가 달라. 펭!'], ['성급하게 당기면 다 도망가. 쑥! 할 때까지 기다려.'], ['참돔은 나도 딱 한 번 봤어. 펭...']] },
+    chat: [['강, 연못, 바다마다 사는 물고기가 달라. 펭!'], ['서쪽 끝 바다는 아주 깊어. 이상하게 생긴 애들이 산대. 펭!'], ['다리 건너 동쪽 바다엔 산호가 있어. 알록달록해. 펭!'], ['그림자가 엄청 크면... 두근두근하지 않아? 펭!'], ['성급하게 당기면 다 도망가. 쑥! 할 때까지 기다려.'], ['참돔은 나도 딱 한 번 봤어. 펭...']] },
   cat: { first: ['냐옹. 난 숲에서 낮잠 자는 치즈야.', '바위를 두드리면 돌이 나와. 아주 가끔 반짝이는 것도 나온다냥.'],
     chat: [['버섯은 그늘에서 자란다냥.'], ['소나무를 흔들면 솔방울이 떨어질 때가 있어.'], ['생일 마을 트리가 여기 소나무보다 크더라. 냐옹.']] },
   sheep: { first: ['메에~ 다리가 놓였구나! 얼마 만의 손님이야!', '여긴 꽃들판이야. 체리도 따고 코스모스도 꺾어 가렴.'],
