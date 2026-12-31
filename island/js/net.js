@@ -157,7 +157,7 @@ export const spanDone = (t) => t.data.paid >= BRIDGES[t.data.f].cost;
 let spansOn = false;
 export async function spansReady() {
   if (spansOn || world.mode === 'device') return (spansOn = true); if (world.mode !== 'shared') return false;
-  try { await rpc('island_fund', { p_key: save.key, p_who: save.who, p_name: myName(), p_id: 0, p_n: 0 }); spansOn = true; } catch (e) { if (e.status !== 404) console.warn(e); } return spansOn;
+  try { await rpc('island_fund', { p_key: save.key, p_who: save.who || 'seola', p_name: save.who ? myName() : '종이섬', p_id: 0, p_n: 0 }); spansOn = true; } catch (e) { if (e.status !== 404) console.warn(e); } return spansOn;
 }
 export const canSpan = () => spansOn && bridgeBuilt() && bridges().length < SPANS.max && bridges().filter((t) => !spanDone(t)).length < SPANS.works;
 export const bridgeBuilt = () => world.bridge >= BRIDGE_COST;
