@@ -235,7 +235,7 @@ async function start() {
     if ((save.next[r.id] || 0) > now()) { audio.knock(); player.hop(.3); tip(`조금 쉬게 해 주세요. ${Math.ceil((save.next[r.id] - now()) / 60)}분쯤 뒤에 다시 나와요`); return; }
     r.hits = (r.hits || 0) + 1; r.bounce = 1; shaking = clock + .5; audio.knock(); player.hop(.4);
     bits.burst([r.x, .8, r.z + .7], 12, ['#C8CCDA', '#B4B9CB', '#FFFDF6'], { speed: 2.6, up: 2, life: .8 });
-    const luck = Math.random(), rare = r.x > 15 ? .1 : .04;
+    const luck = Math.random(), rare = r.bx > 15 ? .1 : .04;      /* 옮겨도 처음 있던 곳의 바위예요 */
     if (luck < rare) dropFrom(r, 'crystal', 1); else if (luck < .3) { coins(20); audio.coin(); note('coin', `${ISLAND.coin} 20개`); } else dropFrom(r, 'stone', 1);
     if (r.hits >= 4) { r.hits = 0; save.next[r.id] = now() + REGROW.rock; touch(); }
   }
@@ -523,7 +523,7 @@ async function start() {
 
   const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), viewDirty() { viewDirty = true; } });
   const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onWork() { drawGoal(); } });
-  const build = createBuild({ audio, tip, groundAt, onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
+  const build = createBuild({ audio, tip, groundAt, project, eye: camera.position, onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
     if (!save.kit) { audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return; }
     if (room) { if (room.homeOwner !== me.id) { audio.nibble(); tip('꾸미기는 밖이나 우리 집 안에서 할 수 있어요'); return; } if (tab === 'tree') { audio.nibble(); tip('나무는 밖에서 심을 수 있어요'); return; } audio.paper(); build.start(places.homePlace, 0, 0, 'decor', first); return; }
@@ -558,7 +558,7 @@ async function start() {
     { x: PLACE.bridge.x - 3.3, z: 3, h: 2.6, r: 2.6, label: '다리 공사 돕기', on: () => !bridgeBuilt(), run: bridgeTalk },
     { ...DOORS.shop, h: 2.7, r: 1.7, label: '곰실 상점 들어가기', run: () => goRoom('shop') }, { ...DOORS.office, h: 3.1, r: 1.9, label: '마을사무소 들어가기', run: () => goRoom('office') },
     { ...POST, h: 1.5, r: 1.25, label: '우체통 열기', run: () => panels.show('mail', {}) },
-    ...land.rocks.map((r) => ({ x: r.x, z: r.z, h: 1.7, r: 2.2, label: '바위 두드리기', run: () => hitRock(r) })),
+    ...land.rocks.map((r) => ({ get x() { return r.x; }, get z() { return r.z; }, h: 1.7, r: 2.2, label: '바위 두드리기', on: () => !r.hidden, run: () => hitRock(r) })),
     ...(xmas ? [{ ...xmas.tree, h: 3.4, r: 3.2, weak: true, get label() { return save.met[giftKey] ? '트리 구경하기' : '선물 열어 보기'; }, run: treeGift }] : []),
     ...schools
   ];
@@ -629,7 +629,7 @@ async function start() {
     if (mode === 'fly') { skipFlight(); return; }
     if (e.pointerType === 'touch') {
       if (e.isPrimary) { touches.clear(); pinch = null; } touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (touches.size === 2 && (free() || build.on)) { build.up(); release(); pinch = { d: spread(), z: zoom }; zoomGoal = zoom; return; } if (touches.size > 1) return;
+      if (touches.size === 2 && (free() || build.on)) { build.cancel(); release(); pinch = { d: spread(), z: zoom }; zoomGoal = zoom; return; } if (touches.size > 1) return;
     }
     if (reel()) return;
     if (talk.open) { talk.next(); return; }
@@ -652,7 +652,7 @@ async function start() {
   });
   const lift = (e) => {
     touches.delete(e.pointerId); if (pinch) { if (!touches.size) pinch = null; return; }
-    if (build.on) { build.up(); return; }
+    if (build.on) { build.up(e); return; }
     if (!press || e.pointerId !== press.id) return;
     if (press.touch && !press.moved && e.type === 'pointerup') goal = aim(e);
     press = null; stick.on = false; stick.x = stick.y = 0; $('stick').classList.remove('on');
@@ -805,12 +805,13 @@ async function start() {
     if (viewDirty || Math.abs(viewX - look.x) > 2 || Math.abs(viewZ - eye.z) > 2 || clock < shaking) { viewDirty = false; viewX = look.x; viewZ = eye.z; land.flocks.forEach((f) => f.update(view)); }
   }
 
-  /* 캐릭터 앞을 가린 집이나 나무는 캐릭터 둘레만 비쳐 보이게 (paper.js의 SEE) */
+  /* 캐릭터(꾸미는 중에는 옮기는 물건) 앞을 가린 집이나 나무는 그 둘레만 비쳐 보이게 (paper.js의 SEE) */
   function seeThrough() {
-    if (!player || mode !== 'play' || build.on || leaving) { SEE.w = 0; return; }
-    camera.updateMatrixWorld(); const y = player.root.position.y, drop = room ? 0 : bendDrop(pos.z, camera.position.z), h = renderer.domElement.height, w = renderer.domElement.width;
-    v3.set(pos.x, y + 1 - drop, pos.z).applyMatrix4(camera.matrixWorldInverse); const far = -v3.z; if (far < 1) { SEE.w = 0; return; }
-    v3.applyMatrix4(camera.projectionMatrix); SEE.set((v3.x + 1) / 2 * w, (v3.y + 1) / 2 * h, far + (y + 1) * camera.matrixWorldInverse.elements[6] - .2, 1.75 / far / Math.tan(camera.fov * Math.PI / 360) * h / 2);
+    const it = build.on ? !room && build.subject : null; if (!player || mode !== 'play' || build.on && !it || leaving) { SEE.w = 0; return; }
+    const at = it || pos, front = it ? it.front : .2, wide = it ? it.wide : 1.75;
+    camera.updateMatrixWorld(); const y = it ? 0 : player.root.position.y, drop = room ? 0 : bendDrop(at.z, camera.position.z), h = renderer.domElement.height, w = renderer.domElement.width;
+    v3.set(at.x, y + 1 - drop, at.z).applyMatrix4(camera.matrixWorldInverse); const far = -v3.z; if (far < 1) { SEE.w = 0; return; }
+    v3.applyMatrix4(camera.projectionMatrix); SEE.set((v3.x + 1) / 2 * w, (v3.y + 1) / 2 * h, far + (y + 1) * camera.matrixWorldInverse.elements[6] - front, wide / far / Math.tan(camera.fov * Math.PI / 360) * h / 2);
   }
 
   /* ---------- 비행기로 도착 ---------- */

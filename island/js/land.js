@@ -58,19 +58,22 @@ export const onSand = (x, z) => !inside(GRASS, x, z);
 export const eastSide = (x, z) => x > riverX(z);
 
 /* ---------- 무언가를 놓아도 되는 땅인지. 안 되면 까닭을 돌려줘요 ---------- */
+/* kind: 놓으려는 것의 종류. 처음부터 있던 물건(fixture)은 광장 가장자리에도 둘 수 있어요 */
 const P0 = PLACE, FIXED = [
   [P0.shop.x, P0.shop.z + .3, 3.4, 2.9, '상점 자리예요'], [P0.office.x, P0.office.z + .5, 3.3, 2.9, '마을사무소 자리예요'], [P0.board.x, P0.board.z + .5, 1.7, .9, '게시판 앞은 비워 주세요'], [P0.mill.x, P0.mill.z + .4, 2.3, 2.4, '풍차 자리예요'],
   [P0.sign.x, P0.sign.z, .7, .6, '안내판이 있어요'], [0, 26, 1.8, 6, '선착장 길이에요'], [BR.l - .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'], [BR.r + .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'],
   ...['bunny', 'penguin', 'cat', 'sheep'].map((k) => [P0[k].x, P0[k].z, 1, 1, '친구가 서 있는 자리예요'])
 ];
+/* 길은 장판이라 친구들 발밑, 게시판 앞, 문 앞에도 깔려요. 건물 밑과 선착장만 빼고요 */
+const UNDER = [[P0.shop.x, P0.shop.z, 2.6, 1.8, '건물 밑이에요'], [P0.office.x, P0.office.z, 2.7, 1.8, '건물 밑이에요'], [P0.mill.x, P0.mill.z, 1.6, 1.6, '건물 밑이에요'], [0, 26, 1.8, 6, '선착장 길이에요']];
 export function terrain(x, z, kind) {
-  const loose = kind === 'decor' || kind === 'fence';
+  const loose = kind === 'decor' || kind === 'fence' || kind === 'fixture';
   if (wet(x, z, .25)) return '물이 있어요';
   if (!inside(GRASS, x, z) && !(loose && inside(EDGE, x, z))) return '풀밭에만 놓을 수 있어요';
   if (eastSide(x, z) && !state.bridge) return '다리가 놓이면 갈 수 있어요';
-  if (((x - P0.plaza.x) / (P0.plaza.rx + .15)) ** 2 + ((z - P0.plaza.z) / (P0.plaza.rz + .15)) ** 2 < 1) return '광장은 비워 주세요';
-  const f = FIXED.find((b) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3]) || state.props.find((b) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3]); if (f) return f[4];
-  if (!loose && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return '큰길을 막으면 안 돼요';
+  if (((x - P0.plaza.x) / (P0.plaza.rx + .15)) ** 2 + ((z - P0.plaza.z) / (P0.plaza.rz + .15)) ** 2 < (kind === 'fixture' ? .36 : 1)) return '광장은 비워 주세요';
+  const f = (kind === 'path' ? UNDER : [...FIXED, ...state.props]).find((b) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3]); if (f) return f[4];
+  if (!loose && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return kind === 'path' ? '여기는 이미 큰길이에요' : '큰길을 막으면 안 돼요';
   return '';
 }
 
@@ -337,6 +340,15 @@ function rockKit() {
   k.ball(.85, '#B4B9CB', { p: [0, .42, 0], s: [1.15, .85, .95], n: 8, m: 6, bucket: 'snow' }).ball(.5, '#C8CCDA', { p: [.62, .28, .35], s: [1.1, .8, 1], n: 7, m: 5, bucket: 'snow' }).ball(pick(.36, .52), pick('#8FCB6B', SNOW), { p: [-.2, 1.05, .1], s: [1.5, .35, 1.2], n: 8, m: 5, bucket: 'snow' });
   return k;
 }
+/* 처음부터 있던 물건들. 발치 가운데가 0이라 어디로든 옮길 수 있어요 (이름과 크기는 data.js의 FIXTURES) */
+export function fixtureKit(id) {
+  if (id.startsWith('rock')) return rockKit(); const k = new Kit();
+  if (id.startsWith('lamp')) lamp(k, 0, 0);
+  if (id.startsWith('bench')) bench(k, 0, 0, 0, [PAPER.sky, PAPER.pink, PAPER.yellow][+id.slice(5)]);
+  if (id.startsWith('parasol')) { k.push([-.5, 0, -.4]); k.stick([0, 0, 0], [.25, 2.4, 0], .05, PAPER.bark).cone(1.5, .75, PAPER.red, { p: [.25, 1.95, 0], n: 8, tooth: .12, fold: .97, bucket: 'crayon' }).ball(.09, PAPER.yellow, { p: [.25, 2.72, 0], n: 7, m: 5 }); k.sheet(rect(1.1, 2), PAPER.sky, { t: .04, p: [1.3, .03, 1], r: [-HALF, 0, .2] }); k.pop(); }
+  if (id.startsWith('castle')) { [[0, 0, .55, .8], [-.55, .2, .3, .55], [.55, .22, .3, .55]].forEach(([x, z, r, h]) => k.cyl(r * .85, r, h, '#EBCB90', { p: [x, h / 2, z], n: 10, bucket: 'snow' }).cone(r * .8, .3, '#F3DCA6', { p: [x, h - .04, z], n: 8, bucket: 'snow' })); k.stick([0, .9, 0], [0, 1.5, 0], .025, PAPER.bark).sheet([[0, 0], [.34, .1], [0, .2]], PAPER.red, { t: .03, p: [0, 1.28, 0] }); }
+  return k;
+}
 const tuftKit = () => { const k = new Kit(); [[-.13, .34, .35], [0, .46, 0], [.14, .32, -.35]].forEach(([x, h, r], i) => k.sheet([[-.07, 0], [.07, 0], [0, h]], pick(['#6FB553', '#7CC25E', '#62A84A'], ['#9CC7A8', '#B4D6BC', '#8FBF9F'])[i], { t: .03, p: [x, 0, 0], r: [0, 0, r], wobble: 0 })); return k; };
 export const bloomKit = (c, s = 1) => { const k = new Kit(); k.push([0, 0, 0], [0, 0, 0], s); k.stick([0, 0, 0], [0, .36, 0], .02, '#5DAF55', { n: 4 }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet(circle(.085, 7, Math.cos(a) * .1, Math.sin(a) * .1), c, { t: .025, p: [0, .42, 0], r: [-.5, 0, 0], wobble: 0 }); } k.ball(.055, PAPER.yellow, { p: [0, .43, .03], n: 6, m: 5 }); return k; };
 
@@ -368,7 +380,7 @@ function sea(scene) {
 
 /* ---------- 전체 조립 ---------- */
 export function buildIsland(scene) {
-  const colliders = [], round = (x, z, r) => colliders.push({ x, z, r }), boxed = (x, z, hx, hz, a = 0) => colliders.push({ x, z, hx, hz, a });
+  const colliders = [], fixtures = [], round = (x, z, r) => colliders.push({ x, z, r }), boxed = (x, z, hx, hz, a = 0) => colliders.push({ x, z, hx, hz, a });
   const addAll = (g) => { g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); return g; };
   const flat = new Kit(); ground(flat); addAll(flat.build({ cast: false }));
   const back = new Kit(); hills(back); addAll(back.build({ cast: false }));
@@ -382,22 +394,23 @@ export function buildIsland(scene) {
   k.push([P.mill.x, 0, P.mill.z]); mill(k); k.pop(); round(P.mill.x, P.mill.z, 1.9);
   /* 길 안내판 */
   [[2.5, -1, PAPER.yellow, '← 과수원'], [1.86, 1, '#A5D981', '사무소 · 다리 →'], [1.22, -1, PAPER.pink, '← 치즈네 숲']].forEach(([y, dir, c, t], i) => { post(k, [P.sign.x, 0, P.sign.z], dir, c, y); text(t, 1.6, P.sign.x - .06 * dir, y - .03, P.sign.z + .23, 0, { size: 70 }); });
-  /* 우체통, 안내판, 가로등처럼 가느다란 것은 그냥 지나갈 수 있어요 */
+  /* 가로등, 긴 의자, 바위, 바닷가 파라솔과 모래성: 여기 적은 자리는 처음 자리이고, 누구나 옮길 수 있어요 (town.js).
+     wall 은 부딪히는 모양이에요. 없으면 그냥 지나갈 수 있어요 */
+  const fix = (kind, list, wall) => list.map(([x, z, a = 0, s = 1], i) => { const f = { fix: kind, id: `${kind}${i}`, x, z, bx: x, bz: z, a, ry: a, r: 0, s, y: inside(GRASS, x, z) ? 0 : -.14, wall: wall && wall(s) }; fixtures.push(f); return f; });
   const lamps = [[-3.6, 9.4], [6.6, .4], [-10.6, 2.9], [10.6, 5.4], [21.4, .6], [-3.4, -8.6]];
-  lamps.forEach(([x, z]) => { lamp(k, x, z); });
-  [[-4.6, 7.4, .5, PAPER.sky], [5, 7.2, -.5, PAPER.pink], [27, 3.6, -.25, PAPER.yellow]].forEach(([x, z, a, c]) => { bench(k, x, z, a, c); boxed(x, z, .85, .2, a); });
-  /* 바닷가 파라솔과 모래성 */
-  k.push([-9.5, -.14, 23.2]); k.stick([0, 0, 0], [.25, 2.4, 0], .05, PAPER.bark).cone(1.5, .75, PAPER.red, { p: [.25, 1.95, 0], n: 8, tooth: .12, fold: .97, bucket: 'crayon' }).ball(.09, PAPER.yellow, { p: [.25, 2.72, 0], n: 7, m: 5 }); k.sheet(rect(1.1, 2), PAPER.sky, { t: .04, p: [1.3, .03, 1], r: [-HALF, 0, .2] }); k.pop();
-  k.push([8.6, -.14, 22.6]); [[0, 0, .55, .8], [-.55, .2, .3, .55], [.55, .22, .3, .55]].forEach(([x, z, r, h]) => k.cyl(r * .85, r, h, '#EBCB90', { p: [x, h / 2, z], n: 10, bucket: 'snow' }).cone(r * .8, .3, '#F3DCA6', { p: [x, h - .04, z], n: 8, bucket: 'snow' })); k.stick([0, .9, 0], [0, 1.5, 0], .025, PAPER.bark).sheet([[0, 0], [.34, .1], [0, .2]], PAPER.red, { t: .03, p: [0, 1.28, 0] }); k.pop(); round(8.6, 22.6, .7);
+  const posts = fix('lamp', lamps), benches = fix('bench', [[-4.6, 7.4, .5], [5, 7.2, -.5], [27, 3.6, -.25]], () => ({ hx: .85, hz: .2 }));
+  const rocks = fix('rock', [[-11.6, -15.4, 0, 1.1], [-31.6, -5.6, 1.4, 1], [5.6, -17.6, 2.8, 1.05], [21.6, -11, 4.2, 1.1], [34.4, -3.4, 5.6, 1.15]], (s) => ({ r: .72 * s }));
+  const shore = [...fix('parasol', [[-9, 23.6]]), ...fix('castle', [[8.6, 22.6]], () => ({ r: .7 }))];
+  /* 풀과 꽃을 뿌릴 때만 자리를 차지하고, 실제로 부딪히는 자리는 town.js가 정해요 */
+  const spare = fixtures.filter((f) => f.wall).map((f) => ({ x: f.x, z: f.z, a: f.a, ...f.wall })); colliders.push(...spare);
   addAll(k.build()); texts.forEach((m) => scene.add(m));
 
-  const glows = lamps.map(([x, z]) => { const h = new THREE.Sprite(spriteMaterial(.8)); h.scale.setScalar(3.4); h.position.set(x, 2.74, z + .3); scene.add(h); return [h.material, .8]; });
+  const glows = posts.map((f) => { const h = f.glow = new THREE.Sprite(spriteMaterial(.8)); h.scale.setScalar(3.4); h.position.set(f.x, 2.74, f.z + .3); scene.add(h); return [h.material, .8]; });
   const sails = addAll(blades()); sails.position.set(P.mill.x, 3.75, P.mill.z + 1.8);
   const built = addAll(bridgeDone()), work = addAll(bridgeWork());
   const bridge = { built, work, on: false, set(on) { this.on = state.bridge = on; built.visible = on; work.visible = !on; } };
 
-  /* 등불, 긴 의자, 파라솔 옆에는 아무것도 놓지 않아요 */
-  state.props = [...lamps.map(([x, z]) => [x, z, .5, .5, '가로등이 있어요']), [-4.6, 7.4, 1.2, .9, '긴 의자가 있어요'], [5, 7.2, 1.2, .9, '긴 의자가 있어요'], [27, 3.6, 1.2, .9, '긴 의자가 있어요'], [-9, 23.6, 1.6, 1.4, '파라솔 자리예요'], [8.6, 22.6, 1.2, 1.1, '모래성이 있어요']];
+  state.props = [];      /* 크리스마스 장식처럼 옮길 수 없는 것 (xmas.js) */
   state.roads = ROADS.flatMap((r) => new THREE.CatmullRomCurve3(r.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(44));
 
   /* 나무: 여기 적은 자리는 처음 자리이고, 친구들이 옮겨 심을 수 있어요 (town.js) */
@@ -408,9 +421,7 @@ export function buildIsland(scene) {
     ...T('pine', [[-31, -9, 1.25], [-28, -14.6, 1.1], [-33, -14, 1.15], [-26.4, -19.4, 1.25], [-21, -20, 1.1], [-15.6, -21.6, 1.3], [-10.4, -19.6, 1.15], [-4.6, -21.8, 1.3], [1, -19.4, 1.1], [6, -21.6, 1.25], [-12.4, -11.8, .95], [-2, -15.4, 1.05], [3.6, -13.6, 1], [8, -15.6, 1.15], [-34.6, -4.6, 1.05], [20.6, -20, 1.2], [26, -19.6, 1.1], [31.4, -15.6, 1.2], [35.6, -8, 1.05]])
   ];
   const flocks = [], grass = [], dry = (x, z) => trees.every((t) => Math.hypot(x - t.x, z - t.z) > .95);
-  const rocks = [[-11.6, -15.4, 1.1], [-31.6, -5.6, 1], [5.6, -17.6, 1.05], [21.6, -11, 1.1], [34.4, -3.4, 1.15]].map(([x, z, s], i) => { round(x, z, .72 * s); return { id: `rock${i}`, x, z, s, ry: i * 1.4 }; });
-  rocks.forEach((r) => state.props.push([r.x, r.z, 1.15 * r.s, .95 * r.s, '바위가 있어요']));
-  flocks.push(new Flock(scene, rockKit(), rocks));
+  [rocks, posts, ...[...benches, ...shore].map((f) => [f])].forEach((list) => flocks.push(new Flock(scene, fixtureKit(list[0].id), list)));
   const meadow = (kit, items) => { const f = new Flock(scene, kit, items, { cast: false }); flocks.push(f); grass.push(...items); };
 
   /* 풀과 작은 꽃 (장식) */
@@ -428,6 +439,7 @@ export function buildIsland(scene) {
     forest: slots(24, (x, z) => x < 9 && z < -10.5 && free(x, z)), meadow: slots(24, (x, z) => x < 10 && z > -9 && free(x, z)), east: slots(24, (x, z) => x > 19 && free(x, z)),
     dig: slots(30, (x, z) => x < 10 && free(x, z, .7))
   };
+  spare.forEach((c) => colliders.splice(colliders.indexOf(c), 1));
   const heaven = sky(); scene.add(heaven.dome, heaven.group); heaven.sleigh.visible = false;
-  return { lamps, colliders, glows, sails, bridge, trees, grass, rocks, flocks, wild, heaven, water: sea(scene) };
+  return { lamps, colliders, fixtures, glows, sails, bridge, trees, grass, rocks, flocks, wild, heaven, water: sea(scene) };
 }

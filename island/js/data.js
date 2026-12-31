@@ -125,12 +125,18 @@ export const PATHS = [{ name: '흙길', cost: 0 }, { name: '나무길', cost: 3 
 export const FENCES = [{ name: '나무 울타리', cost: 5 }, { name: '하얀 울타리', cost: 5 }, { name: '덤불 울타리', cost: 8 }];
 export const FIELD_COST = 10;
 export const FLOWERS = ['tulip', 'daisy', 'cosmos'];
+/* 섬에 처음부터 있던 물건: 나무처럼 누구나 옮길 수 있고, 치울 수는 없어요. 번호까지 붙인 이름(rock0)으로 저장돼요. 처음 자리는 land.js */
+export const FIXTURES = { rock: { name: '바위', n: 5, w: 2.4, d: 2 }, lamp: { name: '가로등', n: 6, w: .8, d: .8 }, bench: { name: '긴 의자', n: 3, w: 2, d: 1 }, parasol: { name: '파라솔', n: 1, w: 3, d: 2.6 }, castle: { name: '모래성', n: 1, w: 2, d: 1.6 } };
+export const fixtureOf = (id) => { const m = /^([a-z]+)(\d)$/.exec(id); return m && Object.hasOwn(FIXTURES, m[1]) && +m[2] < FIXTURES[m[1]].n ? FIXTURES[m[1]] : null; };
+/* 겹쳐도 서로 상관없는 짝: 길은 장판이라 길과 밭 말고는 무엇과도 겹쳐요. 울타리는 밭과도 겹쳐요. 서버의 island_apart(design/supabase-floor.sql)와 같아야 해요 */
+const free = (a, b) => (a === 'path' ? b !== 'path' && b !== 'field' : a === 'fence' && b === 'field');
+export const apart = (a, b) => free(a, b) || free(b, a);
 /* 놓는 것의 크기 [가로, 세로, 층]. 층 0은 바닥(길), 1은 물건, 2는 바닥까지 차지하는 것. 앞마당(들어가는 자리)도 크기에 들어 있어요 */
 export function sizeOf(kind, data = {}) {
   if (kind === 'house') return [4.5, 4, 2];
   if (kind === 'site') return [TOWN[data.f].w, TOWN[data.f].d, 2];
   if (kind === 'tree') return [1.5, 1.5, 1];
-  if (kind === 'decor') { const i = ITEMS[data.i]; return i.wall ? [i.w || 1, .5, 3] : [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }      /* 층 3은 집 안의 벽 */
+  if (kind === 'decor') { const i = ITEMS[data.i], f = i ? null : fixtureOf(data.i); if (f) return [f.w, f.d, 1]; return i.wall ? [i.w || 1, .5, 3] : [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }      /* 층 3은 집 안의 벽 */
   if (kind === 'fence') return [.8, .2, 1];        /* 모서리에서 만날 수 있게 조금 작게 재요 */
   return [1, 1, kind === 'path' ? 0 : kind === 'field' ? 2 : 1];
 }

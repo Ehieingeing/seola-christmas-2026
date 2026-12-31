@@ -1,6 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
-import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FLOWERS, PATHS, FENCES, sizeOf } from './data.js';
+import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FLOWERS, PATHS, FENCES, sizeOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -28,12 +28,14 @@ const TIDY = {
   house: tidyHome,
   site: (d) => (pick(d.f, TOWN) ? { f: d.f, paid: int(d.paid, 0, TOWN[d.f].cost) } : null),
   tree: (d) => (TREES.includes(d.k) ? { k: d.k, at: num(d.at, 1e11) || 0 } : null),
-  decor: (d) => (decor(d.i) ? { i: d.i } : null), flower: (d) => (FLOWERS.includes(d.i) ? { i: d.i } : null),
+  decor: (d) => (decor(d.i) || fixtureOf(d.i) ? { i: d.i } : null), flower: (d) => (FLOWERS.includes(d.i) ? { i: d.i } : null),
   path: (d) => ({ s: int(d.s, 0, PATHS.length - 1) }), fence: (d) => ({ s: int(d.s, 0, FENCES.length - 1) }),
   field: (d) => (pick(d.c, CROPS) ? { c: d.c, at: num(d.at, 1e11) || 0, w: num(d.w, 1e11), b: line(d.b, TEXT.name) } : {})
 };
 function tidyThing(t) {
   const k = pick(t.k, TIDY), d = k && TIDY[k](t.data && typeof t.data === 'object' ? t.data : {}), x = num(t.x, 45), z = num(t.z, 32);
+  /* 옮긴 바위나 의자: 이름과 번호가 같을 때만 믿어요 */
+  if (k === 'decor' && d && (t.ref || fixtureOf(d.i)) && t.ref !== d.i) return null;
   return d && x !== null && z !== null ? { id: t.id, k, ref: typeof t.ref === 'string' ? t.ref : null, o: line(t.o, 16), n: line(t.n, TEXT.name) || '친구', v: who(t.v), x, z, r: int(t.r, 0, 3), data: d } : null;
 }
 function takeWorld(w) {
@@ -60,7 +62,7 @@ const device = {
   island_world() { return { ...this.read(), full: true, now: Date.now() / 1000 }; },
   /* 서버의 island_edit와 같은 규칙이에요 */
   island_edit(b) {
-    const w = this.read(), at = Math.floor(Date.now() / 1000), big = (k) => k === 'house' || k === 'site', clash = (t, id) => w.things.some((q) => q.id !== id && !(q.k === 'tree' && big(t.k || t.kind)) && overlap(q, t));
+    const w = this.read(), at = Math.floor(Date.now() / 1000), big = (k) => k === 'house' || k === 'site', clash = (t, id) => w.things.some((q) => q.id !== id && !(q.k === 'tree' && big(t.k || t.kind)) && !apart(q.k, t.k || t.kind) && overlap(q, t));
     const uproot = (t) => { if (big(t.k || t.kind)) w.things = w.things.filter((q) => q.k !== 'tree' || !overlap(q, t)); };
     const out = b.p_ops.map((op) => {
       const t = w.things.find((q) => q.id === op.id), own = t && t.o === me.id;

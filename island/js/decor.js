@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { Kit, rect, arch, circle, seeded } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { body, windowPane } from '../../js/world.js';
-import { HOME, TOWN } from './data.js';
-import { tent, leafyKit, pineKit, bloomKit, bench } from './land.js';
+import { HOME, TOWN, fixtureOf } from './data.js';
+import { tent, leafyKit, pineKit, bloomKit, bench, fixtureKit } from './land.js';
 import { ROOF_SNOW } from './season.js';
 import { MORE } from './furniture.js';
 
@@ -140,6 +140,7 @@ export function preview(kind, data) {
   if (kind === 'house') return from((k) => { k.push([0, 0, -.55]); house(k, data); k.pop(); });
   if (kind === 'site') return from((k) => facility(k, { f: data.f, paid: 1e6 }));
   if (kind === 'tree') return kitFor(data.small ? 'sapling' : data.k === 'pine' ? 'pine' : `leafy:${data.k}`);
+  if (kind === 'decor' && fixtureOf(data.i)) return fixtureKit(data.i);
   if (kind === 'decor') return kitFor(`decor:${data.i}`); if (kind === 'flower') return kitFor(`flower:${data.i}`);
   if (kind === 'field') return kitFor('field:0'); return kitFor(`${kind}:${data.s}`);
 }

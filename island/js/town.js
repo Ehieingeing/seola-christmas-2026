@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { Kit, rect, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
-import { NOTE_COLORS, TOWN, CROPS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf } from './data.js';
+import { NOTE_COLORS, TOWN, CROPS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, fixtureOf, apart } from './data.js';
 import { world, me, serverNow } from './net.js';
 import { save } from './save.js';
-import { Flock, PLACE, terrain, fruitKit } from './land.js';
+import { Flock, PLACE, terrain, fruitKit, onSand } from './land.js';
+import { XMAS } from './season.js';
 import { house, sign, mailbox, facility, kitFor } from './decor.js';
 
 const FRUIT = { apple: '#EC5448', orange: '#F9A13B', peach: '#FBB3A6', cherry: '#D9304A' };
@@ -74,33 +75,56 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   function hold(h) { const id = h ? h.id : null; if (id === held) return; held = id; sync(); }
   /* 집 자리를 고르는 동안, 뽑힐 나무는 미리 숨겨요 */
   function duck(list) { const key = list.map((t) => t.id).join(); if (key === ducked) return; ducked = key; sync(); }
+  /* 길을 놓는 동안, 그 칸 위에 있거나 앞에서 가리는 물건은 안 보이게 해요. 모습만 숨기고 자리는 그대로예요.
+     look: [가로 반, 앞면까지, 앞뒤 두께, 키] */
+  let veiled = new Set(), veilKey = '';
+  const look = (a) => {
+    const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
+    return t.k === 'house' ? [1.8, .6, 2.4, 2.7] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? 1.2 : 0] : null;
+  };
+  /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
+  function covers(a, p, eye) {
+    const s = look(a); if (!s) return false; const front = a.z + s[1], back = front - s[2]; if (Math.abs(a.x - p.x) < s[0] + .4 && p.z < front + .4 && p.z > back - .4) return true;
+    const q = (back - p.z) / (eye.z - p.z); return q > 0 && q < 1 && eye.y * q < s[3] + .1 && Math.abs(a.x - p.x - (eye.x - p.x) * q) < s[0] + .4;
+  }
+  function veil(p, eye) {
+    const list = p ? areas.filter((a) => covers(a, p, eye)).map((a) => (a.tree || a.t).id) : [], key = list.join(); if (key === veilKey) return; veilKey = key; veiled = new Set(list); sync();
+  }
   const big = (kind) => kind === 'house' || kind === 'site', over = (a, x, z, w, d) => Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05;
   const block = (t, w, d, dz = 0) => colliders.push({ x: t.x, z: t.z + dz, hx: w, hz: d, a: 0 });
   function sync() {
     const groups = new Map(), add = (key, item) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }, moved = new Map(), live = new Set(), alive = new Set(), fresh = [];
     colliders = []; spots = []; areas = []; trees = [];
-    world.things.forEach((t) => { if (t.k === 'tree' && t.ref) moved.set(t.ref, t); });
+    world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); });
+    /* 바위, 긴 의자, 가로등처럼 처음부터 있던 물건. 크리스마스에는 가로등에 전구 줄이 걸려 있어서 처음 자리에 있어요 */
+    land.fixtures.forEach((f) => {
+      f.still = XMAS && f.fix === 'lamp'; const m = f.still ? null : moved.get(f.id), [w, d, l] = sizeOf('decor', { i: f.id }); f.thing = m || null; f.hidden = f.id === held || veiled.has(f.id); f.r = m ? m.r : 0;
+      f.x = m ? m.x : f.bx; f.z = m ? m.z : f.bz; f.ry = m ? -m.r * Math.PI / 2 : f.a; f.y = onSand(f.x, f.z) ? -.14 : 0; if (f.glow) { f.glow.position.set(f.x, 2.74, f.z + .3); f.glow.visible = !f.hidden; }
+      const odd = f.r % 2; areas.push({ x: f.x, z: f.z, w: odd ? d : w, d: odd ? w : d, l, t: f }); if (f.wall && f.id !== held) colliders.push({ x: f.x, z: f.z, a: f.ry, ...f.wall });
+    });
     land.trees.forEach((b) => { const m = moved.get(b.id); trees.push(tree(b.id, { kind: b.kind, full: b.s, ry: b.ry, x: m ? m.x : b.x, z: m ? m.z : b.z, at: 0, thing: m || null, base: b, own: true })); live.add(b.id); });
     world.things.forEach((t) => {
+      if (t.k === 'decor' && t.ref) return;
       const [w, d, l] = sizeOf(t.k, t.data), odd = t.r % 2; if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: odd ? d : w, d: odd ? w : d, l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -t.r * Math.PI / 2 }, gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.5, 1.7][t.data.lv], [1, 1.1, 1.15][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.5, 1.7][t.data.lv], [1, 1.1, 1.15][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
-      if (t.k === 'flower') { add(`flower:${t.data.i}`, at); return; }
+      const add_ = veiled.has(t.id) ? () => {} : add;
+      if (t.k === 'flower') { add_(`flower:${t.data.i}`, at); return; }
       if (t.k === 'field') {
         const c = cropOf(t.data); add(`field:${t.data.w ? 1 : 0}`, at); if (c) add(`crop:${t.data.c}:${c.stage}`, { ...at, y: .02 }); t.shown = c ? c.stage : -1;
         if (t.temp) return; const mine = t.o === me.id; spots.push({ x: t.x, z: t.z, h: c && c.stage ? 1.2 : .7, r: 1.35, label: c ? (c.ripe ? (mine ? `${ITEMS[t.data.c].name} 거두기` : '밭 구경하기') : t.data.w ? '밭 살펴보기' : '물 주기') : mine ? '씨앗 심기' : '빈 밭 보기', run: () => onField(world.things.get(t.id)) }); return;
       }
-      if (t.k === 'fence') { add(`fence:${t.data.s}`, at); block(t, odd ? .05 : .5, odd ? .5 : .05); colliders[colliders.length - 1].wall = true; return; }
-      const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) block(t, Math.max(.1, (odd ? d : w) / 2 - .26), Math.max(.1, (odd ? w : d) / 2 - .26));
+      if (t.k === 'fence') { add_(`fence:${t.data.s}`, at); block(t, odd ? .05 : .5, odd ? .5 : .05); colliders[colliders.length - 1].wall = true; return; }
+      const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) block(t, Math.max(.1, (odd ? d : w) / 2 - .26), Math.max(.1, (odd ? w : d) / 2 - .26));
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
     /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */
     const planted = trees.filter((t) => t.thing).map((t) => ({ x: t.x, z: t.z, w: 1.5, d: 1.5 })), solid = areas.filter((a) => a.l), homes = areas.filter((a) => big(a.t.k)), hide = ducked.split(',');
     roster = trees.filter((t) => t.id === held || !(t.thing ? homes : [...solid, ...planted]).some((a) => over(a, t.x, t.z, 1.5, 1.5))); trees = roster.filter((t) => t.id === held || !hide.includes(t.id));
-    trees.forEach((t) => { grow(t); if (t.id === held) { areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); return; } if (t.stage === 0) add('sapling', t); else add(t.kind === 'pine' ? 'pine' : `leafy:${t.kind}`, t); if (t.kind !== 'pine') add(`fruit:${t.kind}`, t.fruit); if (t.stage) colliders.push({ x: t.x, z: t.z, r: .26 * t.s }); areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); });
+    trees.forEach((t) => { grow(t); if (t.id === held) { areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); return; } if (!veiled.has(t.id)) { if (t.stage === 0) add('sapling', t); else add(t.kind === 'pine' ? 'pine' : `leafy:${t.kind}`, t); if (t.kind !== 'pine') add(`fruit:${t.kind}`, t.fruit); } if (t.stage) colliders.push({ x: t.x, z: t.z, r: .26 * t.s }); areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); });
     builds.forEach((b, id) => { if (!alive.has(id)) { drop(b.group); builds.delete(id); } });
     /* 놓은 것 밑의 풀과 꽃은 숨겨요 */
     land.grass.forEach((g) => { g.hidden = areas.some((a) => !a.tree && Math.abs(g.x - a.x) < a.w / 2 + .1 && Math.abs(g.z - a.z) < a.d / 2 + .1); });
@@ -114,18 +138,23 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
 
   /* ---------- 놓아도 되는지: 칸마다 살펴보고, 안 되면 까닭도 알려줘요 ---------- */
   function test(kind, data, x, z, r, self) {
-    const [w0, d0, l] = sizeOf(kind, data), w = r % 2 ? d0 : w0, d = r % 2 ? w0 : d0, cells = []; let why = '';
+    const soil = kind === 'decor' && fixtureOf(data.i) ? 'fixture' : kind, [w0, d0, l] = sizeOf(kind, data), w = r % 2 ? d0 : w0, d = r % 2 ? w0 : d0, cells = []; let why = '';
     const pull = big(kind) ? roster.filter((t) => over({ x, z, w, d }, t.x, t.z, 1.5, 1.5)) : [];
-    const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && over(a, x, z, w, d));
+    const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && !apart(kind, a.tree ? 'tree' : a.t.k) && over(a, x, z, w, d));
     const nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d / .5)), sx = w / nx, sz = d / nz;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-      const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = terrain(cx, cz, kind) || (near.some((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06) ? '다른 것과 겹쳐요' : '');
+      const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = terrain(cx, cz, soil) || (near.some((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06) ? '다른 것과 겹쳐요' : '');
       if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]);
     }
     if (near.length && !why) { why = '다른 것과 겹쳐요'; cells.forEach((c) => { c[4] = false; }); }
     return { ok: !why, why, cells, trees: why ? [] : pull };
   }
-  const at = (x, z) => areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => b.l - a.l || a.w * a.d - b.w * b.d)[0];
+  function at(x, z) {
+    const list = areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => b.l - a.l || a.w * a.d - b.w * b.d);
+    /* 울타리가 밭이나 길과 같이 있으면: 울타리 바로 위를 눌렀을 때만 울타리 */
+    const off = (a) => Math.abs(a.w < a.d ? a.x - x : a.z - z), fence = list.filter((a) => !a.tree && a.t.k === 'fence').sort((a, b) => off(a) - off(b))[0], ground = list.find((a) => !a.tree && apart('fence', a.t.k));
+    return fence && ground ? (off(fence) < .22 ? fence : ground) : fence && list[0].t && list[0].t.k === 'fence' ? fence : list[0];
+  }
   const covered = (x, z) => areas.some((a) => Math.abs(a.x - x) < a.w / 2 + .4 && Math.abs(a.z - z) < a.d / 2 + .4);
 
   /* ---------- 광장 게시판: 최근 글이 색종이로 붙어요 ---------- */
@@ -144,7 +173,7 @@ export function createTown({ scene, land, onHome, onSite, onField, onShake, onBo
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hold, duck, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    sync, tick, test, at, covered, hold, duck, veil, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
     frame(dt, view) {
       builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 4 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });
     }
