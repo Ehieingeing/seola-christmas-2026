@@ -523,7 +523,7 @@ async function start() {
 
   const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), viewDirty() { viewDirty = true; } });
   const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onWork() { drawGoal(); } });
-  const build = createBuild({ audio, tip, groundAt, project, eye: camera.position, onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
+  const build = createBuild({ audio, tip, groundAt, project, eye: camera.position, showStick, onOpen() { release(); near = null; drawPrompt(); }, onClose() { drawPrompt(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
     if (!save.kit) { audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return; }
     if (room) { if (room.homeOwner !== me.id) { audio.nibble(); tip('꾸미기는 밖이나 우리 집 안에서 할 수 있어요'); return; } if (tab === 'tree') { audio.nibble(); tip('나무는 밖에서 심을 수 있어요'); return; } audio.paper(); build.start(places.homePlace, 0, 0, 'decor', first); return; }
@@ -623,6 +623,8 @@ async function start() {
     });
     return best;
   }
+  /* 누른 자리에 뜨는 동그란 조이스틱. s: { x, y, dx, dy } 또는 null */
+  function showStick(s) { const el = $('stick'); el.classList.toggle('on', !!s); if (s) { el.style.left = `${s.x}px`; el.style.top = `${s.y}px`; el.firstElementChild.style.transform = `translate(${s.dx * 40}px, ${s.dy * 40}px)`; } }
   const aim = (e) => { const s = spotAt(e.clientX, e.clientY); return s ? { spot: s, x: s.x, z: s.z } : groundAt(e.clientX, e.clientY); };
   canvasEl.addEventListener('pointerdown', (e) => {
     canvasEl.focus({ preventScroll: true });
@@ -636,25 +638,21 @@ async function start() {
     if (build.on && !panels.open) { try { canvasEl.setPointerCapture(e.pointerId); } catch { /* 이미 떨어진 손가락 */ } if (e.button === 2) build.turn(); else build.down(e); return; }
     if (!free() || press) return;
     try { canvasEl.setPointerCapture(e.pointerId); } catch { /* 이미 떨어진 손가락 */ }
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', moved: false };
-    if (!press.touch) { goal = aim(e); press.drag = !(goal && goal.spot); }
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };      /* 손가락도 마우스도 같아요. 톡: 그 자리로 가기, 끌기: 끄는 쪽으로 가기 */
   });
   canvasEl.addEventListener('pointermove', (e) => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch) { if (touches.size === 2) zoomGoal = clamp(pinch.z * pinch.d / spread(), ZOOM.min, ZOOM.max); return; }
     if (build.on) { build.move(e); return; }
     if (!press || e.pointerId !== press.id) { if (free() && e.pointerType === 'mouse') canvasEl.style.cursor = spotAt(e.clientX, e.clientY) ? 'pointer' : ''; return; }
-    if (press.touch) {
-      const dx = e.clientX - press.x, dy = e.clientY - press.y, d = Math.hypot(dx, dy); if (!press.moved && d < 9) return;
-      press.moved = true; goal = null; const k = Math.min(1, d / 48), s = $('stick'); stick.on = true; stick.x = dx / d * k; stick.y = dy / d * k;
-      s.classList.add('on'); s.style.left = `${press.x}px`; s.style.top = `${press.y}px`; s.firstElementChild.style.transform = `translate(${stick.x * 40}px, ${stick.y * 40}px)`;
-    } else if (press.drag) { const g = groundAt(e.clientX, e.clientY); if (g) goal = g; }
+    const dx = e.clientX - press.x, dy = e.clientY - press.y, d = Math.hypot(dx, dy) || 1; if (!press.moved && d < 9) return;
+    press.moved = true; goal = null; const k = Math.min(1, d / 48); stick.on = true; stick.x = dx / d * k; stick.y = dy / d * k; showStick({ x: press.x, y: press.y, dx: stick.x, dy: stick.y });
   });
   const lift = (e) => {
     touches.delete(e.pointerId); if (pinch) { if (!touches.size) pinch = null; return; }
     if (build.on) { build.up(e); return; }
     if (!press || e.pointerId !== press.id) return;
-    if (press.touch && !press.moved && e.type === 'pointerup') goal = aim(e);
+    if (!press.moved && e.type === 'pointerup') goal = aim(e);
     press = null; stick.on = false; stick.x = stick.y = 0; $('stick').classList.remove('on');
   };
   canvasEl.addEventListener('pointerup', lift); canvasEl.addEventListener('pointercancel', lift);
