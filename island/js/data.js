@@ -239,19 +239,21 @@ export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6
 export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };
 export const EMOTES = [['hi', '안녕!'], ['like', '좋아!'], ['haha', '하하하!'], ['party', '축하해!'], ['dance', '둠칫둠칫']];
 
-/* 땅에서 돋아나는 것들: 구역마다 최대 개수와 다시 나는 시간(초) */
+/* 귀한 정도: 나올 확률(아래 pick과 relics.js의 숫자)을 이만큼 거듭제곱해요. 1이면 적힌 그대로, 클수록 귀한 것이 더 드물어요 */
+export const RARITY = 1.5;
+/* 땅에서 돋아나는 것들: 구역마다 최대 개수와 다시 나는 시간(초). 섬 전체에 한꺼번에 많아야 24개예요 */
 export const WILD = {
-  beach: { max: 9, every: 45, pick: [['shell', 56], ['conch', 24], ['seaglass', 18], ['coralpiece', 12], ['starfish', 9], ['pearl', 2]] },
-  forest: { max: 8, every: 45, pick: [['mushroom', 45], ['acorn', 50], ['chestnut', 20], ['feather', 18], ['pinemushroom', 4]] },
-  meadow: { max: 8, every: 45, pick: [['tulip', 50], ['daisy', 50]] },
-  east: { max: 9, every: 45, pick: [['cosmos', 60], ['tulip', 20], ['daisy', 20]] },
-  dig: { max: 5, every: 70, pick: [['sparkle', 1]] },      /* 반짝이는 땅: 삽으로 파면 화석과 공룡 뼈가 나와요 */
-  bug: { max: 5, every: 40, pick: BUGS },
-  ruin: { max: 3, every: 90, pick: [['mound', 1]] },       /* 옛 터: 삽으로 파면 한국사 유물 */
-  chest: { max: 3, every: 100, pick: [['oldbox', 1]] },    /* 낡은 궤짝: 근현대사 */
-  sprout: { max: 3, every: 90, pick: [['pouch', 1]] }      /* 모종 주머니: 식물원 꽃과 나무 */
+  beach: { max: 4, every: 200, pick: [['shell', 56], ['conch', 24], ['seaglass', 18], ['coralpiece', 12], ['starfish', 9], ['pearl', 2]] },
+  forest: { max: 4, every: 200, pick: [['mushroom', 45], ['acorn', 50], ['chestnut', 20], ['feather', 18], ['pinemushroom', 4]] },
+  meadow: { max: 4, every: 200, pick: [['tulip', 50], ['daisy', 50]] },
+  east: { max: 4, every: 200, pick: [['cosmos', 60], ['tulip', 20], ['daisy', 20]] },
+  dig: { max: 2, every: 600, pick: [['sparkle', 1]] },      /* 반짝이는 땅: 삽으로 파면 화석과 공룡 뼈가 나와요 */
+  bug: { max: 3, every: 150, contest: { max: 5, every: 10 }, pick: BUGS },   /* contest: 곤충 대회 날 */
+  ruin: { max: 1, every: 720, pick: [['mound', 1]] },       /* 옛 터: 삽으로 파면 한국사 유물 */
+  chest: { max: 1, every: 720, pick: [['oldbox', 1]] },    /* 낡은 궤짝: 근현대사 */
+  sprout: { max: 1, every: 720, pick: [['pouch', 1]] }      /* 모종 주머니: 식물원 꽃과 나무 */
 };
-export const REGROW = { tree: 10 * 60, pine: 3 * 60, rock: 8 * 60 };   /* 초 */
+export const REGROW = { tree: 15 * 60, pine: 5 * 60, rock: 15 * 60 };   /* 초 */
 
 export const BAG = { start: 16, stack: 10 };
 /* 곰실 상점: 도구. 나머지 물건은 goods.js에서 cost가 있는 것들이에요 */
@@ -324,7 +326,7 @@ export const RESIDENTS = {
     chat: [['낙지는 유리병 뚜껑도 연대. 그래서 뚜껑에 테이프 붙였어.'], ['개구리도 받아! 수영은 잘하니까.'], ['수족관 정말 넓어졌지? 한 바퀴 도는 데 난 사흘 걸려.'], ['가운데 큰 수조는 고래상어 자리야. 아직 비었으면... 부탁해!'], ['서쪽 끝 바다에는 깊은 바다 친구들이, 다리 건너 바다에는 산호 친구들이 살아.']] },
   hedgehog: { room: 'cafe', at: [0, -1.7], first: ['...어서 와. 도치야. 차 마실래?', '...솔방울 차. 마시면 몸이 가벼워져.'],
     chat: [['...오늘 바람 좋더라.'], ['...단골 되면 쿠키 줄게. 아마도.'], ['...혼자 조용히 있어도 괜찮아. 여긴 그런 곳이야.']] },
-  bunny: { first: ['깡충! 난 과수원지기 토밍이야.', '나무 앞에 서서 흔들면 과일이 떨어져. 10분쯤 지나면 다시 열려!'],
+  bunny: { first: ['깡충! 난 과수원지기 토밍이야.', '나무 앞에 서서 흔들면 과일이 떨어져. 15분쯤 지나면 다시 열려!'],
     chat: [['복숭아가 사과보다 비싸게 팔려. 비밀이야!'], ['나무를 옮겨 심어도 열매는 그대로 열려. 신기하지?'], ['당근 심었어? 진짜? 언제 다 자라?'], ['다리 건너에는 체리가 열린대. 먹어 보고 싶다...'], ['설아 생일 잔치 때 뛰느라 다리가 아직도 아파. 깡충!']] },
   penguin: { first: ['펭! 새로 온 친구구나? 난 낚시꾼 뒤뚱이야.', '이 낚싯대 줄게. 물에 비친 그림자 가까이 가서 던져 봐.', '찌가 톡톡 할 땐 참고, 쑥 들어가면 그때 당기는 거야. 펭!'],
     chat: [['강, 연못, 바다마다 사는 물고기가 달라. 펭!'], ['서쪽 끝 바다는 아주 깊어. 이상하게 생긴 애들이 산대. 펭!'], ['다리 건너 동쪽 바다엔 산호가 있어. 알록달록해. 펭!'], ['그림자가 엄청 크면... 두근두근하지 않아? 펭!'], ['성급하게 당기면 다 도망가. 쑥! 할 때까지 기다려.'], ['참돔은 나도 딱 한 번 봤어. 펭...']] },

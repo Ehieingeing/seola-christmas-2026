@@ -17,7 +17,7 @@ import { createSky, moodsOf } from './skyfx.js';
 import { LEAF } from './decor.js';
 import { MOVE } from './lux.js';
 import { WATER, takeOff, followPlane, openCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WATERS, WILD, WINGS, DINOS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
+import { ISLAND, EVENT_ISLAND, ITEMS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, TOWN, BOOK, HELLO, today } from './data.js';
 import { save, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit, cloud } from './sync.js';
 import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, isOpen, bridgeBuilt, giveBridge, giveSite, edit, me, live, cropOf, growth, sprinkle } from './net.js';
@@ -191,7 +191,8 @@ async function start() {
   let fullAt = -9;
   function bagFull() { if (clock - fullAt > 4) { fullAt = clock; tip('가방이 꽉 찼어요! 곰실 상점에서 팔고 오세요'); audio.nibble(); } }
   /* 박물관에 아직 없고 나한테도 없는 것이 더 잘 나와요 */
-  const scarce = (list) => weigh(list.map(([id, w]) => [id, w * (world.museum[id] ? .3 : countOf(id) ? .4 : 1)]));
+  const rarer = (list) => list.map(([id, w]) => [id, w ** RARITY]);
+  const scarce = (list) => weigh(rarer(list).map(([id, w]) => [id, w * (world.museum[id] ? .3 : countOf(id) ? .4 : 1)]));
   /* 반짝이는 땅: 절반쯤은 공룡 뼈. 모으던 공룡의 빠진 뼈가 더 잘 나와요 */
   function digUp() {
     if (Math.random() < .42) return scarce(DIG_FOSSIL);
@@ -233,7 +234,7 @@ async function start() {
         audio.knock(); bits.burst([x, .4, z], 26, colors, { speed: 3.2, up: 3, life: 1 }); collect(f); audio.fanfare(); player.hop(.9, true); if (ITEMS[f].dino) boneNews(f); if (id === 'mound') goalStep('relic');
       }
       else { if (!collect(id)) return; player.hop(.35); }
-      removeThing(t); if (t.zone) { const w = zoneOf(t.zone); w.n--; w.at = now(); touch(); }
+      removeThing(t); if (t.zone) { took(t.zone); touch(); }
     };
     things.add(t); return t;
   }
@@ -248,17 +249,24 @@ async function start() {
   }
   /* 날씨와 시간에 맞는 것만, 좋아하는 때에는 더 자주 */
   const inSeason = (list) => list.filter(([id]) => fits(ITEMS[id].when, air)).map(([id, w, rare]) => [id, w * liking(id, air), rare]);
-  const zoneOf = (zone) => (save.wild[zone] && Number.isFinite(save.wild[zone].n) ? save.wild[zone] : (save.wild[zone] = { n: WILD[zone].max, at: now() }));
+  const zoneOf = (zone) => (save.wild[zone] && Number.isFinite(save.wild[zone].n) && Number.isFinite(save.wild[zone].at) ? save.wild[zone] : (save.wild[zone] = { n: WILD[zone].max, at: now() }));
+  const paceOf = (zone) => (contest.kind() === zone && WILD[zone].contest) || WILD[zone];      /* 대회 날에는 벌레가 부지런해요 */
+  /* 하나 없어짐: 꽉 차 있었을 때만 시간을 새로 재요. 여러 개를 이어서 주워도 기다린 시간은 그대로예요 */
+  function took(zone) { const s = zoneOf(zone); if (s.n >= paceOf(zone).max) s.at = now(); s.n = Math.max(0, s.n - 1); }
+  const pickOf = (zone) => { const list = zone === 'bug' || zone === 'forest' ? inSeason(WILD[zone].pick) : WILD[zone].pick; return paceOf(zone) === WILD[zone] ? rarer(list) : list; };
   function sprout(zone) {
     const used = [...things].filter((t) => t.zone === zone), free = land.wild[zone].filter((p) => used.every((t) => Math.hypot(t.x - p.x, t.z - p.z) > .5) && Math.hypot(p.x - here().x, p.z - here().z) > 3 && !town.covered(p.x, p.z));
     if (!free.length) return false;
-    const p = any(free); placeThing(weigh(zone === 'bug' || zone === 'forest' ? inSeason(WILD[zone].pick) : WILD[zone].pick), p.x, p.z, { zone }); return true;
+    const p = any(free); placeThing(weigh(pickOf(zone)), p.x, p.z, { zone }); return true;
   }
-  const sproutAll = () => Object.entries(WILD).forEach(([zone, w]) => { const s = zoneOf(zone); s.n = clamp(Math.floor(s.n + (now() - s.at) / w.every), 0, w.max); s.at = now(); for (let i = 0; i < s.n; i++) sprout(zone); });
+  const sproutAll = () => Object.keys(WILD).forEach((zone) => {
+    const s = zoneOf(zone), w = paceOf(zone), more = Math.max(0, Math.floor((now() - s.at) / w.every)); s.n = clamp(Math.floor(s.n) + more, 0, w.max); s.at = s.n >= w.max ? now() : Math.min(now(), s.at + more * w.every);
+    for (let i = 0; i < s.n; i++) sprout(zone);
+  });
   let growAt = 0;
   function grow() {
     if (clock < growAt) return; growAt = clock + 2;
-    Object.entries(WILD).forEach(([zone, w]) => { const s = zoneOf(zone); const every = zone === 'bug' && contest.kind() === 'bug' ? w.every / 4 : w.every; if (s.n < w.max && now() - s.at > every && sprout(zone)) { s.n++; s.at = now(); touch(); } });
+    Object.keys(WILD).forEach((zone) => { const s = zoneOf(zone), w = paceOf(zone); if (s.n < w.max && now() - s.at > w.every && sprout(zone)) { s.n++; s.at = now(); touch(); } });
     town.tick();
   }
 
@@ -280,8 +288,8 @@ async function start() {
     if ((save.next[r.id] || 0) > now()) { audio.knock(); player.hop(.3); tip(`조금 쉬게 해 주세요. ${Math.ceil((save.next[r.id] - now()) / 60)}분쯤 뒤에 다시 나와요`); return; }
     r.hits = (r.hits || 0) + 1; r.bounce = 1; shaking = clock + .5; audio.knock(); player.hop(.4);
     bits.burst([r.x, .8, r.z + .7], 12, ['#C8CCDA', '#B4B9CB', '#FFFDF6'], { speed: 2.6, up: 2, life: .8 });
-    const luck = Math.random(), rare = r.bx > 15 ? .1 : .04;      /* 옮겨도 처음 있던 곳의 바위예요 */
-    if (luck < rare) dropFrom(r, 'crystal', 1); else if (luck < .3) { coins(10); audio.coin(); note('coin', `${ISLAND.coin} 10개`); } else dropFrom(r, luck > .74 ? scarce(MINERALS) : 'stone', 1);
+    const luck = Math.random(), rare = r.bx > 15 ? .05 : .02;      /* 옮겨도 처음 있던 곳의 바위예요 */
+    if (luck < rare) dropFrom(r, 'crystal', 1); else if (luck < .3) { coins(10); audio.coin(); note('coin', `${ISLAND.coin} 10개`); } else dropFrom(r, luck > .88 ? scarce(MINERALS) : 'stone', 1);
     if (r.hits >= 4) { r.hits = 0; save.next[r.id] = now() + REGROW.rock; touch(); }
   }
 
@@ -653,7 +661,7 @@ async function start() {
   function toggleBuild() { if (build.on) build.close(); else if (free()) openBuild(); }
   const worldChanged = () => {
     const fresh = town.sync(); tidyRoom(); settleAt = Math.min(settleAt, clock + .4);
-    things.forEach((t) => { if (t.zone && town.covered(t.x, t.z)) { removeThing(t); const w = zoneOf(t.zone); w.n = Math.max(0, w.n - 1); w.at = now(); } });
+    things.forEach((t) => { if (t.zone && town.covered(t.x, t.z)) { removeThing(t); took(t.zone); } });
     if (!firstWorld) fresh.forEach((b) => { if (!room && Math.abs(b.x - pos.x) < 40) bits.burst([b.x, 2.2, b.z], 50, CONFETTI, { speed: 4.2, life: 1.8 }); if (b.t.k === 'site' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(TOWN[b.t.data.f].name, '이', '가')} 문을 열었어요!`, 5000), 1500); } });
     if (bridgeBuilt() && !opening) { if (!land.bridge.on) { land.bridge.set(true); if (!firstWorld) { audio.fanfare(); tip('짜잔! 다 같이 모은 솔방울로 동쪽 다리가 놓였어요!'); } } if (!save.goals.bridge && save.goals.office) { if (firstWorld) { save.goals.bridge = 1; touch(); } else goalStep('bridge'); } }
     firstWorld = false; drawGoal(); panels.refresh(); build.redraw();

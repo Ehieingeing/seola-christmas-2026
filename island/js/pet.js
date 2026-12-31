@@ -63,7 +63,7 @@ export function createPets({ audio, bits, coins, tip, panels, cast, scene, getRo
   function hunt() {
     if (!mine || mine.path || mine.wait || getRoom() || !free() || !save.kit || level() < 2 || hungry() || today().found >= level()) return; const spot = dig.pick(mine.x, mine.z); if (!spot) { huntAt = clock + 25; return; }
     const way = route(mine.x, mine.z, spot.x, spot.z); if (!way || !way.length || way.length > 60) { huntAt = clock + 25; return; }
-    huntAt = clock + 170 + Math.random() * 90; voice(); mine.nap(false); mine.s.hop(.6); tip(`${josa(p().name, '이', '가')} 킁킁... 무언가 찾았나 봐요!`, 3200); mine.quick = 3.4; mine.path = way.map((q) => ({ x: q.x, z: q.z }));
+    huntAt = clock + 600 + Math.random() * 300; voice(); mine.nap(false); mine.s.hop(.6); tip(`${josa(p().name, '이', '가')} 킁킁... 무언가 찾았나 봐요!`, 3200); mine.quick = 3.4; mine.path = way.map((q) => ({ x: q.x, z: q.z }));
     mine.then = () => { today().found++; touch(); dig.place(spot.x + .75, spot.z); voice(); mine.s.hop(.9); bits.burst([spot.x + .75, .4, spot.z], 22, [PAPER.yellow, '#FFFDF6'], { speed: 2.4, up: 2.4, life: 1.1 }); mine.wait = clock + 40; tip(`${josa(p().name, '이', '가')} 반짝이는 땅을 찾았어요! 삽으로 파 보세요`, 4600); };
   }
   function back() { mine.wait = 0; const way = route(mine.x, mine.z, pos.x, pos.z); if (way && way.length && Math.hypot(mine.x - pos.x, mine.z - pos.z) > 1.4) { mine.quick = 5.5; mine.path = way.slice(0, 60).map((q) => ({ x: q.x, z: q.z })); } else mine.trail.length = 0; }
