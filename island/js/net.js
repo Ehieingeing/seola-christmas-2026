@@ -1,6 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
-import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FARM, FLOWERS, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
+import { HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, TOWN, TREES, CROPS, FARM, FLOWERS, GROW, SPRINKLE, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -44,7 +44,7 @@ function takeWorld(w) {
   world.bridge = int(o.bridge, 0, BRIDGE_COST); world.rev = num(o.rev, 1e15) || 0; if (num(o.now, 1e11)) world.skew = o.now - Date.now() / 1000;
   if (o.full) world.things = new Map([...world.things].filter(([, t]) => t.temp));
   list(o.things).forEach((t) => { const q = t.gone ? null : tidyThing(t); if (q) world.things.set(q.id, q); else world.things.delete(t.id); });
-  world.museum = {}; list(o.museum).forEach((m) => { if (pick(m.i, ITEMS)) world.museum[m.i] = { n: line(m.n, TEXT.name) || '친구', v: who(m.v) }; });
+  world.museum = {}; list(o.museum).forEach((m) => { if (pick(m.i, ITEMS)) world.museum[m.i] = { n: line(m.n, TEXT.name) || '친구', v: who(m.v), at: Number.isFinite(m.at) ? m.at : 0, w: Number.isFinite(m.w) ? m.w : 0 }; });
   world.posts = list(o.posts).map((p) => ({ id: p.id, owner: line(p.owner, 16), who: who(p.who), name: line(p.name, TEXT.name) || '친구', body: line(p.body, TEXT.post), color: int(p.color, 0, NOTE_COLORS.length - 1), at: Date.parse(p.at) || 0 }));
 }
 
@@ -85,7 +85,8 @@ const device = {
     });
     this.write(w); return out;
   },
-  island_donate(b) { const w = this.read(); if (w.museum.some((m) => m.i === b.p_item)) return 'taken'; w.museum.push({ i: b.p_item, n: b.p_name, v: b.p_who }); this.write(w); return 'ok'; },
+  island_donate(b) { const w = this.read(); if (w.museum.some((m) => m.i === b.p_item)) return 'taken'; w.museum.push({ i: b.p_item, n: b.p_name, v: b.p_who, at: Date.now() / 1000 }); this.write(w); return 'ok'; },
+  island_sprinkle(b) { const w = this.read(), m = w.museum.find((q) => q.i === b.p_item), t = Date.now() / 1000; if (!m) return 'no'; if (m.w && t - m.w < SPRINKLE) return 'wait'; m.w = t; m.at -= SPRINKLE; this.write(w); return 'ok'; },
   island_post(b) { const w = this.read(); w.posts = [{ id: Date.now(), owner: me.id, who: b.p_who, name: b.p_name, body: b.p_body, color: b.p_color, at: new Date().toISOString() }, ...w.posts].slice(0, 60); this.write(w); return 'ok'; },
   island_unpost(b) { const w = this.read(); w.posts = w.posts.filter((p) => p.id !== b.p_id || p.owner !== me.id); this.write(w); return 'ok'; },
   /* scores: 사람마다 하루에 한 줄 { o, w, n, d: 날짜, s: 점수, t: 때 } */
@@ -169,6 +170,12 @@ export const addThing = (kind, data, x, z, r = 0, ref) => edit({ op: 'add', kind
 export const moveThing = (t, x, z, r = 0) => edit({ op: 'move', id: t.id, ...spotOf(t.k, t.data, x, z, r) });
 export const setHome = (data) => { const h = myHouse(); return h ? edit({ op: 'set', id: h.id, data }) : Promise.resolve('no'); };
 export const donate = (id) => change('island_donate', { p_key: save.key, p_who: save.who, p_name: myName(), p_item: id });
+/* 식물원: 심은 때(at, 물을 준 만큼 앞당겨져요)와 마지막으로 물 준 때(w)로 얼마나 자랐는지 재요. 서버가 아직 시간을 안 알려 주면 다 자란 모습 */
+export function growth(id) {
+  const m = world.museum[id], all = GROW[ITEMS[id].kind]; if (!m || !m.at || !all) return { stage: 2, left: 0, dry: false, wet: 0 };
+  const t = serverNow(), q = (t - m.at) / all, wet = m.w ? Math.max(0, m.w + SPRINKLE - t) : 0; return { stage: q >= 1 ? 2 : q >= .4 ? 1 : 0, left: Math.max(0, m.at + all - t), dry: !wet, wet };
+}
+export const sprinkle = (id) => change('island_sprinkle', { p_key: save.key, p_item: id });
 export const giveSite = (t, n) => change('island_give', { p_id: t.id, p_n: n });
 export const writePost = (body, color) => change('island_post', { p_key: save.key, p_who: save.who, p_name: myName(), p_body: body, p_color: color });
 export const removePost = (id) => change('island_unpost', { p_key: save.key, p_id: id });

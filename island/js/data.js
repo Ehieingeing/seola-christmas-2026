@@ -1,8 +1,10 @@
 /* 종이섬 내용: 아이템, 주민, 할 일. 여기만 고치면 섬 내용이 바뀌어요 (가구·벽지·바닥·상점 물건은 goods.js) */
 import { FURNITURE, SURFACE, STYLE, SNACK, OLD_GROUP, PAPERS, FLOORS } from './goods.js';
 import { FISH } from './fish.js';
+import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './relics.js';
 export { GROUPS } from './goods.js';
 export { CATCH, WATERS } from './fish.js';
+export { WINGS, DINOS, GROW, SPRINKLE, DIG_FOSSIL, MINERALS, FINDS, bonesOf } from './relics.js';
 
 export const ISLAND = { name: '종이섬', coin: '솔방울' };
 export const EVENT_ISLAND = { url: '../?open&from=island', name: '설아네 생일 마을', note: '이벤트 섬' };
@@ -47,6 +49,9 @@ export const ITEMS = {
 
   /* 나머지 물고기는 fish.js에 있어요 */
   ...FISH,
+
+  /* 박물관 수집품과 새 요리, 재료는 relics.js에 있어요 */
+  ...COLLECTION,
 
   boot: { name: '헌 장화', kind: 'etc', price: 10, note: '누가 잃어버린 걸까요? 한 짝뿐이에요.' },
 
@@ -120,8 +125,10 @@ export const ITEMS = {
 Object.entries(OLD_GROUP).forEach(([id, g]) => { ITEMS[id].group = g; });
 Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE);
 /* 도감에 올라가는 것 (씨앗과 묘목, 벽지와 바닥, 며칠 동안만 받는 물건은 빼요) */
-export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor'].includes(ITEMS[id].kind) && !ITEMS[id].event);
-export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'floor'].includes(ITEMS[id].kind);
+Object.assign(KINDS, NEW_KINDS);
+export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery'].includes(ITEMS[id].kind) && !ITEMS[id].event);
+export const isKeepsake = (id) => KEEPSAKE.includes(ITEMS[id].kind);
+export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'floor', 'grocery', ...KEEPSAKE].includes(ITEMS[id].kind);
 
 /* ---------- 마을 꾸미기 ---------- */
 /* 밭: 물을 한 번 주면 남은 시간이 절반이 돼요. sec는 심고 나서 다 자랄 때까지(초) */
@@ -161,7 +168,7 @@ export function sizeOf(kind, data = {}) {
 }
 /* 마을 사업: 자리를 먼저 정하고, 다 같이 솔방울을 모으면 문을 열어요. cost는 design/supabase-island.sql의 값과 같아야 해요 */
 export const TOWN = {
-  museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: ['fossil', 'rock', 'beach', 'forest', 'flower'], note: '화석과 섬에서 찾은 것들을 기증해서 함께 채워요.' },
+  museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: Object.values(WINGS).flatMap((w) => w.kinds), note: '화석관, 역사 수집품관, 식물원, 식품관을 함께 채우고, 역사관에서 공부도 해요.' },
   aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.' },
   cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' }
 };
@@ -175,7 +182,7 @@ export const MILL = {
     { dish: 'pumpkinsoup', need: { pumpkin: 3, wheat: 1 } }, { dish: 'bungeo', need: { wheat: 3, pumpkin: 1 } }, { dish: 'fruitbasket', need: { apple: 2, peach: 1, cherry: 2 } }, { dish: 'birthdaycake', need: { wheat: 2, strawberry: 2, cherry: 1 } }
   ]
 };
-export const DONATE_REWARD = 60;
+export const DONATE_REWARD = 60, DINO_REWARD = 600;
 /* 섬 별점: 점수를 넘으면 별이 늘고, 사람마다 한 번씩 선물을 받아요 */
 export const STARS = [0, 40, 110, 220, 380];
 export const POINTS = { house: 15, site: 40, tree: 3, decor: 3, fence: .5, path: .3, field: 2, flower: 1, museum: 4 };
@@ -190,6 +197,11 @@ export const RECIPES = {
   salad: { carrot: 1, tomato: 1 }, pumpkinsoup: { pumpkin: 2 }, strawcake: { strawberry: 2, peach: 1 }, juice: { apple: 1, orange: 1, peach: 1 }, jelly: { acorn: 3 }, grill: { mackerel: 1, branch: 1 }, bungeo: { crucian: 1, acorn: 1 }, muchim: { octopus: 1, orange: 1 }, yeonpo: { octopus: 1, mushroom: 1 }
 };
 Object.entries(FURNITURE).forEach(([id, f]) => { if (f.make) RECIPES[id] = f.make; });
+/* 새 요리 값: 재료 값보다 조금 비싸게 */
+Object.entries(DISH_NEEDS).forEach(([id, need]) => { RECIPES[id] = need; ITEMS[id].price = Math.round(Object.entries(need).reduce((t, [x, n]) => t + (ITEMS[x].price || ITEMS[x].cost) * n, 0) * .125 + 2) * 10; });
+/* 전시할 수 있는 것: 요리는 직접 만든 것만 받아요 */
+export const wingItems = (w) => Object.keys(ITEMS).filter((id) => WINGS[w].kinds.includes(ITEMS[id].kind) && (ITEMS[id].kind !== 'food' || RECIPES[id]));
+export const takenBy = (f) => (f === 'museum' ? Object.keys(WINGS).flatMap(wingItems) : Object.keys(ITEMS).filter((id) => TOWN[f].takes.includes(ITEMS[id].kind)));
 export const MEAL = { sec: 90, speed: 1.3 };     /* 요리를 먹으면 잠깐 빨라져요 */
 
 /* 집: 텐트는 공짜, 조금만 모으면 바로 큰 집이 돼요 */
@@ -215,13 +227,16 @@ export const EMOTES = [['hi', '안녕!'], ['like', '좋아!'], ['haha', '하하�
 
 /* 땅에서 돋아나는 것들: 구역마다 최대 개수와 다시 나는 시간(초) */
 export const WILD = {
-  beach: { max: 9, every: 20, pick: [['shell', 60], ['conch', 26], ['starfish', 9]] },
-  forest: { max: 8, every: 20, pick: [['mushroom', 45], ['acorn', 55]] },
+  beach: { max: 9, every: 20, pick: [['shell', 56], ['conch', 24], ['seaglass', 18], ['coralpiece', 12], ['starfish', 9], ['pearl', 2]] },
+  forest: { max: 8, every: 20, pick: [['mushroom', 45], ['acorn', 50], ['chestnut', 20], ['feather', 18], ['pinemushroom', 4]] },
   meadow: { max: 8, every: 20, pick: [['tulip', 50], ['daisy', 50]] },
   east: { max: 9, every: 20, pick: [['cosmos', 60], ['tulip', 20], ['daisy', 20]] },
-  dig: { max: 3, every: 100, pick: [['sparkle', 1]] }      /* 반짝이는 땅: 삽으로 파면 화석이 나와요 */
+  dig: { max: 5, every: 70, pick: [['sparkle', 1]] },      /* 반짝이는 땅: 삽으로 파면 화석과 공룡 뼈가 나와요 */
+  bug: { max: 5, every: 40, pick: BUGS },
+  ruin: { max: 3, every: 90, pick: [['mound', 1]] },       /* 옛 터: 삽으로 파면 한국사 유물 */
+  chest: { max: 3, every: 100, pick: [['oldbox', 1]] },    /* 낡은 궤짝: 근현대사 */
+  sprout: { max: 3, every: 90, pick: [['pouch', 1]] }      /* 모종 주머니: 식물원 꽃과 나무 */
 };
-export const DIG = [['ammonite', 30], ['trilobite', 26], ['footprint', 20], ['amber', 14], ['dinoskull', 10]];
 export const REGROW = { tree: 2 * 60, pine: 60, rock: 2 * 60 };   /* 초 */
 
 export const BAG = { start: 16, stack: 10 };
@@ -249,7 +264,12 @@ export const GOALS = [
   { id: 'town', text: '사무소에서 마을 사업에 솔방울 보태기', reward: 150 },
   { id: 'donate', text: '박물관이나 수족관에 하나 기증하기', reward: 200 },
   { id: 'bridge', text: '다 같이 동쪽 다리 놓기', reward: 200 },
-  { id: 'sheep', text: '다리 건너 몽글 만나기', reward: 300 }
+  { id: 'sheep', text: '다리 건너 몽글 만나기', reward: 300 },
+  { id: 'study', text: '박물관 역사관에서 도장 하나 받기', reward: 200 },
+  { id: 'relic', text: '흙무더기 옛 터를 파서 유물 찾기', reward: 150 },
+  { id: 'kitchen', text: '요리를 만들어 식품관에 전시하기', reward: 200 },
+  { id: 'garden', text: '식물원에서 자라는 식물에 물 주기', reward: 150 },
+  { id: 'dino', text: '공룡 뼈를 다 모아 화석관에 세우기', reward: 500 }
 ];
 
 /* 건물을 지키는 친구들 (그림은 js/villagers.js) */

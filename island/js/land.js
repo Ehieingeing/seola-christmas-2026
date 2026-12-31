@@ -438,7 +438,7 @@ export function buildIsland(scene) {
   const wild = {
     beach: slots(26, (x, z) => !inside(GRASS, x, z) && inside(outline(-1.1), x, z) && z > 8 && !wet(x, z, .6) && Math.abs(x) > 2.4 && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > (c.r || 3) + .9)),
     forest: slots(24, (x, z) => x < 9 && z < -10.5 && free(x, z)), meadow: slots(24, (x, z) => x < 10 && z > -9 && free(x, z)), east: slots(24, (x, z) => x > 19 && free(x, z)),
-    dig: slots(30, (x, z) => x < 10 && free(x, z, .7))
+    dig: slots(30, (x, z) => x < 10 && free(x, z, .7)), bug: slots(30, (x, z) => x < 10 && free(x, z)), ruin: slots(22, (x, z) => x < 10 && free(x, z, .8)), chest: slots(22, (x, z) => x < 10 && free(x, z, .8)), sprout: slots(22, (x, z) => x < 10 && z > -11 && free(x, z, .6))
   };
   spare.forEach((c) => colliders.splice(colliders.indexOf(c), 1));
   const heaven = sky(); scene.add(heaven.dome, heaven.group); heaven.sleigh.visible = false;

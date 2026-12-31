@@ -12,7 +12,7 @@ const WHO_KEY = `seola-island-visitor${SUFFIX}`, slotOf = (who) => `seola-island
 const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: {}, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -36,6 +36,8 @@ export function clean(raw) {
   Object.entries(obj(raw.mail)).slice(-160).forEach(([id, v]) => { if (id.length <= 32 && num(v, 0, 7)) s.mail[id] = num(v, 0, 7); });
   /* 풍차 방앗간 대회: 최고 점수, 받은 메달 수, 트로피, 오늘 솔방울을 받은 판 수, 순위 상품을 받은 날 */
   const w = obj(raw.mill); s.mill = { best: num(w.best, 0, 9999), medal: num(w.medal, 0, 3), cup: num(w.cup, 0, 1), day: typeof w.day === 'string' ? w.day.slice(0, 8) : '', n: num(w.n, 0, 99), got: Object.fromEntries(Object.keys(obj(w.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])) };
+  /* 역사관: 도장을 받은 시대, 열다섯 개를 다 모았는지, 오늘의 퀴즈 상품을 받은 날, 최고 점수 */
+  const h = obj(raw.study); s.study = { done: Object.fromEntries(Object.keys(obj(h.done)).filter((e) => /^[a-z]{2,12}$/.test(e)).slice(0, 40).map((e) => [e, 1])), all: num(h.all, 0, 1), day: typeof h.day === 'string' ? h.day.slice(0, 10) : '', best: num(h.best, 0, 10) };
   s.at = num(raw.at, 0, 1e14);
   return s;
 }
