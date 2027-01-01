@@ -1,11 +1,12 @@
 /* 꾸미기에서 놓는 곳마다 다른 일: 섬 위(townPlace)와 우리 집 안(homePlace). 값 치르기와 되돌려 받기도 여기서 해요 */
-import { ITEMS, TOWN, BRIDGES, HOME, costOf, footOf, nextTurn } from './data.js';
+import { ITEMS, TOWN, BRIDGES, HOME, planOf, withPlan, costOf, footOf, nextTurn } from './data.js';
 import { save, addItem as addItem_, spend as spend_, countOf, touch } from './save.js';
 import { designOf, redo, loanable, wanted } from './guests.js';
 import { me, world, myHouse, siteOf, isOpen, bridges, spanDone, canSpan, addThing, moveThing, edit, setHome } from './net.js';
 import { stars } from './town.js';
 import { riverX } from './land.js';
 import { row } from './dye.js';
+import { tiny, surface, settle, perched, carry, load, reach, overAt, sideOf } from './perch.js';
 
 const FAIL = { taken: '방금 다른 친구가 먼저 자리를 잡았어요!', limit: '한 사람이 놓을 수 있는 만큼 다 놓았어요', wait: '아직 놓는 중이에요. 잠깐만요!', offline: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요', no: '지금은 할 수 없어요', full: '섬에 놓을 수 있는 다리를 다 놓았어요', busy: '지금 공사 중인 다리부터 완성해 주세요' };
 export const failText = (r) => FAIL[r] || FAIL.offline;
@@ -76,14 +77,16 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     }
   };
   /* 집 안: 가구 목록을 통째로 바꿔 저장해요 */
-  const handle = (q) => ({ id: q.join(), k: 'decor', data: q[4] ? { i: q[0], c: q[4] } : { i: q[0] }, x: q[1], z: q[2], r: q[3] });
+  const handle = (q) => ({ id: q.join(), k: 'decor', data: { i: q[0], ...(q[4] ? { c: q[4] } : {}), ...(q[5] ? { f: q[5] } : {}) }, x: q[1], z: q[2], r: q[3] });
   /* 우리 집과 주민 방이 같이 써요. mine: 지금 꾸밈 · write(바뀐 것): 저장 · lent: 빌려 쓰는 가구라 가방과 솔방울을 건드리지 않아요 (주민 방) */
   function indoor({ past: pastHome, mine, write, lent }) {
   const pay = lent ? () => {} : pay_, addItem = lent ? () => true : addItem_, spend = lent ? () => true : spend_;
   const items = () => (mine() ? mine().items : []), store = (list) => write({ items: list });
-  /* 가구 한 줄을 빼고(out) 한 줄을 더해요(add). 되돌리기에 써요 */
-  const swap = (out, add) => { let list = items(); if (out) { if (!list.some((q) => q.join() === out)) return 'gone'; list = list.filter((q) => q.join() !== out); } else if (list.length >= HOME.items) return 'gone'; return store(add ? [...list, add] : list); };
-  const rowOf = (h) => row(h.data.i, h.x, h.z, h.r, h.data.c);
+  /* 가구 몇 줄을 빼고(out) 몇 줄을 더해요(add). 되돌리기에 써요 */
+  const swap = (out, add) => { const gone = out.map((q) => q.join()), list = items(); if (gone.some((o) => !list.some((q) => q.join() === o)) || add.length > out.length && list.length + add.length - out.length > (getRoom() && getRoom().max || HOME.items)) return 'gone'; return store([...list.filter((q) => !gone.includes(q.join())), ...add]); };
+  /* 들고 있는 것을 뺀 나머지 · 탁자 위에 올라가 있는 것들 */
+  const rest = (t) => (t.from ? items().filter((q) => q.join() !== t.from.id) : items()), ridersOf = (id) => { const list = items(), on = perched(list); return list.filter((q) => on.has(q) && on.get(q).base.join() === id); };
+  const rowOf = (h) => row(h.data.i, h.x, h.z, h.r, h.data.c, h.data.f);
   /* 인테리어 바꾸기: 고르면 방에 먼저 입혀 보고, 마음에 들면 한꺼번에 바꿔요. 없는 벽지와 바닥은 그때 사요 */
   const wrapId = (key, i) => { const p = HOME[key][i]; return p.id ? `${key === 'paper' ? 'wp' : 'fl'}-${p.id}` : null; };
   const interior = {
@@ -102,32 +105,37 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
   };
   const roomPlace = {
     past: pastHome, turns: (h) => !ITEMS[h.data.i].wall, keeps: () => !lent, spin: (h) => spin(roomPlace, (q, r) => items().map(handle).find((v) => v.data.i === q.data.i && v.x === q.x && v.z === q.z && v.r === r) || null)(h),
-    inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, tabs: ['paper', 'floor', 'curtain', 'light', 'decor', 'move'], look: interior, test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
+    inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, get tabs() { const p = getRoom() && getRoom().part; return lent ? ['want', 'furn', 'prop', 'hang', 'yard', 'paper', 'floor', 'curtain', 'light', 'move'] : p === 'r' || p === 'g' ? ['floor', 'decor', 'move'] : p === 'b' ? ['paper', 'floor', 'light', 'decor', 'move'] : ['paper', 'floor', 'curtain', 'light', 'decor', 'move']; }, look: interior,
+    /* 옥상에는 섬에만 놓는 큰 장식도 놓을 수 있어요 (타는 것만 빼고). 벽에 거는 것은 못 놓아요 */
+    allows: (id) => (getRoom().part === 'r' ? !ITEMS[id].wall && !ITEMS[id].ride : !ITEMS[id].out), test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
     /* 가구도 윗부분을 눌러서 고를 수 있게 (깔개와 벽 장식은 0) */
     tall: (h) => { const i = ITEMS[h.data.i]; return i.wall || i.flat ? 0 : Math.min(i.tall || .95, 2.2); },
+    /* 탁자 위와 옆벽 (perch.js). aim: 가리킨 자리 · perch: 탁자 위의 빈자리로 맞추기 · over: 화면에서 눌린 것 · lift: 놓인 높이 */
+    aim: (t, ray) => reach(getRoom(), rest(t), t.data.i, ray), perch: (t, x, z) => (tiny(t.data.i) ? settle(rest(t), x, z) : null),
+    over(px, py, project) { const q = overAt(getRoom(), items(), px, py, project); return q ? handle(q) : null; }, lift(h) { const q = [...perched(items())].find(([a]) => a.join() === h.id); return q ? q[1].y : 0; },
     /* 지금 있는 층에 놓인 이 가구 (보관 상자 옮기기) */
     find: (i) => items().map(handle).find((h) => h.data.i === i) || null,
     at(x, z) {
       /* 벽을 눌렀으면 벽에 건 것부터 찾아요 */
-      const wall = z < .3 - getRoom().d / 2, hung = items().map(handle).find((h) => ITEMS[h.data.i].wall && Math.abs(h.x - x) < (ITEMS[h.data.i].w || 1) / 2 + .1); if (wall && hung) return hung;
-      const l = items().map(handle).filter((h) => { const [w, d] = footOf('decor', h.data, h.r); return Math.abs(h.x - x) < w / 2 + .15 && Math.abs(h.z - z) < d / 2 + .25; }); return l.sort((a, b) => (ITEMS[a.data.i].flat || 0) - (ITEMS[b.data.i].flat || 0)).filter((h) => !ITEMS[h.data.i].wall)[0] || null;
+      const wall = z < .3 - getRoom().d / 2, on = perched(items()), hung = items().map(handle).find((h) => ITEMS[h.data.i].wall && !sideOf(h.r) && Math.abs(h.x - x) < (ITEMS[h.data.i].w || 1) / 2 + .1); if (wall && hung) return hung;
+      const l = items().filter((q) => !on.has(q)).map(handle).filter((h) => { const [w, d] = footOf('decor', h.data, h.r); return Math.abs(h.x - x) < w / 2 + .15 && Math.abs(h.z - z) < d / 2 + .25; }); return l.sort((a, b) => (ITEMS[a.data.i].flat || 0) - (ITEMS[b.data.i].flat || 0)).filter((h) => !ITEMS[h.data.i].wall)[0] || null;
     },
     canMove: () => true, canErase: () => true, whyNot: () => FAIL.no, houseTools: () => [],
-    grab: (h) => ({ kind: 'decor', data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
-    async put(t, x, z, r) { const next = row(t.data.i, x, z, r, t.data.c); pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick();
-      if (t.from) { const old = rowOf(t.from); if (old.join() !== next.join()) pastHome.add('있던 자리로 되돌렸어요', () => swap(next.join(), old)); } else pastHome.add(lent ? '놓은 것을 창고로 돌려보냈어요' : '놓은 것을 가방에 도로 넣었어요', async () => { const q = await swap(next.join(), null); if (q === 'ok') pay(t, 1); return q; }); return true; },
-    erase(h) { const old = rowOf(h); addItem(h.data.i); if (h.data.i === 'storagebox') tip('보관 상자를 가방에 넣었어요. 안에 든 물건은 그대로 있어요'); else if (h.data.c && !lent) tip('가방에 넣으면 칠한 색이 지워져서 원래 색으로 돌아가요'); return store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); return false; } pastHome.add('치운 것을 제자리에 되돌렸어요', async () => { if (!spend(h.data.i)) return 'gone'; const q = await swap(null, old); if (q !== 'ok') addItem(h.data.i); return q; }); return true; }); }
+    grab: (h) => ({ kind: 'decor', data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r, cargo: surface(h.data.i) ? load(items(), rowOf(h)) : null }),
+    async put(t, x, z, r) { const next = row(t.data.i, x, z, r, t.data.c, t.data.f), old = t.from && rowOf(t.from), trip = old && surface(t.data.i) ? carry(items(), old, x, z, r) : [], outs = old ? [old, ...trip.map((q) => q[0])] : [], gone = outs.map((q) => q.join()), adds = [next, ...trip.map((q) => q[1])]; pay(t, -1); const res = await store([...items().filter((q) => !gone.includes(q.join())), ...adds]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick();
+      if (t.from) { if (old.join() !== next.join()) pastHome.add('있던 자리로 되돌렸어요', () => swap(adds, outs)); } else pastHome.add(lent ? '놓은 것을 창고로 돌려보냈어요' : '놓은 것을 가방에 도로 넣었어요', async () => { const q = await swap([next], []); if (q === 'ok') pay(t, 1); return q; }); return true; },
+    erase(h) { const old = [rowOf(h), ...(surface(h.data.i) ? ridersOf(h.id) : [])], gone = old.map((q) => q.join()); old.forEach((q) => addItem(q[0])); if (old.length > 1) tip('위에 올려 둔 것도 같이 가방에 넣었어요'); else if (h.data.i === 'storagebox') tip('보관 상자를 가방에 넣었어요. 안에 든 물건은 그대로 있어요'); else if ((h.data.f || '').includes('.') && !lent) tip('물고기들은 물가로 돌아갔어요. 어항을 다시 놓으면 또 고를 수 있어요'); else if (h.data.c && !lent) tip('가방에 넣으면 칠한 색이 지워져서 원래 색으로 돌아가요'); return store(items().filter((q) => !gone.includes(q.join()))).then((r) => { if (r !== 'ok') { old.forEach((q) => spend(q[0])); tip(failText(r)); return false; } pastHome.add('치운 것을 제자리에 되돌렸어요', async () => { const got = []; for (const q of old) { if (!spend(q[0])) { got.forEach((i) => addItem(i)); return 'gone'; } got.push(q[0]); } const r2 = await swap([], old); if (r2 !== 'ok') got.forEach((i) => addItem(i)); return r2; }); return true; }); }
   };
   return roomPlace;
   }
   /* 지금 있는 층의 꾸밈. 이층집의 2층은 data.up에 따로 적어요 */
   const homePlace = indoor({ past: history(() => audio.nibble()),
-    mine: () => { const h = myHouse(), r = getRoom(); return h ? r && r.up ? h.data.up : h.data : null; },
-    write: (o) => { const d = myHouse().data, r = getRoom(); return setHome(r && r.up ? { ...d, up: { ...d.up, ...o } } : { ...d, ...o }); } });
+    mine: () => { const h = myHouse(), r = getRoom(); return h ? planOf(h.data, r ? r.part : '') : null; },
+    write: (o) => { const r = getRoom(); return setHome(withPlan(myHouse().data, r ? r.part : '', o)); } });
   /* 꾸며 주고 있는 주민 방. 탭은 상점처럼 가구, 소품, 벽, 마당으로 나누고, 맨 앞에는 부탁에 맞는 물건을 모아 둬요 */
   const guestId = () => getRoom().guest.id, guestPlace = indoor({ past: history(() => audio.nibble()), lent: true, mine: () => designOf(guestId(), save.who), write: (o) => redo(guestId(), o) });
   const lend = (ids) => ids.map((i) => ({ kind: 'decor', data: { i }, icon: i, name: ITEMS[i].name })), groupOf = (g) => () => lend(Object.keys(ITEMS).filter((i) => loanable(i) && (ITEMS[i].group === g || g === 'prop' && !['furn', 'wall', 'yard'].includes(ITEMS[i].group))));
-  Object.assign(guestPlace, { tabs: ['want', 'furn', 'prop', 'hang', 'yard', 'paper', 'floor', 'curtain', 'light', 'move'], lists: { want: () => lend(wanted(guestId(), designOf(guestId(), save.who))), furn: groupOf('furn'), prop: groupOf('prop'), hang: groupOf('wall'), yard: groupOf('yard') } });
+  Object.assign(guestPlace, { lists: { want: () => lend(wanted(guestId(), designOf(guestId(), save.who))), furn: groupOf('furn'), prop: groupOf('prop'), hang: groupOf('wall'), yard: groupOf('yard') } });
   /* 집 외관 바꾸기: 밖에서 우리 집에 먼저 입혀 보고, 마음에 들면 값을 내고 바꿔요. 가진 디자인과 장식, 첫 무료 이용권은 save.met에 적어요 */
   let face = null; const FACE = { style: 'hs', tile: 'ht', ex: 'hx' }, COLORS = ['roof', 'wall', 'door'];
   const saved = () => myHouse().data, got = (key, i) => !!save.met[`${FACE[key]}${i}`], bit = (n, i) => n >> i & 1;

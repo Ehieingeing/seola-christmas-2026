@@ -432,7 +432,7 @@ export function buildIsland(scene) {
   /* 가로등, 긴 의자, 바위, 바닷가 파라솔과 모래성: 여기 적은 자리는 처음 자리이고, 누구나 옮길 수 있어요 (town.js).
      wall 은 부딪히는 모양이에요. 없으면 그냥 지나갈 수 있어요 */
   const fix = (kind, list, wall) => list.map(([x, z, a = 0, s = 1], i) => { const f = { fix: kind, id: `${kind}${i}`, x, z, bx: x, bz: z, a, ry: a, r: 0, s, y: inside(GRASS, x, z) ? 0 : -.14, wall: wall && wall(s) }; fixtures.push(f); return f; });
-  const lamps = [[-3.6, 9.4], [6.6, .4], [-10.6, 2.9], [10.6, 5.4], [21.4, .6], [-3.4, -8.6]];
+  const lamps = [[-3.6, 9.4], [6.6, .4], [-14.5, .55], [10.6, 5.4], [21.4, .6], [-3.4, -8.6]];
   const posts = fix('lamp', lamps), benches = fix('bench', [[-4.6, 7.4, .5], [5, 7.2, -.5], [27, 3.6, -.25]], () => ({ hx: .85, hz: .2 }));
   const rocks = fix('rock', [[-11.6, -15.4, 0, 1.1], [-31.6, -5.6, 1.4, 1], [5.6, -17.6, 2.8, 1.05], [21.6, -11, 4.2, 1.1], [34.4, -3.4, 5.6, 1.15]], (s) => ({ r: .72 * s }));
   const shore = [...fix('parasol', [[-9, 23.6]]), ...fix('castle', [[8.6, 22.6]], () => ({ r: .7 }))];

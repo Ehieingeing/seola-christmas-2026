@@ -18,7 +18,7 @@ const CLIFF = { x: -16.1, z: -8.35 };
 /* 강바닥 한 덩어리 (t: 두께, z: 가운데) */
 function riverbed(k, t, z) { const { x, w, y0 } = T.river, L = x - w / 2, pts = [[L + w, y0], [L, y0]]; for (let i = 0; i <= 60; i++) { const q = L + w * i / 60; pts.push([q, BED(q)]); } k.sheet(pts, '#CDB487', { t, p: [0, 0, z], edge: '#B79D70', wobble: 0, ...N }); }
 const VIEW = {
-  river: { flat: true, x0: T.river.x - T.river.w / 2 + .15, x1: T.river.x + T.river.w / 2 - .15, z: T.river.z + T.river.d / 2, y0: T.river.y0 + .55, y1: T.river.y1 - .15, dip: '#4FB6BC' },
+  river: { flat: true, kind: 'river', x0: T.river.x - T.river.w / 2 + .15, x1: T.river.x + T.river.w / 2 - .15, z: T.river.z + T.river.d / 2, y0: T.river.y0 + .55, y1: T.river.y1 - .15, dip: '#4FB6BC' },
   /* 둥근 수조는 물을 조금 더 넓혀서(r) 한 발 물러나 봐요 */
   pond: { ...T.pond, r: 4.9, wide: 1.5, sweep: .4, mid: 3.72, half: 3.25, lead: 3.1, dip: '#57BBA4' }, reef: { ...T.reef, r: 8.8, cy: T.reef.y0 + .05, sweep: .45, mid: 3.5, half: 2.95, lead: 4.3, dip: '#6FD3EA' },
   deep: { ...T.deep, r: 7.6, cy: T.deep.y, y0: T.deep.y - 2.58, sweep: .45, mid: 6.1, half: 3, lead: 2.5, dip: '#1C2B74' }

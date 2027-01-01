@@ -19,6 +19,8 @@ function tidy(raw) {
   const d = obj(raw), rooms = {}, mark = (o, n) => Object.fromEntries(Object.entries(obj(o)).filter(([k, v]) => /^[a-z0-9:-]{3,40}$/.test(k) && Number.isFinite(v)).slice(-n));
   Object.entries(obj(d.rooms)).forEach(([id, r]) => { if (/^[a-z0-9]{2,12}$/.test(id)) { const h = tidyHome({ ...obj(r), lv: 1 }); rooms[id] = { paper: h.paper, floor: h.floor, curtain: h.curtain, light: h.light, items: h.items, ok: whole(obj(r).ok, 0, 1), at: num(obj(r).at, 0, 1e14) }; } });
   return {
+    /* deco: 수족관 장식에 보탠 솔방울 (tankdeco.js) */
+    deco: Object.fromEntries(Object.entries(obj(d.deco)).filter(([k, v]) => /^[a-z]{2,16}$/.test(k) && num(v, 1, 1e5, 0)).slice(0, 40).map(([k, v]) => [k, Math.floor(v)])),
     rev: whole(d.rev, 0, 1e9), n: line(d.n, TEXT.name), rooms, likes: mark(d.likes, 60), found: mark(d.found, 80), pats: mark(d.pats, 30),
     hides: (Array.isArray(d.hides) ? d.hides : []).map(obj).filter((h) => typeof h.id === 'string' && /^[a-z0-9-]{6,32}$/.test(h.id) && typeof h.i === 'string' && own(ITEMS, h.i) && num(h.x, -45, 45, 99) !== 99 && num(h.z, -32, 32, 99) !== 99).slice(-LIMIT.hides).map((h) => ({ id: h.id, i: h.i, x: h.x, z: h.z, t: line(h.t, LIMIT.hint), at: num(h.at, 0, 1e14) })),
     farm: (Array.isArray(d.farm) ? d.farm : []).map(obj).filter((a) => KIND.includes(a.k) && typeof a.id === 'string' && /^[a-z0-9]{3,16}$/.test(a.id)).slice(0, LIMIT.animals).map((a) => ({ id: a.id, k: a.k, n: line(a.n, LIMIT.pet) || '몽실이', c: whole(a.c, 0, 3), fed: num(a.fed, 0, 1e14), love: whole(a.love, 0, 9999) }))

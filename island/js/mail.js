@@ -2,7 +2,7 @@
    보낸 편지는 보낸 캐릭터의 "보낸 편지 묶음"에 쌓이고, 받는 쪽은 친구들의 묶음에서 자기 앞으로 온 것만 골라 읽어요.
    묶음마다 쓰는 사람이 하나뿐이라 편지가 서로 덮어써지지 않아요. 저장하는 곳은 캐릭터 기록과 같은 표(island_saves)예요 */
 import { CAST } from '../../js/config.js';
-import { ITEMS, NOTE_COLORS, TEXT } from './data.js';
+import { homeItems, ITEMS, NOTE_COLORS, TEXT } from './data.js';
 import { save, here, touch, addItem, spend, roomFor } from './save.js';
 import { live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
@@ -28,11 +28,14 @@ Object.assign(PALS, {
   'bear-limited': { from: 'bear', n: '곰실', c: 3, g: null, when: () => !!save.kit, b: '안녕, 곰실이야!\n상점을 새로 정리했어. 위쪽 탭을 누르면 씨앗, 가구, 벽지, 명품을 바로 골라 볼 수 있어.\n\n그리고 비밀인데... 온 섬에 딱 하나뿐인 리미티드 명품이 들어왔어! 타고 하늘을 나는 황금 용이랑 밤하늘 고래도 있어. 누가 먼저 사 가면 다시는 안 들어와.\n구경이라도 하러 와!' },
   'baru-aqua': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium'), b: '나 바루야! 수족관을 싹 고쳤어!\n\n벽 한쪽이 통째로 바다야. 가운데 아치문으로 들어가면 바닷속 유리 길을 걸을 수 있어.\n\n그리고 섬 물가에 처음 보는 물고기가 마흔 가지나 나타났대. 낚으면 꼭 데려와 줘. 형보다 0.1초 빨리 기다릴게!' },
   'baru-halls': { from: 'turtle2', n: '바루', c: 3, g: null, when: () => isOpen('aquarium') && !!save.met['mail:baru-aqua'] && Date.now() - save.met['mail:baru-aqua'] > 6e4, b: '또 나야, 바루!\n\n수조끼리 가려서 뒤에 있는 친구들이 안 보인다길래, 관을 넷으로 나눴어!\n\n· 바다관: 들어오자마자 보이는 바다 벽\n· 민물관: 왼쪽 빛의 문. 폭포가 떨어지는 강이랑 키 큰 연못 수조\n· 산호관: 오른쪽 빛의 문. 커다란 유리 돔\n· 심해관: 바닷속 길 끝, 유리 방 바닥의 둥근 문\n\n이제 아무도 안 가려. 구경하러 와!' },
-  'baru-bench': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium') && !save.met.watch && !!save.met['mail:baru-halls'] && Date.now() - save.met['mail:baru-halls'] > 6e4, b: '바루야! 좋은 걸 알아냈어!\n\n수족관 긴 의자에 앉으면 수조가 눈앞 가득 펼쳐져. 진짜 물속에 들어간 것 같아!\n\n밀어서 옆으로 둘러보고, 가까이 당겨 볼 수도 있어. 가만히 있으면 물이 너를 데리고 천천히 흘러가.\n\n네 관에 다 의자가 있으니까 하나씩 앉아 봐. 명당은 형보다 0.1초 먼저 맡아야 해!' }
+  'baru-bench': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium') && !save.met.watch && !!save.met['mail:baru-halls'] && Date.now() - save.met['mail:baru-halls'] > 6e4, b: '바루야! 좋은 걸 알아냈어!\n\n수족관 긴 의자에 앉으면 수조가 눈앞 가득 펼쳐져. 진짜 물속에 들어간 것 같아!\n\n밀어서 옆으로 둘러보고, 가까이 당겨 볼 수도 있어. 가만히 있으면 물이 너를 데리고 천천히 흘러가.\n\n네 관에 다 의자가 있으니까 하나씩 앉아 봐. 명당은 형보다 0.1초 먼저 맡아야 해!' },
+  'daram-rooms': { from: 'squirrel', n: '다람', c: 0, g: null, when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp && save.met['mail:daram-box']); }, b: '콩콩! 다람이에요. 집 꾸미기 소식이 세 가지나 있어요!\n\n하나, 방 늘리기. 집 앞에서 우리 집에 말을 걸고 "집과 방 늘리기"를 고르면 지하 비밀방, 유리 온실, 옥상 정원을 하나씩 늘릴 수 있어요. 이층집부터예요.\n\n둘, 올려놓기. 어항이나 인형 같은 작은 물건은 탁자 위에 올릴 수 있어요. 탁자를 옮기면 같이 따라가요.\n\n셋, 옆벽에 걸기. 그림이랑 시계를 이제 왼쪽 벽, 오른쪽 벽에도 걸 수 있어요!' },
+  'bear-turnip': { from: 'bear', n: '곰실', c: 2, g: null, when: () => !!save.kit, b: '안녕, 곰실이야!\n\n게시판에서 순무 이야기를 읽었어. 그래서 내가 아는 순무 장수를 불렀지!\n\n일요일마다 두더지 두둑이 상점 왼쪽에 와서 순무를 팔아. 하루 종일 있을 거야.\n\n산 순무는 월요일부터 토요일까지 내가 사 줄게. 값은 날마다 오전과 오후에 바뀌니까 시세판을 잘 봐. 두 배 넘게 뛰는 주도 있고, 주르륵 내려가는 주도 있어.\n\n다음 일요일이 되면 시들어 버리니까 그 전에 꼭 팔아야 해! 나도 꿀 살 돈으로 사 봤다가... 아니야, 아무것도.' },
+  'baru-tank': { from: 'turtle2', n: '바루', c: 1, g: 'fishbowl', when: () => { const h = myHouse(), at = save.met['mail:daram-rooms']; return !!(save.kit && h && !h.temp && at && Date.now() - at > 6e4); }, b: '바루야! 너희 집에도 수족관을 만들 수 있게 됐어!\n\n선물로 작은 어항을 보낼게. 집 안에 놓고 "어항 보기"를 누르면 네가 잡아 본 물고기 중에서 골라 넣을 수 있어. 도감은 그대로니까 걱정 마!\n\n상점에는 더 큰 수조도 있어. 벽 한쪽을 다 채우는 것도 있대! 의자를 수조 쪽으로 돌려 놓고 앉으면 화면 가득 바다가 펼쳐져.\n\n다 꾸미면 형보다 나를 0.1초 먼저 불러 줘!' }
 });
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */
-function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (![...h.data.items, ...h.data.up.items].some((q) => q[0] === 'storagebox')) addItem('storagebox'); }
+function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (!homeItems(h.data).some((q) => q[0] === 'storagebox')) addItem('storagebox'); }
 function deliver() { Object.entries(PALS).forEach(([id, m]) => { if (!save.met[`mail:${id}`] && m.when()) { save.met[`mail:${id}`] = Date.now(); touch(); } }); }
 
 const boxes = {};      /* 캐릭터마다 보낸 편지 묶음 */

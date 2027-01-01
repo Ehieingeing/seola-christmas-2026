@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { Kit, MAT } from '../../js/paper.js';
 import { ITEMS } from './data.js';
 import { iconMaterial, bigMaterial } from './icons.js';
+import { createFeeding } from './feeding.js';
+import { setTrims } from './tankdeco.js';
 
 export const HALF = Math.PI / 2, TAU = Math.PI * 2, SNOW = '#FFFDF6', GOLD = '#E6B94F', NAVY = '#22406F', DARK = '#182D52', GLOW = '#FFE9A8';
 export const C = { bucket: 'crayon' }, AU = { bucket: 'glow' }, G = { bucket: 'glow' }, N = { bucket: 'snow' }, K = { bucket: 'kraft' };
@@ -41,15 +43,7 @@ export const ceiling = (top, glow, z0, z1) => shader(`uniform vec3 top, glow; un
 const MATS = {}; export const mat = (id, make) => (MATS[id] = MATS[id] || make());      /* 다시 그릴 때마다 새로 만들지 않아요 */
 
 /* ---------- 물속 소품 ---------- */
-export const wave = (w, h, n, a, ph = 0) => { const p = [[-w / 2, 0], [w / 2, 0]], m = Math.round(w * 2.4); for (let i = 0; i <= m; i++) { const x = w / 2 - w * i / m; p.push([x, h + Math.sin(x * n + ph) * a + Math.sin(x * n * 2.3 + ph * 2) * a * .35]); } return p; };
-export const weed = (k, x, y, z, h, c, w = 1) => k.sheet([[-.08, 0], [.08, 0], [.17, h * .35], [.04, h * .62], [.13, h * .82], [0, h], [-.12, h * .7], [-.02, h * .45], [-.15, h * .28]].map(([a, b]) => [a * w, b]), c, { t: .04, p: [x, y, z], ...C });
-/* 켈프: 줄기에 잎이 번갈아 달린 키 큰 바닷말 */
-export const kelp = (k, x, y, z, h, c, d) => { const at = (t) => [x + Math.sin(t * 5 + x) * .22, y + h * t, z]; for (let i = 0; i < 6; i++) k.stick(at(i / 6), at((i + 1) / 6), .035, d, { n: 5, ...C }); const n = Math.round(h * 2.1); for (let i = 1; i <= n; i++) { const q = i % 2 ? 1 : -1, [a, b] = at(i / n); k.sheet([[0, 0], [.34 * q, .05], [.72 * q, .34], [.36 * q, .27], [0, .12]], i % 3 ? c : d, { t: .03, p: [a, b - .05, z + .02 * (i % 3)], wobble: 0, ...C }); } };
-export const rock = (k, x, y, z, s, c = '#8FA0BC', d = c) => k.ball(.5 * s, c, { p: [x, y + .1 * s, z], s: [1.35, .85, 1], n: 9, m: 7, ...N }).ball(.34 * s, d, { p: [x + .52 * s, y + .05 * s, z + .14 * s], s: [1.2, .8, 1], n: 8, m: 6, ...N });
-export const coral = (k, x, y, z, s, c, d = c) => { const twig = (a, b, t, l, r, n) => { const tx = a + Math.sin(t) * l, ty = b + Math.cos(t) * l, q = (n % 2 - .5) * .16 * s; k.stick([a, b, z], [tx, ty, z + q], r, n % 2 ? c : d, { n: 6, ...C }).ball(r * 1.25, d, { p: [tx, ty, z + q], n: 6, m: 5, ...C }); if (n < 2) { twig(tx, ty, t - .5, l * .76, r * .8, n + 1); twig(tx, ty, t + .46, l * .72, r * .8, n + 1); } }; [-.45, .05, .5].forEach((t, i) => twig(x + t * .2 * s, y, t, (.46 - (i % 2) * .08) * s, .085 * s, 0)); };
-export const fan = (k, x, y, z, s, c, d = '#FFFDF6') => { const p = [[-.08 * s, 0], [.08 * s, 0]]; for (let i = 0; i <= 16; i++) { const a = -.15 + i / 16 * 3.44; p.push([Math.cos(a) * s * (.62 + (i % 2) * .1), s * .5 + Math.sin(a) * s * (.55 + (i % 2) * .1)]); } k.sheet(p, c, { t: .06, p: [x, y, z], ...C }); [-.7, -.35, 0, .35, .7].forEach((a) => k.stick([x, y + .1 * s, z + .05], [x + Math.sin(a) * .55 * s, y + (.48 + Math.cos(a) * .48) * s, z + .05], .018 * s, d, { n: 4 })); };
-export const anemone = (k, x, y, z, s, c, d = '#FFE9F0') => { k.cyl(.26 * s, .34 * s, .3 * s, c, { p: [x, y + .12 * s, z], n: 11, ...C }); for (let i = 0; i < 12; i++) { const a = i * 2.4, r = Math.sqrt((i + .5) / 12) * .26 * s; k.stick([x + Math.cos(a) * r, y + .26 * s, z + Math.sin(a) * r], [x + Math.cos(a) * r * 2, y + .66 * s - r * .5, z + Math.sin(a) * r * 2], .045 * s, c, { n: 5 }).ball(.065 * s, d, { p: [x + Math.cos(a) * r * 2, y + .68 * s - r * .5, z + Math.sin(a) * r * 2], n: 6, m: 5, ...G }); } };
-export const tube = (k, x, y, z, s, c, d) => [[0, 0, .2, 1.1], [.34, .08, .16, .72], [-.32, .1, .17, .88]].forEach(([a, b, r, h]) => k.cyl(r * 1.1 * s, r * .8 * s, h * s, c, { p: [x + a * s, y + h * s / 2, z + b * s], n: 10, ...C }).ring(r * 1.02 * s, r * .22 * s, d, { p: [x + a * s, y + h * s, z + b * s], r: [HALF, 0, 0], n: 13, ...C }));
+export { wave, weed, kelp, rock, coral, fan, anemone, tube } from './reefkit.js';
 /* 눕힌 종이: (x, z)로 그린 모양을 두께 h로 세워요 */
 export const slab = (k, pts, y, h, c, o = {}) => k.sheet(pts.map(([x, z]) => [x, -z]), c, { t: h, p: [0, y + h / 2, 0], r: [-HALF, 0, 0], wobble: 0, ...C, ...o });
 /* 떠 있는 해파리 등 */
@@ -79,9 +73,9 @@ export function createStage(group, museum, room) {
   /* 의자에 앉아서 화면 가득 볼 때(watch.js)는 물속 것(wet)만 남기고 방과 유리는 숨겨요. full: 그때만 보이는 물 표면과 옆벽, dry: 그때는 숨는 것 */
   const keep = (q) => { q.userData.wet = true; group.add(q); return q; }, dry = (q) => { q.userData.wet = false; return q; }, hide = (q) => { q.visible = false; q.userData.full = true; return q; }, full = (...a) => hide(put(...a));
   const craft = (fn) => { const q = new Kit(); fn(q); return hide(keep(buildWet(q))); }, bed = (x, y, z, r, c, wide = 1) => { const g = craft((q) => q.cyl(r, r, .04, c, { p: [x, y - .02, z], n: 64, ...N })); g.scale.x = wide; g.position.x = x * (1 - wide); };
-  const add = (id, s, far, o) => { const m = new THREE.Mesh(card, skin(id, s > 1.05, far)); m.userData.shared = m.userData.wet = true; m.scale.setScalar(s); m.position.set(o.x, o.y, o.z); group.add(m); fish.push({ m, s, ...o }); };
+  const add = (id, s, far, o) => { const m = new THREE.Mesh(card, skin(id, s > 1.05, far)); m.userData.shared = m.userData.wet = true; m.scale.setScalar(s); m.position.set(o.x, o.y, o.z); group.add(m); fish.push({ m, id, s, go: 0, face: 1, ...o }); };
   /* 그 물에 사는 것과 그중 기증된 것. fn(id, 물고기, 순서, 섞은 수 a와 b, 기본 움직임) */
-  const list = (kind) => Object.keys(ITEMS).filter((id) => ITEMS[id].kind === kind), count = (kind) => { const all = list(kind); return `${T[kind].name}  ${all.filter((id) => museum[id]).length} / ${all.length}`; };
+  const list = (kind) => Object.keys(ITEMS).filter((id) => [].concat(kind).includes(ITEMS[id].kind)), count = (kind) => { const all = list(kind); return `${T[kind].name}  ${all.filter((id) => museum[id]).length} / ${all.length}`; };
   const each = (kind, fn) => list(kind).forEach((id, i) => { if (!museum[id]) return; const it = ITEMS[id]; fn(id, it, i, frac(i * .618 + .3), frac(i * .381 + .12), { ph: frac(i * .618 + .1) * TAU, bob: it.low ? .012 : .07 }); });
   /* 층층이 나눠 헤엄쳐요. 같은 층의 친구들은 나란히 함께 오가서 서로 가리지 않아요.
      rows = [{ y 가운데 높이, x0, x1, z | arc: [x, z, r] 둥근 수조의 앞쪽 곡선, amp, v, max 들어갈 수 있는 크기, ring: 1 한 바퀴 도는 층 }] */
@@ -104,22 +98,25 @@ export function createStage(group, museum, room) {
   /* 바닥에 사는 친구들: 앞쪽에 한 줄로. spans = [[x0, x1]…], at(순서) = z 또는 arc = [x, z, r] 안에서는 각도로 */
   function floor(kind, size, spans, y, z, arc) {
     const all = pick(kind, size, true), total = spans.reduce((a, [p, q]) => a + q - p, 0), bins = spans.map(([x0, x1]) => ({ x0, x1, list: [], used: 0 })); all.forEach((f) => { const b = bins.reduce((p, q) => (q.used + f.w) / (q.x1 - q.x0) < (p.used + f.w) / (p.x1 - p.x0) ? q : p); b.list.push(f); b.used += f.w; });
-    bins.forEach((b) => { if (b.list.length) pack(b.list, b.x0, b.x1).forEach((f, q) => { for (let j = 0; j < f.n; j++) { const c = f.c + (j - (f.n - 1) / 2) * f.s * .62, x = arc ? arc[0] + Math.sin(c / arc[2]) * arc[2] : c; add(f.id, f.s, 0, { ...f.base, x, y: y(x), z: arc ? arc[1] + Math.cos(c / arc[2]) * arc[2] - j % 2 * .12 : z(q) - j % 2 * .12, amp: Math.min(.3, total / 30), v: .55 + f.a * .3, ph: f.base.ph + j * .2 }); } }); });
+    bins.forEach((b) => { if (b.list.length) pack(b.list, b.x0, b.x1).forEach((f, q) => { for (let j = 0; j < f.n; j++) { const c = f.c + (j - (f.n - 1) / 2) * f.s * .62, x = arc ? arc[0] + Math.sin(c / arc[2]) * arc[2] : c; add(f.id, f.s, 0, { ...f.base, low: 1, x, y: y(x), z: arc ? arc[1] + Math.cos(c / arc[2]) * arc[2] - j % 2 * .12 : z(q) - j % 2 * .12, amp: Math.min(.3, total / 30), v: .55 + f.a * .3, ph: f.base.ph + j * .2 }); } }); });
   }
   const up = (x, y, z, h, n, w, v = .5) => { for (let i = 0; i < n; i++) bubbles.push([x + Math.sin(i * 37.7 + x) * w, y, z + Math.sin(i * 11.3) * w * .6, h * (.75 + frac(i * .37) * .25), v * (.7 + frac(i * .71) * .6) / h, frac(i * .618)]); };
   const spot = (kind, x, z, r, h = 2.5) => room.spots.push({ tank: kind, x, z, h, r, label: `${T[kind].name} 보기` });
   function finish(also) {
+    const meals = createFeeding(fish, keep), trims = setTrims(room.id, buildWet, keep); let last = CLOCK.value; room.fish = fish; room.feed = meals.feed;
     const foam = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 7, 5), mat('foam', () => flat('#EAF8FF', .8)), Math.max(1, bubbles.length)); foam.count = bubbles.length; foam.frustumCulled = false; foam.renderOrder = 4; keep(foam); let kids = 0, was = false;
     room.tide = (clock) => {
       CLOCK.value = clock; const on = !!room.watching; if (on !== was || on && group.children.length !== kids) { was = on; kids = group.children.length; group.children.forEach((q) => { q.visible = q.userData.full ? on : q.userData.wet || !on; }); } const face = room.face || 0;      /* 둥근 수조를 옆으로 돌아가며 보면 물고기도 나를 향해요 */
+      const dt = clamp(clock - last, 0, .1); last = clock; meals.serve(dt, clock);
       fish.forEach((f) => {
-        f.m.rotation.y = face;
+        const was = f.m.position.x; f.m.rotation.y = face;
         const a = clock * f.v + f.ph, p = f.m.position; p.y = f.y + Math.sin(clock * 1.3 + f.ph) * f.bob;
         /* 끝에 닿으면 종이가 돌듯 천천히 뒤집혀요 */
-        if (f.ring) { const c = Math.cos(a), s = Math.sin(a), q = clamp(s * 1.7, -1, 1) * Math.sign(f.v); p.x = f.x + c * f.r; p.z = f.z + s * f.r; p.y -= s * .2; f.m.scale.x = f.s * (Math.abs(q) < .16 ? .16 * (Math.sign(q) || 1) : q); } else { const q = -clamp(Math.cos(a) * 9, -1, 1); p.x = f.x + Math.sin(a) * f.amp; if (f.arc) { const [ax, az, ar] = f.arc; p.z = az + f.z + Math.sqrt(Math.max(.05, ar * ar - (p.x - ax) ** 2)); } f.m.scale.x = f.s * (Math.abs(q) < .12 ? .12 : q); }
+        if (f.ring) { const c = Math.cos(a), s = Math.sin(a), q = clamp(s * 1.7, -1, 1) * Math.sign(f.v); p.x = f.x + c * f.r; p.z = f.z + s * f.r; p.y -= s * .2; f.m.scale.x = f.s * (Math.abs(q) < .16 ? .16 * (Math.sign(q) || 1) : q); } else { const q = -clamp(Math.cos(a) * 9, -1, 1) * Math.sign(f.v); p.x = f.x + Math.sin(a) * f.amp; p.z = f.z; if (f.arc) { const [ax, az, ar] = f.arc; p.z = az + f.z + Math.sqrt(Math.max(.05, ar * ar - (p.x - ax) ** 2)); } f.m.scale.x = f.s * (Math.abs(q) < .12 ? .12 : q); }
+        if (f.to) meals.roam(f, dt, clock, was); else f.face = f.m.scale.x / f.s;
       });
       bubbles.forEach(([x, y, z, h, v, ph], i) => { const q = (clock * v + ph) % 1; one.makeScale(.5 + q * .8, .5 + q * .8, .5 + q * .8); one.setPosition(x + Math.sin(clock * 2 + ph * 9) * .07, y + q * h, z); foam.setMatrixAt(i, one); }); foam.instanceMatrix.needsUpdate = true;
-      if (also) also(clock, one);
+      if (also) also(clock, one); if (trims) trims(clock);
     };
     room.tide(CLOCK.value);
   }

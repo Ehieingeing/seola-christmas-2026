@@ -20,12 +20,12 @@ function familyOf(id, parts) {
 }
 /* 가구 하나를 그려요. c가 있으면 그 번호의 물감으로 칠해요 */
 export function tinted(k, draw, id, c) {
-  const name = PAINT_LIST[c - 1]; if (!name) { draw(k); return k; }
+  const name = PAINT_LIST[c - 1]; if (!name) { draw(k); if (draw.inside) draw.inside(k); return k; }
   const was = Object.fromEntries(Object.entries(k.buckets).map(([b, l]) => [b, l.length])); draw(k);
   const parts = Object.entries(k.buckets).filter(([b]) => !SKIP.includes(b)).flatMap(([b, l]) => l.slice(was[b] || 0)), fam = familyOf(id, parts), to = hsl(new THREE.Color(PAINTS[name][1]));
   parts.forEach((g) => { const d = fam[keyOf(g)]; if (d === undefined) return; const a = g.attributes.color.array; tmp.setHSL(to.h, to.s, Math.min(.975, Math.max(.1, to.l + d * .75)), RGB); for (let i = 0; i < a.length; i += 3) { a[i] = tmp.r; a[i + 1] = tmp.g; a[i + 2] = tmp.b; } });
-  return k;
+  if (draw.inside) draw.inside(k); return k;
 }
-/* 집에 적어 둔 가구 한 줄 [이름, x, z, 방향, 색]. 칠하지 않았으면 색은 빼요 */
-export const row = (i, x, z, r, c) => (c ? [i, x, z, r, c] : [i, x, z, r]);
+/* 집에 적어 둔 가구 한 줄 [이름, x, z, 방향, 색, 어항에 넣은 것(tanks.js)]. 칠하지 않았으면 색은 빼요 */
+export const row = (i, x, z, r, c, f) => (f ? [i, x, z, r, c || 0, f] : c ? [i, x, z, r, c] : [i, x, z, r]);
 export const tintId = (i, c) => (c ? `${i}~${c}` : i);

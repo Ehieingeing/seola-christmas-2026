@@ -19,10 +19,10 @@ import { MOVE } from './lux.js';
 import { SEATS, EATS, USES, TREATS } from './plays.js';
 import { pose, startPose, endPose, slip, pickSeat, seatWire, serve, eating } from './pose.js';
 import { WATER, takeOff, followPlane, openCurtain, liftCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, BOOK, HELLO, today } from './data.js';
+import { HOME, newPlan, homeItems, MIXED, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, BOOK, HELLO, today } from './data.js';
 import { save, slots, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit, push, cloud } from './sync.js';
-import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
+import { packPlan, readPlan, world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
 import { minutes } from './museum.js';
 import { HISTORY, eraOfRelic } from './history.js';
 import { createTown, stars } from './town.js';
@@ -40,6 +40,7 @@ import { createHold, nameOf as nameOfThing } from './hold.js';
 import { createPlaces, failText } from './places.js';
 import { createMill } from './mill.js';
 import { createContest, buildBooth } from './contest.js';
+import { createTurnip } from './turnip.js';
 import { createNotebook } from './notebook.js';
 import { createPets } from './pet.js';
 import { createBirds } from './birds.js';
@@ -48,6 +49,9 @@ import { createWorkshop } from './workshop.js';
 import { createRanch } from './ranch.js';
 import { createStargaze, signsUp, seasonUp } from './stargaze.js';
 import { createWatch } from './watch.js';
+import { createTankPanel } from './hometank.js';
+import { readTank } from './tanks.js';
+import { TRIM, createTrims } from './tankdeco.js';
 import { createSocial, dress } from './social.js';
 import { iconURL, iconMaterial, iconMats, icon, useCamera } from './icons.js';
 import { createCamera } from './thumbs.js';
@@ -190,7 +194,7 @@ async function start() {
   let social = null;
   /* 온 섬에 하나뿐인 명품 (limited.js) */
   const limited = createLimited({ coins, got(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); note(id, `${ITEMS[id].name}의 주인이 됐어요!`); drawGoal(); } });
-  const panels = createPanels({ onClaim: limited.claim, onEat: (id, text) => snack(id, text), audio, tip, where: here, onMove: startMove, onSite: startSite, onSpan: startSpan, onGive: giveTo, onRescue: rescue, onDecor: (tab) => interior(tab), onFace: () => exterior(), onShift: shiftBox, hunt: () => hunt, faceOf: (id, size) => book.face(id, size), onBuild: placeItem, onSpots: spotsFor, treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
+  const panels = createPanels({ onClaim: limited.claim, onEat: (id, text) => snack(id, text), audio, tip, where: here, onMove: startMove, onSite: startSite, onSpan: startSpan, onGive: giveTo, onRescue: rescue, onDecor: (tab) => interior(tab), onAnnex: (p) => goRoom(`home:${me.id}:${p}`, null, (r) => ({ x: 0, z: r.d / 2 - 2 })), onFace: () => exterior(), onShift: shiftBox, hunt: () => hunt, faceOf: (id, size) => book.face(id, size), onBuild: placeItem, onSpots: spotsFor, treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
     onLook() { if (social) social.refresh(); },
     onStamp() { tidyRoom(); if (social) social.refresh(); }, onGoEra: goEra, onGoRelics: goRelics,
     onParty() { player.hop(1, true); bits.burst([pos.x, 2.4, pos.z], 70, CONFETTI, { speed: 3.8, life: 1.8 }); },
@@ -258,6 +262,8 @@ async function start() {
 
   /* ---------- 주말 대회 (contest.js) ---------- */
   const contest = createContest({ audio, coins, gain, panels, tip });
+  /* ---------- 순무 장사 (turnip.js) ---------- */
+  const turnip = createTurnip({ scene, land, panels, audio, bits, coins, tip, note, talk, scene_, pos, cast, shopping: () => !!room && room.id === 'shop', toShop: (then) => goRoom('shop', then) });
 
   /* 파거나 열기. 가방이 꽉 찼거나 삽이 없으면 false */
   function openUp(id, x, z) {
@@ -447,7 +453,7 @@ async function start() {
     enterRoom(id, byStair); busy = false; await shade(false); if (then) then();
   }
   function enterRoom(id, byStair) {
-    if (posing) standUp(true); player.slip = null; if (room && room.quit) room.quit(); places.homePlace.past.clear(); places.guestPlace.past.clear(); hold.close(); hold.hideUndo();
+    if (posing || watch.on) standUp(true); player.slip = null; if (room && room.rest) room.rest(); if (room && room.quit) room.quit(); places.homePlace.past.clear(); places.guestPlace.past.clear(); hold.close(); hold.hideUndo();
     if (id && !room) { out.x = pos.x; out.z = pos.z; }
     const from = room && room.id; if (id) { if (!rooms.has(id)) { const r = id.startsWith('trip:') ? makeTrip(id) : id.startsWith('sea:') ? makeSea(id) : createRoom(id), again = r.refresh; if (r.wild || r.own) rooms.set(id, r); else { r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } } room = rooms.get(id); tidyRoom(); const s = typeof byStair === 'function' ? byStair(room) : byStair && (room.doors ? room.doors[from] : room.stair); pos.x = s ? s.x : room.outX || 0; pos.z = s ? s.z + .5 : room.d / 2 - 1.1; const free_ = s && walk.escape(pos.x, pos.z); if (free_) { pos.x = free_.x; pos.z = free_.z; } } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
     /* 탐험 섬에는 하늘, 바다, 햇빛, 비행기를 그대로 가지고 가요 */
@@ -456,6 +462,7 @@ async function start() {
     vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); guestroom.draw(); $('roomBtn').hidden = !(room && (room.homeOwner === me.id || guestroom.own)); $('roomBtn').lastChild.textContent = guestroom.own ? '방 꾸미기' : '인테리어'; if (social) { social.moved(); social.refresh(); }
     if (room && room.keeper && !keepers[room.keeper]) { const key = room.keeper, s = keepers[key] = new Sticker(key, guestArt[key]), [x, z] = room.at || RESIDENTS[key].at; cast.push(s); room.scene.add(s.root); s.root.position.set(x, key === 'turtle' ? 0 : .5, z);     /* 계산대 뒤에서는 발판 위에 서요 */ if (HAT) dress(s, guestArt[key], { head: HAT }); s.spot = { x, z: z + 1.3, h: s.info.height + .5, r: 1.5, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) }; }
     if (room && room.hello && !room.told) { const r = room; r.told = true; setTimeout(() => { if (room === r) tip(r.hello, 5600); }, 900); }
+    if (room && room.id.startsWith('aquarium')) { const r = room; setTimeout(() => { if (room === r && free() && !posing) trims.news(r.id); }, 1600); }
     if (room && !save.met.watch && room.spots.some((s) => s.watch)) { const r = room; setTimeout(() => { if (room === r && !save.met.watch && free() && !posing) tip('긴 의자에 앉아 보세요. 수조가 화면 가득 펼쳐져요!', 5000); }, r.hello ? 7200 : 1100); }
     ranch.enter(); moveCamera(0); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(room ? room.scene : scene, camera); radio = null; tuneIn();
   }
@@ -518,14 +525,23 @@ async function start() {
   /* ---------- 가구에 앉기 (plays.js의 SEATS, 자세는 pose.js). 움직이면 일어나요 ---------- */
   let posing = null;
   /* 수족관 의자에서는 수조가 화면을 가득 채워요 (watch.js) */
-  const watch = createWatch({ still: reduceMotion, touch: touchDevice, onStand: () => standUp(), covered: () => panels.open });
+  const watch = createWatch({
+    still: reduceMotion, touch: touchDevice, onStand: () => standUp(), covered: () => panels.open, camera, tank: () => room, onPick: () => audio.pop(),
+    onFeed(at, n) {
+      audio.splash(); live.send('feed', at); if (!n) { tip('아직 먹이를 먹으러 올 물고기가 없어요'); return; }
+      /* 하루에 한 번, 먹이를 준 마음에 바루가 고마워해요 */
+      if (room && room.id.startsWith('aquarium') && save.met.fed !== dayNo()) { save.met.fed = dayNo(); coins(30); audio.coin(); note('coin', `${ISLAND.coin} 30개`); tip(`바루: "물고기들 밥 챙겨 줘서 고마워!" ${ISLAND.coin} 30개를 받았어요`, 4600); }
+    }
+  });
   function sitOn(s) {
     const d = SEATS[s.use], ry = s.ry || 0, n = pickSeat(s.use, s.x, s.z, ry, pos.x, pos.z); if (posing && posing.id === s.use && Math.hypot(posing.x - s.x, posing.z - s.z) < .1) return; if (n < 0) { audio.nibble(); tip('자리가 꽉 찼어요. 조금 있다가 다시 와 보세요'); return; }
-    if (posing) standUp(true); release(); vel.x = vel.z = 0; posing = startPose(player, { id: s.use, n, x: s.x, z: s.z, y: s.y || 0, ry, said: clock }); posing.spot = s; posing.solid = room; audio.pop(); if (social) social.refresh(); if (s.watch) { watch.open(s.watch, s, aspect); save.met.watch = 1; touch(); return; }
+    if (posing) standUp(true); release(); vel.x = vel.z = 0; posing = startPose(player, { id: s.use, n, x: s.x, z: s.z, y: s.y || 0, ry, said: clock }); posing.spot = s; posing.solid = room; audio.pop(); if (social) social.refresh(); const view = s.watch || s.view && s.view(); if (view) { watch.open(view, s.watch ? s : { x: 0 }, aspect); save.met.watch = 1; touch(); return; }
     const use = (ITEMS[s.use] || {}).use, say = { lie: '포근해요... 쿨쿨', soak: '뽀글뽀글! 온몸이 따끈해졌어요', swing: '슝~ 발을 쭉 뻗어요!', slide: '', bounce: '내려앉을 때 맞춰 누르면 더 높이 뛰어요!' }[d.kind];
     setTimeout(() => { if (!posing || posing.spot !== s) return; if (use && !d.again && PLAY[use[2]]) { const p = (k, c, o) => bits.burst([s.x, (s.y || 0) + 1.6, s.z + .2], k, c, o); PLAY[use[2]](s, p); } else if (d.kind === 'lie') audio.melody('E5:2 C5:2 G4:3', .3, 'sine', .22); else if (d.kind === 'soak') audio.splash(); const t = d.again ? '' : use ? use[1] : say; tip(t ? `${t}${save.met.sat ? '' : ' (움직이면 일어나요)'}` : d.kind === 'slide' ? '영차영차... 슝~!' : say || '편안해요. 움직이면 일어나요', 3600); save.met.sat = 1; }, 430);
   }
-  function standUp(quiet) { if (!posing) return; if (watch.on) { watch.close(quiet); canvasEl.focus({ preventScroll: true }); } const d = SEATS[posing.id]; if (d.kind === 'slide' && posing.done) { const [fx, fz] = [Math.sin(posing.ry), Math.cos(posing.ry)], x = posing.x + fx * 1.75, z = posing.z + fz * 1.75, out = walk.escape(x, z); if (canWalk(x, z) && (!out || Math.hypot(out.x - x, out.z - z) < 1)) { pos.x = out ? out.x : x; pos.z = out ? out.z : z; } } posing = null; endPose(player); footY = floorY(pos.x, pos.z); shownLabel = undefined; if (!quiet) { audio.pop(); if (social) social.refresh(); } }
+  /* 우리 집 어항: 의자 없이 바로 화면 가득 보기 */
+  function peer(q) { const w = room && room.dive && room.dive(q); if (!w || !free()) return; if (posing) standUp(true); release(); goal = null; vel.x = vel.z = 0; audio.pop(); watch.open(w, { x: 0, stand: 1 }, aspect); }
+  function standUp(quiet) { if (!posing) { if (watch.on) { watch.close(quiet); audio.pop(); canvasEl.focus({ preventScroll: true }); } return; } if (watch.on) { watch.close(quiet); canvasEl.focus({ preventScroll: true }); } const d = SEATS[posing.id]; if (d.kind === 'slide' && posing.done) { const [fx, fz] = [Math.sin(posing.ry), Math.cos(posing.ry)], x = posing.x + fx * 1.75, z = posing.z + fz * 1.75, out = walk.escape(x, z); if (canWalk(x, z) && (!out || Math.hypot(out.x - x, out.z - z) < 1)) { pos.x = out ? out.x : x; pos.z = out ? out.z : z; } } posing = null; endPose(player); footY = floorY(pos.x, pos.z); shownLabel = undefined; if (!quiet) { audio.pop(); if (social) social.refresh(); } }
   /* 앉은 채로 할 수 있는 일: 옆의 식탁에서 먹기, 친구에게 인사하기, 그 가구의 먹거리나 연주. 없으면 일어나기 */
   function seatSpot() {
     const q = posing, d = SEATS[q.id], at = player.root.position, h = d.kind === 'bounce' ? 3.1 : at.y + player.info.height + .35, pseudo = (label, run) => ({ x: at.x, z: at.z, h, r: 9, label, run });
@@ -534,6 +550,8 @@ async function start() {
     let best = null, near_ = d.kind === 'lie' ? 0 : 2; allSpots().forEach((s) => { const k = Math.hypot(s.x - at.x, s.z - at.z); if (k < near_ && (s.peer || s.use && !SEATS[s.use] && EATS[s.use])) { near_ = k; best = s; } }); return best || pseudo('일어나기', () => standUp());
   }
   /* 매 순간: 움직이려고 하면 일어나고, 아니면 그대로 앉아 있어요 */
+  /* 의자 없이 어항을 보는 동안 */
+  function peering() { document.body.classList.toggle('pals', !!social && !!room && social.list.some((p) => p.room === room.id)); if (busy || talk.open || panels.open || build.on || !room || ride) standUp(); }
   function posed(dt) {
     /* 같은 관에 친구가 있으면 말하기 단추는 남겨 둬요 */
     if (watch.on) { document.body.classList.toggle('pals', !!social && social.list.some((p) => p.room === room.id)); if (busy || talk.open || panels.open) watch.close(); } const q = posing, g = goal && goal.spot; if (g && g.use === q.id && Math.hypot(g.x - q.x, g.z - q.z) < .1) goal = null; else if (g && near && g === near && !busy) { goal = null; g.run(); }
@@ -569,8 +587,11 @@ async function start() {
   function openBox() { if (!room || room.homeOwner !== me.id) { audio.nibble(); tip('보관 상자는 집주인만 열 수 있어요'); return; } audio.knock(); panels.show('box'); }
   function shiftBox() { const t = room && places.homePlace.find('storagebox'); if (!t) return; panels.close(); build.start(places.homePlace, t.x, t.z, 'move'); build.grab(t); }
 
+  /* 우리 집 어항: 주인은 물고기를 고르고, 놀러 온 친구는 바로 구경해요 */
+  function aquaSpot(q) { if (room.homeOwner === me.id) { audio.splash(); panels.show('tankfish', { part: room.part, q }); return; } if (readTank(q[0], q[5]).fish.length) peer(q); else if (q[0] === 'fishbowl') playWith({ use: 'fishbowl', x: q[1], z: q[2], y: 0 }); else { audio.nibble(); tip('아직 비어 있는 수조예요. 어떤 친구가 이사 올까요?'); } }
   function roomSpot(s) {
-    if (s.box) { openBox(); return; }
+    if (s.box) { openBox(); return; } if (s.aqua) { aquaSpot(s.aqua); return; } if (s.bloom) { pluck(s); return; }
+    if (s.glow) { room.dark = !room.dark; audio.pop(); player.hop(.25); tidyRoom(); tip(room.dark ? '불을 껐더니 숨은 그림이 빛나요!' : '다시 환해졌어요', 3000); return; }
     if (s.exit) { leaveRoom(); return; } if (s.to) { goRoom(s.to, null, true); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town', { tab: 'build' }); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
     if (s.lesson) { panels.show('lesson', s.lesson); return; } if (s.exam) { panels.show('exam'); return; }
@@ -650,12 +671,18 @@ async function start() {
         const left = onShelf().length;
         /* 리미티드가 들어온 소식은 캐릭터마다 한 번, 먼저 알려 줘요 */
         if (left && !save.met['news:limited']) { save.met['news:limited'] = 1; touch(); audio.pick(); if (await talk.say('bear', ['마침 잘 왔어! 엄청난 물건이 들어왔거든!', `리미티드 명품이야. 온 섬에 딱 하나씩, 모두 ${left}개! 먼저 산 사람이 주인이고, 팔리면 다시는 안 들어와.`, '그리고 진열대도 새로 정리했어. 위쪽 탭을 누르면 씨앗, 가구, 벽지를 바로 골라 볼 수 있어!'], [['lux', '리미티드 볼래요'], ['later', '조금 이따가']]) === 'lux') { panels.show('buy', 'lux'); return; } }
-        const pick = await talk.say('bear', [first ? '그래서, 뭘 도와줄까?' : '어서 와! 뭘 도와줄까?'], [['buy', '물건 살래요'], ['sell', '팔래요'], ...(left ? [['lux', '명품 볼래요']] : []), ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]);
-        if (pick === 'sell') { panels.show('sell'); return; } if (pick === 'buy' || pick === 'lux') { panels.show('buy', pick === 'lux' ? 'lux' : 'all'); return; }
+        /* 순무 장사 소식도 캐릭터마다 한 번 */
+        if (!save.met['news:turnip'] && !save.met.mole) { save.met['news:turnip'] = 1; touch(); audio.pick(); if (await talk.say('bear', ['참, 소식 들었어? 일요일마다 순무 장수 두둑이 마을에 온대!', '순무를 사 두면 월요일부터 토요일까지 내가 사 줄게. 값은 날마다 오전 오후로 달라지니까, 비쌀 때 가져와!', '오늘 값은 상점 왼쪽 시세판에 적혀 있어. 여기서도 보여 줄까?'], [['turnip', '볼래요'], ['later', '조금 이따가']]) === 'turnip') { panels.show('turnip'); return; } }
+        const mine = turnip.have(), pick = await talk.say('bear', [first ? '그래서, 뭘 도와줄까?' : '어서 와! 뭘 도와줄까?'], [['buy', '물건 살래요'], ['sell', '팔래요'], ...(mine ? [['turnip', `순무 팔래요 (${mine}개)`]] : []), ...(left ? [['lux', '명품 볼래요']] : []), ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]);
+        if (pick === 'turnip') { panels.show('turnip'); return; } if (pick === 'sell') { panels.show('sell'); return; } if (pick === 'buy' || pick === 'lux') { panels.show('buy', pick === 'lux' ? 'lux' : 'all'); return; }
         extra(pick, id); if (pick === 'chat') await talk.say('bear', chatOf(id)); return;
       }
       if (id === 'turtle' || id === 'turtle2') {
-        const pick = await talk.say(id, [first ? '자, 무엇을 할까?' : id === 'turtle' ? '어서 오게나. 천천히 둘러보게.' : '왔구나! 물고기들도 반가워해.'], [['give', '기증할래요'], ...present(id), ['chat', '얘기하자'], ['bye', '둘러볼게요']]); if (pick === 'give') panels.show('donate', r.room); extra(pick, id); if (pick === 'chat') await talk.say(id, chatOf(id)); return;
+        /* 새로 생긴 즐길 거리는 캐릭터마다 한 번, 바루가 먼저 알려 줘요 */
+        if (id === 'turtle2' && !save.met['news:trims']) {
+          save.met['news:trims'] = 1; touch(); audio.pick(); const go = await talk.say(id, ['마침 잘 왔어! 수족관이 새로워졌어!', '긴 의자에 앉아서 물고기를 누르면 누가 데려온 누구인지 알려 줘. 먹이도 줄 수 있는데, 다들 우르르 몰려와!', '그리고 셋이서 솔방울을 모으면 수조에 산호성이나 잠수정 같은 장식도 놓을 수 있어. 한번 볼래?'], [['trim', '장식 볼래요'], ['later', '조금 이따가요']]); if (go === 'trim') { panels.show('trims'); return; }
+        }
+        const pick = await talk.say(id, [first ? '자, 무엇을 할까?' : id === 'turtle' ? '어서 오게나. 천천히 둘러보게.' : '왔구나! 물고기들도 반가워해.'], [['give', '기증할래요'], ...(id === 'turtle2' ? [['trim', '수조 꾸미기']] : []), ...present(id), ['chat', '얘기하자'], ['bye', '둘러볼게요']]); if (pick === 'give') panels.show('donate', r.room); if (pick === 'trim') panels.show('trims', {}); extra(pick, id); if (pick === 'chat') await talk.say(id, chatOf(id)); return;
       }
       if (id === 'hedgehog') {
         const pick = await talk.say(id, [`...솔방울 차 한 잔에 ${TEA.price}개야.`], [['tea', '차 주세요'], ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]); extra(pick, id); if (pick === 'chat') await talk.say(id, chatOf(id)); if (pick !== 'tea') return;
@@ -692,13 +719,18 @@ async function start() {
         next = await talk.say('squirrel', ['콩콩! 마침 잘 오셨어요. 새 소식이 있어요!', `새 마을 사업이 생겼어요! ${josa(names, '을', '를')} 지을 수 있게 됐어요.`, '자리를 정하고 다 같이 솔방울을 모으면 문을 열어요. 설계도를 같이 볼까요?'], [['town', '설계도 볼래요'], ['later', '조금 이따가요']]);
         news.forEach((f) => { save.met[`news:${f}`] = 1; }); touch(); if (next === 'town') return;
       }
+      /* 방 늘리기 소식도 캐릭터마다 한 번. 집이 있는 친구에게만 */
+      const own = myHouse(); if (own && !own.temp && !save.met['news:annex'] && !Object.keys(HOME.rooms).some((p) => own.data[p])) {
+        save.met['news:annex'] = 1; touch(); n.hop(.9, true); audio.pick(); const two = own.data.lv > 1;
+        next = await talk.say('squirrel', ['콩콩! 집을 더 넓힐 수 있게 됐어요!', `지하 비밀방, 유리 온실, 옥상 정원을 하나씩 늘릴 수 있어요.${two ? '' : ' 이층집이 되면 바로 시작할 수 있답니다.'}`, '집 안에 물고기가 사는 수조도 놓을 수 있어요. 곰실 상점의 가구 칸에 있어요!'], [['home', two ? '방 늘릴래요' : '집 키울래요'], ['later', '조금 이따가요']]); if (next === 'home') return;
+      }
       if (await book.greet('squirrel')) { next = null; return; }
       const s = stars(); if (s.stars > save.star) { const got = s.stars * 150; await talk.say('squirrel', [`축하해요! 섬 별점이 ${s.stars}개가 됐어요! 콩콩!`, `섬을 가꿔 준 선물로 ${ISLAND.coin} ${got}개를 드릴게요.`]); save.star = s.stars; coins(got); audio.fanfare(); note('coin', `${ISLAND.coin} ${got}개`); player.hop(.9, true); }
       const saving = Object.keys(TOWN).filter((f) => siteOf(f) && !isOpen(f)), f = saving[0], move = ['house', myHouse() ? '이사할래요' : '텐트 칠래요'];
-      next = await talk.say('squirrel', [f ? `어서 오세요! ${TOWN[f].name}에 ${ISLAND.coin}이 ${won(TOWN[f].cost - siteOf(f).data.paid)}개 더 필요해요. 무엇을 도와드릴까요?` : '어서 오세요! 무엇을 도와드릴까요?'], [...(myHouse() ? [] : [move]), ['town', '마을 사업 상담'], ['rooms', '주민 방 꾸며 주기'], ['errand', '오늘의 부탁'], ...(myHouse() ? [move] : []), ...present('squirrel'), ['chat', '얘기하자'], ['bye', '다음에']]);
+      next = await talk.say('squirrel', [f ? `어서 오세요! ${TOWN[f].name}에 ${ISLAND.coin}이 ${won(TOWN[f].cost - siteOf(f).data.paid)}개 더 필요해요. 무엇을 도와드릴까요?` : '어서 오세요! 무엇을 도와드릴까요?'], [...(myHouse() ? [] : [move]), ['town', '마을 사업 상담'], ['rooms', '주민 방 꾸며 주기'], ['errand', '오늘의 부탁'], ...(myHouse() ? [['home', '집과 방 늘리기'], move] : []), ...present('squirrel'), ['chat', '얘기하자'], ['bye', '다음에']]);
       if (next === 'pal') book.gift('squirrel'); if (next === 'chat') await talk.say('squirrel', chatOf('squirrel'));
     });
-    if (next === 'house') startMove(); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
+    if (next === 'house') startMove(); if (next === 'home') panels.show('home'); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
   }
   /* 집 자리 고르기, 시설 자리 고르기: 밖으로 나가서 바로 시작해요 */
   const outdoors = (fn) => { panels.close(); if (!save.kit) { audio.nibble(); tip('먼저 다람에게 말을 걸어 입주 신고를 해 주세요'); return; } if (room) leaveRoom(fn); else fn(); };
@@ -788,7 +820,7 @@ async function start() {
   /* ---------- 우리 집 · 놀러 가기 ---------- */
   async function homeTalk(t) {
     if (t.o !== me.id) { enterHome(t); return; } let pick = null;
-    await scene_({ x: t.x, z: t.z + 1 }, async () => { pick = await talk.say('우리 집', ['무엇을 할까요?'], [['in', '들어가기'], ['deco', '인테리어 바꾸기'], ['face', '집 외관 바꾸기'], ['home', '집 키우기'], ['move', '이사하기'], ['no', '다음에']]); });
+    await scene_({ x: t.x, z: t.z + 1 }, async () => { pick = await talk.say('우리 집', ['무엇을 할까요?'], [['in', '들어가기'], ['deco', '인테리어 바꾸기'], ['face', '집 외관 바꾸기'], ['home', '집과 방 늘리기'], ['move', '이사하기'], ['no', '다음에']]); });
     if (pick === 'in') enterHome(t); if (pick === 'deco') interior('paper'); if (pick === 'face') exterior(); if (pick === 'home') panels.show('home'); if (pick === 'move') startMove();
   }
   /* 인테리어 바꾸기: 어디에 있든 우리 집 안으로 들어가서 바로 시작해요. 나올 때는 집 앞으로 나와요 */
@@ -938,7 +970,7 @@ async function start() {
 
   const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onSpan: spanTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), onUse: useLux, viewDirty() { viewDirty = true; } });
   const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onSpan(f) { audio.fanfare(); tip(`${BRIDGES[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin} ${won(BRIDGES[f].cost)}개를 모으면 다리가 놓여요`, 5500); }, onWork() { drawGoal(); } });
-  const build = createBuild({ audio, tip, groundAt, project, eye: camera.position, mark: (x, z) => spotMark.show(x, z), onOpen() { release(); near = null; drawPrompt(); town.edit(true); guestroom.draw(); }, onClose() { places.townPlace.ask(''); drawPrompt(); town.edit(false); guestroom.draw(); canvasEl.focus({ preventScroll: true }); } });
+  const build = createBuild({ audio, tip, groundAt, rayAt, project, eye: camera.position, mark: (x, z) => spotMark.show(x, z), onOpen() { release(); near = null; drawPrompt(); town.edit(true); guestroom.draw(); }, onClose() { places.townPlace.ask(''); drawPrompt(); town.edit(false); guestroom.draw(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
     if (away) { audio.nibble(); tip('꾸미기는 종이섬에서 할 수 있어요'); return; }
     if (!save.kit) { audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return; }
@@ -947,7 +979,7 @@ async function start() {
   }
   /* ---------- 가방에서 바로 놓기 ---------- */
   /* 집 안에만 놓는 것(벽 장식, 보관 상자)과 섬에만 놓는 것(탈것, 묘목, 꽃). 나머지는 둘 다 돼요 */
-  const homeOnly = (id) => !!(ITEMS[id].wall || ITEMS[id].keep), outOnly = (id) => !!ITEMS[id].out || ITEMS[id].kind !== 'decor', atHome = () => !!room && room.homeOwner === me.id;
+  const homeOnly = (id) => !!(ITEMS[id].wall || ITEMS[id].keep || ITEMS[id].home), outOnly = (id) => !!ITEMS[id].out || ITEMS[id].kind !== 'decor', atHome = () => !!room && room.homeOwner === me.id;
   function spotsFor(id) { return [...placesFor(id), ...(hunt.can(id) ? [['숨기기', 'hide']] : [])]; }
   function placesFor(id) {
     const k = ITEMS[id].kind; if (k === 'sapling' || FLOWERS.includes(id)) return [['섬에 심기', 'out']]; if (k !== 'decor') return [];
@@ -959,7 +991,7 @@ async function start() {
     if (away || inSea()) { audio.nibble(); tip('물건 놓기는 종이섬에 돌아가서 할 수 있어요'); return; }
     if (!save.kit && !(to === 'home' && it.keep)) { audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return; }
     const p = to === 'home' ? places.homePlace : places.townPlace, once = { done: (how) => hold.offer(p, how === 'erase' ? '가방에 넣었어요' : `${josa(it.name, '을', '를')} 놓았어요`) };
-    if (to === 'home') { const far = !atHome(); interior(tab, first, once); if (far && myHouse()) tip(it.wall ? '벽에 거는 물건이라 우리 집으로 왔어요' : it.keep ? '집 안에 놓는 물건이라 우리 집으로 왔어요' : '우리 집으로 왔어요! 놓을 자리를 골라 주세요', 3600); return; }
+    if (to === 'home') { const far = !atHome(); interior(tab, first, once); if (far && myHouse()) tip(it.wall ? '벽에 거는 물건이라 우리 집으로 왔어요' : it.keep || it.home ? '집 안에 놓는 물건이라 우리 집으로 왔어요' : '우리 집으로 왔어요! 놓을 자리를 골라 주세요', 3600); return; }
     const go = () => { audio.paper(); build.start(places.townPlace, pos.x, pos.z, tab, first, once); }; if (!room) { go(); return; } leaveRoom(go); tip(outOnly(id) && it.kind === 'decor' ? '섬에 놓는 물건이라 밖으로 나왔어요' : '밖으로 나왔어요! 놓을 자리를 골라 주세요', 3600);
   }
 
@@ -971,14 +1003,27 @@ async function start() {
     const p = guestroom.own ? places.guestPlace : room ? places.homePlace : places.townPlace; peeking = true; const h = build.peek(p, x, y); peeking = false; return h && !h.temp && !(h.spot && h.thing && h.thing.temp) ? { p, h } : null;
   }
   const hold = createHold({
-    audio, pick: thingAt, onOpen() { goal = null; openMenu(false); }, mark: (h, on) => spotMark.show(h.x, room && ITEMS[h.data.i].wall ? .5 - room.d / 2 : h.z, on),
+    audio, pick: thingAt, onOpen() { goal = null; openMenu(false); }, mark: (h, on) => spotMark.show(h.x, room && ITEMS[h.data.i].wall && !(h.r % 2) ? .5 - room.d / 2 : h.z, on, room && !guestroom.own ? places.homePlace.lift(h) : 0),
     ready() { if (save.kit || atHome() || guestroom.own) return true; audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return false; },
     begin(p, h) { if (h.k === 'house') { startMove(); return; } build.start(p, h.x, h.z, 'move', null, { move: true, done: (how) => hold.offer(p, `${nameOfThing(h).name}: ${how === 'erase' ? p.keeps(h) ? '가방에 넣었어요' : '치웠어요' : '옮겼어요'}`) }); build.grab(h); },
     acts: (p, h) => (h.k === 'house' ? [['들어가기', () => enterHome(h)], ...(h.o === me.id ? [['외관 바꾸기', () => exterior()]] : [])] : p.inside && h.data.i === 'storagebox' ? [['열기', openBox]] : [])
   });
   function toggleBuild() { if (build.on) build.close(); else if (free()) openBuild(); }
+  /* 늘린 방은 내 기록에도 적어 둬요. 옛 버전으로 열어 둔 화면이 집을 고치면서 모르는 방을 지우면 여기서 다시 살려요 */
+  let mending = false;
+  function keepRooms() {
+    const h = myHouse(); if (!h || h.temp || h.data.lv < 2 || !save.who || mode !== 'play' || mending) return; const all = Object.keys(HOME.rooms), lost = all.filter((p) => save.met[`room:${p}`] && !h.data[p]);
+    if (lost.length) { mending = true; setHome({ ...h.data, ...Object.fromEntries(lost.map((p) => [p, readPlan(save.met[`plan:${p}`]) || newPlan(p)])) }).then(() => { mending = false; }); return; }
+    all.forEach((p) => { if (!h.data[p]) return; const s = packPlan(h.data[p]); if (save.met[`room:${p}`] && save.met[`plan:${p}`] === s) return; save.met[`room:${p}`] = 1; save.met[`plan:${p}`] = s; touch(); });
+  }
+  /* 온실 화단: 하루에 한 송이 */
+  function pluck(s) {
+    if (room.homeOwner !== me.id) { audio.nibble(); tip('화단의 꽃은 집주인이 가꾸고 있어요. 구경만 할까요?'); return; } if (save.met.bloom === today()) { audio.nibble(); tip('오늘 꽃은 꺾었어요. 내일이면 또 한 송이가 활짝 펴요'); return; }
+    const mixed = Object.keys(MIXED), id = Math.random() < .3 ? mixed[Math.floor(Math.random() * mixed.length)] : FLOWERS.filter((f) => !mixed.includes(f))[Math.floor(Math.random() * (FLOWERS.length - mixed.length))]; if (!roomFor(id)) { audio.nibble(); tip('가방이 꽉 찼어요'); return; }
+    addItem(id); save.met.bloom = today(); touch(); audio.pick(); player.hop(.4); bits.burst([s.x, 1.2, s.z - .5], 22, ['#F9BFD1', '#FFE27A', '#FFFDF6'], { speed: 1.6, up: 1.4 }); note(id, ITEMS[id].name); tip(`화단에서 ${josa(ITEMS[id].name, '을', '를')} 꺾었어요! 내일 또 피어요`);
+  }
   const worldChanged = () => {
-    const fresh = town.sync(); tidyRoom(); if (!firstWorld) tuneIn(); settleAt = Math.min(settleAt, clock + .4);
+    const fresh = town.sync(); tidyRoom(); keepRooms(); if (!firstWorld) tuneIn(); settleAt = Math.min(settleAt, clock + .4);
     things.forEach((t) => { if (t.zone && town.covered(t.x, t.z)) { removeThing(t); took(t.zone); } });
     if (!firstWorld) fresh.forEach((b) => { if (!room && Math.abs(b.x - pos.x) < 40) bits.burst([b.x, 2.2, b.z], 50, CONFETTI, { speed: 4.2, life: 1.8 }); if (b.t.k === 'bridge' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(BRIDGES[b.t.data.f].name, '이', '가')} 놓였어요!`, 5000), 1500); } if (b.t.k === 'site' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(TOWN[b.t.data.f].name, '이', '가')} 문을 열었어요!`, 5000), 1500); } });
     if (bridgeBuilt() && !opening) { if (!land.bridge.on) { land.bridge.set(true); if (!firstWorld) { audio.fanfare(); tip('짜잔! 다 같이 모은 솔방울로 동쪽 다리가 놓였어요!'); } } if (!save.goals.bridge && save.goals.office) { if (firstWorld) { save.goals.bridge = 1; touch(); } else goalStep('bridge'); } }
@@ -993,7 +1038,12 @@ async function start() {
 
   /* ---------- 주민 방 꾸며 주기 (guests.js, guestroom.js) · 나눠 보는 공책 (share.js) ---------- */
   const guestroom = createGuestRoom({ panels, audio, bits, tip, note, coins, talk, scene_, book, build, places, goRoom, pos, cast, confetti: CONFETTI, room: () => room, player: () => player, art: () => guestArt });
-  watchShare(() => { if (!player) return; if (room && room.guest) { room.refresh(); guestroom.draw(); } panels.redraw('guests'); if (panels.is('board')) panels.refresh(); ranch.gather(); shareNews(); });
+  /* 수조 꾸미기 (tankdeco.js): 다 모이면 바로 나타나요 */
+  const trims = createTrims({ panels, audio, coins, tip, drawn(id) {
+    const t = TRIM[id]; if (room && room.id.startsWith('aquarium')) tidyRoom(); player.hop(.9, true); bits.burst([pos.x, 2.4, pos.z], 50, CONFETTI, { speed: 2.8, life: 1.8 }); live.send('show', { w: save.who });
+    tip(room && room.id === t.hall ? `${josa(t.name, '이', '가')} 완성됐어요! 물속을 보세요` : `${josa(t.name, '이', '가')} 완성됐어요! 수족관의 ${t.where}에서 볼 수 있어요`, 5600);
+  } });
+  watchShare(() => { if (!player) return; trims.mend(); if (room && (room.guest || room.id.startsWith('aquarium'))) { room.refresh(); guestroom.draw(); } panels.redraw('trims'); panels.redraw('guests'); if (panels.is('board')) panels.refresh(); ranch.gather(); shareNews(); });
   const hunt = createHunt({ panels, audio, bits, tip, coins, pos, scene, groundY, player: () => player, shovel: () => !!save.kit, busy: () => busy || mode !== 'play' || build.on, outside: () => !room && !away && !riding, clearAt: (x, z) => firm(x, z) && !town.covered(x, z), canGive: panels.canGive,
     face: (who) => Object.assign(new Image(48, 48), { src: CAST[who].src, alt: '', className: 'face' }), got(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }, fresh = !s.n; s.n++; note(id, fresh ? `${ITEMS[id].name} 새로 발견!` : null); drawGoal(); }, talk: (x, z, [who, lines]) => scene_({ x, z }, () => talk.say(who, lines)) });
   const blossom = createBlossom({ audio, bits, tip, note, town, pos, player: () => player, ready: () => mode === 'play' && !busy && !room && !away && !build.on && !panels.open && !talk.open && world.mode !== 'offline' && clock - arrived > 6, pour: (t, n) => sprinkleOn(t, n) });
@@ -1020,7 +1070,7 @@ async function start() {
     { ...POST, h: 1.5, r: 1.25, label: '우체통 열기', run: () => panels.show('mail', {}) },
     ...(newyear ? [newyear.spot] : []),
     { x: PLACE.mill.x, z: PLACE.mill.z + 2.5, h: 2.4, r: 2.1, label: '방앗간 대회 하기', on: bridgeBuilt, run: () => mill.open() },
-    contest.spot,
+    contest.spot, ...turnip.spots,
     ...land.fixtures.filter((f) => f.id.startsWith('bench')).map((f) => ({ use: 'bench', get x() { return f.x; }, get z() { return f.z; }, get ry() { return f.ry; }, h: 2, r: 1.5, weak: true, label: '긴 의자 앉기', on: () => !f.hidden, run() { playWith(this); } })),
     ...land.rocks.map((r) => ({ get x() { return r.x; }, get z() { return r.z; }, h: 1.7, r: 2.2, label: '바위 두드리기', on: () => !r.hidden, run: () => hitRock(r) })),
     ...(xmas ? [{ ...xmas.tree, h: 3.4, r: 3.2, weak: true, get label() { return save.met[giftKey] ? '트리 구경하기' : '선물 열어 보기'; }, run: treeGift }] : []),
@@ -1073,13 +1123,14 @@ async function start() {
   addEventListener('keyup', (e) => keys.delete(KEYMAP[e.code])); addEventListener('blur', release);
 
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
-  function groundAt(cx, cy) {
-    v2.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(v2, camera);
-    const { origin: o, direction: d } = ray.ray;
+  function rayAt(cx, cy) { v2.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(v2, camera); return { o: ray.ray.origin, d: ray.ray.direction }; }
+  /* high: 바닥 말고 이 높이에서 만나는 자리 (탁자 위에 놓인 물건을 밀 때) */
+  function groundAt(cx, cy, high = 0) {
+    const { o, d } = rayAt(cx, cy);
     /* 방에서 꾸밀 때 벽을 누르면 벽 자리를 골라요 */
-    if (room && (build.on || peeking) && d.z < 0) { const q = (-room.d / 2 - o.z) / d.z, y = o.y + d.y * q; if (y > 0) return { x: o.x + d.x * q, z: -room.d / 2 }; }
+    if (room && !high && (build.on || peeking) && d.z < 0) { const q = (-room.d / 2 - o.z) / d.z, y = o.y + d.y * q; if (y > 0) return { x: o.x + d.x * q, z: -room.d / 2 }; }
     if (d.y > -.02) return null;
-    let y = 0, t = 0; for (let i = 0; i < 6; i++) { t = (y - o.y) / d.y; y = -bendDrop(o.z + d.z * t, camera.position.z); }
+    let y = high, t = 0; for (let i = 0; i < 6; i++) { t = (y - o.y) / d.y; y = high - bendDrop(o.z + d.z * t, camera.position.z); }
     return { x: o.x + d.x * t, z: o.z + d.z * t };
   }
   function project(x, y, z) { v3.set(x, y - bendDrop(z, camera.position.z), z).project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, ahead: v3.z < 1 }; }
@@ -1100,7 +1151,7 @@ async function start() {
     const g = new THREE.Group(), ring = (a, b, c, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(a, b, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 })); m.position.y = y; m.renderOrder = 2; m.frustumCulled = false; g.add(m); return m; };
     const parts = [ring(.3, .47, '#FFFDF6', .07), ring(.34, .43, PAPER.red, .08), ring(0, .1, PAPER.red, .08)]; g.visible = false; let life = 0, age = 0, on = null;
     return {
-      show(x, z, to) { g.position.set(x, floorY(x, z), z); (room ? room.scene : scene).add(g); g.visible = true; life = 1; age = 0; on = to || null; },
+      show(x, z, to, high = 0) { g.position.set(x, floorY(x, z) + high, z); (room ? room.scene : scene).add(g); g.visible = true; life = 1; age = 0; on = to || null; },
       hide() { on = null; },
       /* to: 걸어가는 자리, 또는 아직 보여 줄지 알려 주는 함수 */
       update(dt) { if (!g.visible) return; age += dt; if (!(typeof on === 'function' ? on() : on && goal === on) && age > .45) life -= dt * 3.2; if (life <= 0) { g.visible = false; return; } const s = 1 + .75 * Math.max(0, 1 - age * 4) + Math.sin(age * 6) * .06; g.scale.set(s, 1, s); parts.forEach((m) => { m.material.opacity = Math.min(1, life) * .95; }); }
@@ -1188,9 +1239,9 @@ async function start() {
   } });
   /* 집에 틀어 둔 노래. 놀러 온 친구에게도 들려요. 밖에 놓인 축음기는 나에게만 잠깐 */
   let tuned = null, radio = null;
-  const hasPlayer = (h) => [...h.data.items, ...h.data.up.items].some((q) => PLAYERS.includes(q[0])), homeNow = () => room && room.homeOwner ? [...world.things.values()].find((t) => t.k === 'house' && t.o === room.homeOwner) : null;
+  const hasPlayer = (h) => homeItems(h.data).some((q) => PLAYERS.includes(q[0])), homeNow = () => room && room.homeOwner ? [...world.things.values()].find((t) => t.k === 'house' && t.o === room.homeOwner) : null;
   function tuneIn() { const h = homeNow(), want = inSea() ? null : h ? (hasPlayer(h) ? songOf(h.data.song) : null) : room ? null : radio; if (want === tuned) return; tuned = want; if (!inSea()) audio.song(want ? LINES[want] : ''); }
-  createWorkshop({ panels, audio, tip, fromWhere: panels.fromWhere });
+  createWorkshop({ panels, audio, tip, fromWhere: panels.fromWhere }); createTankPanel({ panels, audio, tip, look: (q) => setTimeout(() => peer(q), 60) });
   createJukebox({ panels, audio, tip, now: () => tuned, async choose(id) {
     const h = homeNow(); if (!h) { radio = id; tuneIn(); return id ? `${ITEMS[id].name} 노래를 틀었어요!` : '노래를 껐어요.'; }
     const r = await setHome({ ...h.data, song: id ? Object.keys(SONGS).indexOf(id) + 1 : 0 }); if (r !== 'ok') { audio.nibble(); return failText(r); } tuneIn(); return id ? '우리 집에 노래가 흘러요! 놀러 온 친구에게도 들려요.' : '노래를 껐어요.';
@@ -1251,7 +1302,7 @@ async function start() {
     const me_ = project(pos.x, .7, pos.z), dx = press.cx - me_.x, dy = press.cy - me_.y, d = Math.hypot(dx, dy), k = d < 26 ? 0 : Math.min(1, (d - 10) / 100); stick.on = true; stick.x = k ? dx / d * k : 0; stick.y = k ? dy / d * k : 0;
   }
   function movePlayer(dt) {
-    if (posing && posed(dt)) return;
+    if (posing && posed(dt)) return; if (watch.on && !posing) peering();
     let ix = 0, iz = 0;
     if (free()) {
       if (press && press.mouse && press.moved) lead();
@@ -1388,6 +1439,7 @@ async function start() {
   let greeted = false;
   function welcome() {
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500);
+    if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') turnip.tell(); }, 13500);
     if (cloud.cut) { tip(`섬의 물건 값이 새로 정해졌어요. 가진 솔방울도 3분의 1로 바뀌었어요 (${won(cloud.cut)}개 → ${won(save.coins)}개)`, 7000); cloud.cut = 0; return; }
     if (how === 'back' || how === 'merged') { tip(`${CAST[save.who].name}의 기록을 불러왔어요! ${how === 'merged' ? '따로 놀던 기록도 하나로 합쳤어요' : '하던 곳부터 이어서 해요'}`, 4600); return; }
     if (save.kit && tripOpen()) { tip('탐험을 하다가 나왔네요! 선착장의 비행기를 타면 공짜로 이어서 할 수 있어요', 6000); return; }
@@ -1413,7 +1465,7 @@ async function start() {
       if (!room || away && away.sea) { if (!riding && !room) turtle.look = Math.hypot(pos.x - SHORE.x, pos.z - SHORE.z) < 6 ? clamp(Math.atan2(SHORE.z - pos.z, pos.x - SHORE.x - 1.4), -.9, 1.2) * .8 : 0; turtle.update(clock, room && gait === 'rest' ? 'float' : gait); }
       if (riding) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(backAt()); } else if (leaving || hopping && mode === 'play') { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else if (ride) rideOn(dt); else movePlayer(dt);
       [...Object.values(npcs), ...Object.values(keepers)].forEach((n) => { if (talk.open && !guestroom.here && $('talkName').textContent === n.info.name && $('talkNext').hidden) n.talking = .1; roam(n, dt); if (!busy && Math.random() < dt * .06) n.hop(.4); });
-      guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving) book.tick(clock); grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
+      turnip.update(dt, clock, mode === 'play' && free() && !room); guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving) book.tick(clock); grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
       if (mode === 'play' && !leaving && clock > posAt) { posAt = clock + 3; const p = here(); if (!save.pos || Math.hypot(save.pos[0] - p.x, save.pos[1] - p.z) > .5) { save.pos = [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]; touch(); } }
     }
     moveCamera(dt); bits.update(dt); seeThrough(); if (mill.on) mill.frame(dt); else if (gaze.on) gaze.frame(dt); else if (!covered) renderer.render(room ? room.scene : scene, camera);      /* 대회 중이나 바닷속으로 내려가는 동안에는 섬이 안 보여서 그리지 않아요 */
@@ -1428,8 +1480,8 @@ async function start() {
       const s = new Sticker(key, guests[key]), { x, z } = PLACE[key]; cast.push(s); scene.add(s.root); s.root.position.set(x, 0, z); npcs[key] = s;
       s.spot = { x, z, h: s.info.height + .5, r: 2.4, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) };
     });
-    rainwear();
-    social = createSocial({ getSeat: () => seatWire(posing), onEat: (p, id) => serve(p.sticker, id, (n, sip) => { if (!room || p.room === room.id) munch(p.sticker, n, sip, (TREATS[id] || {}).fill); }), pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onFire(name) { if (newyear) { tip(`${josa(name, '이', '가')} 불꽃을 쏘아 올렸어요!`); newyear.fireworks(); } }, onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
+    rainwear(); turnip.arrive();
+    social = createSocial({ getSeat: () => seatWire(posing), onFeed: (at) => { if (room && room.feed && (!room.dive || watch.wet)) room.feed(at); }, onEat: (p, id) => serve(p.sticker, id, (n, sip) => { if (!room || p.room === room.id) munch(p.sticker, n, sip, (TREATS[id] || {}).fill); }), pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onFire(name) { if (newyear) { tip(`${josa(name, '이', '가')} 불꽃을 쏘아 올렸어요!`); newyear.fireworks(); } }, onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
     $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal(); checkMail(); loadShare();
     if (arrive && !reduceMotion) { mode = 'fly'; landed = false; flyT = 0; eye.set(-6, 10, 52); look.set(-16, 9, 10); audio.plane(FLY); setTimeout(() => { if (mode === 'fly' && !landed) $('skipBtn').hidden = false; }, 1200); return; }
     if (!arrive && save.pos && walkable(...save.pos)) [pos.x, pos.z] = save.pos;
@@ -1467,6 +1519,6 @@ async function start() {
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });

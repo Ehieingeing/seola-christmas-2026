@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Kit, circle } from '../../js/paper.js';
 import { HALF, TAU, SNOW, GOLD, NAVY, DARK, GLOW, C, AU, G, N, K, mix, clamp, frac, smooth, GREENS, TONE, PLATE, water, glass, ripple, beam, ceiling, shader, mat, wave, weed, kelp, rock, coral, fan, anemone, tube, slab, jellyLamp, buildWet, createStage } from './aquakit.js';
 import { SIDE, buildSide, fillSide } from './aquahalls.js';
+import { done } from './tankdeco.js';
 
 export const AQUA = { aquarium: { w: 40, d: 24, tall: 8.7, paper: '#22396A', floor: '#213B69', plain: true, out: '#081226' }, ...SIDE };
 /* 바다: z1 앞 유리 · z0 뒷벽 · y0 모래 · y1 물 위 */
@@ -37,7 +38,7 @@ export function buildHall(id, k, c, tools, room) {
   for (let z = PATH.end; z > -12; z -= .35) { const d = z - .175 - PATH.dz, r = PATH.dr - .2, w = Math.max(Math.abs(d) < r ? Math.sqrt(r * r - d * d) : 0, z > PATH.end - .6 ? open : 0); if (!w) { c.box(0, (z - 12) / 2, 20, (z + 12) / 2); break; } [-1, 1].forEach((q) => c.box(q * (w + 20) / 2, z - .175, (20 - w) / 2, .175)); }
   /* 바루의 안내대, 바다를 바라보는 긴 의자. 물고기를 가리지 않게 낮은 것만 놓아요 */
   counter(k, 4.6, 7.6, 2.2, '#3F78B8', GOLD); c.box(4.6, 7.6, 1.15, .4); k.cyl(.2, .16, .24, '#E6F4FC', { p: [3.95, 1.13, 7.6], n: 12 }).cyl(.17, .15, .14, '#7CC4EC', { p: [3.95, 1.12, 7.6], n: 12, ...G }).box(.5, .04, .36, SNOW, { p: [5.1, 1.04, 7.6], r: [0, .2, 0] });
-  [-15.8, -11.4, 11.4, 15.8].forEach((x) => { k.push([x, 0, -.3], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.3, .95, .35); c.seat('bench', x, -.3, Math.PI, '앉아서 바다 보기', { flat: true, x0: -SEA.w / 2 + .05, x1: SEA.w / 2 - .05, z: SEA.z1, y0: SEA.y0, y1: SEA.y1 - .1, dip: '#3FB2DE' }); });
+  [-15.8, -11.4, 11.4, 15.8].forEach((x) => { k.push([x, 0, -.3], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.3, .95, .35); c.seat('bench', x, -.3, Math.PI, '앉아서 바다 보기', { flat: true, kind: 'sea', deep: 2.6, x0: -SEA.w / 2 + .05, x1: SEA.w / 2 - .05, z: SEA.z1, y0: SEA.y0, y1: SEA.y1 - .1, dip: '#3FB2DE' }); });
   [[-7.6, '#A9DDF9'], [7.6, '#F9B7D6'], [-18.9, '#D9C2F7'], [18.9, '#D9C2F7']].forEach(([x, q]) => { jellyLamp(k, x, -2.35, q, 1.45); c.round(x, -2.35, .36); });
   PORTAL.list.forEach((q) => portal(k, q));
 }
@@ -65,7 +66,7 @@ function decor() {
   [['#1C66A8', 3.1, .5, .75, 0, -11.84], ['#185893', 2.1, .72, .6, 2, -11.74], ['#15497C', 1.25, 1.05, .42, 4, -11.62]].forEach(([c, h, n, a, ph, z]) => k.sheet(wave(40, h, n, a, ph), c, { t: .03, p: [0, SEA.y0, z], edge: c, wobble: 0, ...G }));
   const y = SEA.y0 - .02, greens = GREENS, tone = TONE;
   /* 켈프 숲 (왼쪽) */
-  [[-19.2, -5, 6.2], [-18.3, -7.5, 6.9], [-17.4, -5.9, 5.1], [-16.5, -9.4, 7], [-15.6, -7, 5.8], [-14.5, -10.2, 6.4], [-13.4, -8.4, 4.4], [-18.9, -10.4, 7.1], [19.1, -9.8, 6.8], [18.2, -7.4, 5.4], [6.1, -10.8, 5], [-5.4, -11, 5.6]].forEach(([x, z, h], i) => kelp(k, x, y, z, h, greens[i % 4], '#2F8A5C'));
+  [[-19.2, -5, 6.2], [-18.3, -7.5, 6.9], [-17.4, -5.9, 5.1], [-16.5, -9.4, 7], [-15.6, -7, 5.8], [-14.5, -10.2, 6.4], [-13.4, -8.4, 4.4], [-18.9, -10.4, 7.1], [19.1, -9.8, 6.8], [18.2, -7.4, 5.4], [6.1, -10.8, 5], ...(done('castle') ? [] : [[-5.4, -11, 5.6]])].forEach(([x, z, h], i) => kelp(k, x, y, z, h, greens[i % 4], '#2F8A5C'));
   /* 바위 아치 */
   for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI; k.ball(.62 + Math.sin(i * 2.3) * .12, i % 2 ? '#6F83AC' : '#8296BD', { p: [-9.6 + Math.cos(a) * 2.35, y + Math.sin(a) * 2.9, -9.5 + Math.sin(i) * .15], s: [1.15, 1, 1.1], n: 9, m: 7, ...N }); } [-11.6, -7.5].forEach((x, i) => { coral(k, x, y + .2, -8.5, 1.5, ['#F58F7A', '#F2B84B'][i]); fan(k, x + .9, y, -8.7, 1.1, ['#E888B0', '#B98FE8'][i]); }); fan(k, -9.6, y + 3.3, -9.3, .8, '#F58FB0');
   /* 가라앉은 배 */

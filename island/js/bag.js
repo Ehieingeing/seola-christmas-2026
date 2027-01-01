@@ -2,6 +2,8 @@
 import { ITEMS, ISLAND, TOWN, HOME, BOX, isKeepsake } from './data.js';
 import { save, slots, countOf, spend, inBox, putIn, takeOut } from './save.js';
 import { world, myHouse } from './net.js';
+import { tiny } from './perch.js';
+import { isTank } from './tanks.js';
 import { icon } from './icons.js';
 import { el, btn, head, josa, won } from './panels.js';
 
@@ -64,7 +66,7 @@ export function createBag({ show, bodyEl, on }) {
   }
   function detail(id) {
     const it = ITEMS[id], k = it.kind, acts = save.bag.some((b) => b.id === id) ? [act('하나 버리기', () => { spend(id); on.paper(); bag(); focus(id); }, 'plain')] : [];
-    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), acts.length ? el('div', 'btns', acts) : null));
+    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, tiny(id) ? el('em', '', '탁자 위에 올릴 수 있어요') : null, isTank(id) && id !== 'fishbowl' ? el('em', '', '집 안에 놓고 물고기를 골라요') : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), acts.length ? el('div', 'btns', acts) : null));
   }
 
   /* ---------- 상점에서 팔기 ---------- */

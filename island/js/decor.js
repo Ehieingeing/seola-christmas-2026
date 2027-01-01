@@ -13,9 +13,11 @@ import { NEW } from './furniture2.js';
 import { MADE } from './furniture3.js';
 import { MADE4 } from './furniture4.js';
 import { MADE5, RIPE5, mixBed } from './furniture5.js';
+import { AQUA_ART } from './tankart.js';
 import { SEA } from './seakit.js';
 import { WRECK } from './wreck.js';
 import { LUX, still } from './lux.js';
+import { TINY } from './perch.js';
 import { GRAND } from './grand.js';
 import { tinted } from './dye.js';
 
@@ -30,10 +32,10 @@ export const DECOR = {
   fruitbasket(k) { k.cyl(.36, .27, .3, '#D9AC73', { p: [0, .15, 0], n: 12, bucket: 'kraft' }).ring(.35, .04, '#B98A55', { p: [0, .3, 0], r: [HALF, 0, 0], n: 14 }); [['#EC5448', -.15, .08], ['#F9A13B', .14, .1], ['#FBB3A6', 0, -.13], ['#EC5448', .02, .02]].forEach(([c, x, z], i) => k.ball(.14, c, { p: [x, .36 + (i === 3 ? .16 : 0), z], n: 8, m: 6 })); },
   mushstool(k) { k.cyl(.14, .19, .32, '#FFF1D8', { p: [0, .16, 0], n: 9 }).ball(.38, PAPER.red, { p: [0, .3, 0], s: [1, .55, 1], n: 12, m: 8 }); [[0, .3], [2.1, .24], [4.2, .27], [1, .1]].forEach(([a, r]) => k.ball(.06, SNOW, { p: [Math.cos(a) * r, .3 + Math.sqrt(1 - (r / .38) ** 2) * .21, Math.sin(a) * r], s: [1, .5, 1], n: 6, m: 5 })); },
   shelllamp(k) { k.cyl(.19, .24, .12, '#B4B9CB', { p: [0, .06, 0], n: 9 }).cyl(.05, .06, 1.05, PAPER.bark, { p: [0, .6, 0], n: 7, bucket: 'kraft' }).ball(.17, '#FFE9A3', { p: [0, 1.22, .03], n: 9, m: 7, bucket: 'glow' }).sheet([[0, -.24], [.13, -.18], [.3, .08], [.2, .26], [0, .32], [-.2, .26], [-.3, .08], [-.13, -.18]], '#FBC4CF', { t: .05, p: [0, 1.25, -.1] }); },
-  fishbowl(k) { k.box(.5, .32, .42, '#C97B3F', { p: [0, .16, 0], bucket: 'crayon' }).ball(.29, '#A8DCF7', { p: [0, .56, 0], s: [1, .85, 1], n: 12, m: 8 }).ring(.17, .03, SNOW, { p: [0, .79, 0], r: [HALF, 0, 0], n: 12 }).sheet([[-.13, 0], [0, .08], [.09, .02], [.17, .09], [.15, -.08], [.09, -.02], [0, -.08]], '#F7763C', { t: .04, p: [0, .56, .28], wobble: 0 }); },
+  fishbowl(k) { k.box(.5, .32, .42, '#C97B3F', { p: [0, .16, 0], bucket: 'crayon' }).ball(.29, '#A8DCF7', { p: [0, .56, 0], s: [1, .85, 1], n: 12, m: 8 }).ring(.17, .03, SNOW, { p: [0, .79, 0], r: [HALF, 0, 0], n: 12 }); if (!(k.tank && k.tank.includes('.'))) k.sheet([[-.13, 0], [0, .08], [.09, .02], [.17, .09], [.15, -.08], [.09, -.02], [0, -.08]], '#F7763C', { t: .04, p: [0, .56, .28], wobble: 0 }); },
   crystaltower(k) { [[0, 0, .2, 1.25, '#A8DCF7'], [-.22, .06, .13, .72, '#F9C6DE'], [.21, .1, .14, .85, '#C9B5F2']].forEach(([x, z, r, h, c]) => k.cyl(r, r * .85, h, c, { p: [x, h / 2, z], n: 6 }).cyl(0, r, r * 1.5, c, { p: [x, h + r * .75, z], n: 6 })); k.cyl(.42, .46, .12, '#B4B9CB', { p: [0, .06, 0], n: 9 }); },
   bed(k) { k.box(1.3, .3, 1.8, '#C97B3F', { p: [0, .2, 0], bucket: 'crayon' }).box(1.2, .2, 1.66, SNOW, { p: [0, .42, .02], bucket: 'snow' }).box(1.26, .16, 1.1, '#7FB6EC', { p: [0, .5, .32], bucket: 'crayon' }).box(1.28, .17, .2, SNOW, { p: [0, .51, -.2] }).ball(.3, SNOW, { p: [0, .56, -.58], s: [1.5, .5, .8], n: 10, m: 7 }); k.sheet([[-.68, 0], [.68, 0], [.68, .75], [.4, 1], [-.4, 1], [-.68, .75]], '#D9925A', { t: .1, p: [0, 0, -.9], bucket: 'crayon' }); },
-  table(k) { k.box(1.35, .1, .85, '#D9AC73', { p: [0, .68, 0], bucket: 'crayon' }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.cyl(.06, .05, .64, '#B98A55', { p: [a * .55, .32, b * .32], n: 7, bucket: 'kraft' })); k.sheet(rect(.5, .87, 0, -.435), '#FBDDE3', { t: .02, p: [0, .745, 0], r: [-HALF, 0, 0] }).cyl(.13, .09, .16, PAPER.sky, { p: [0, .83, 0], n: 9 }).ball(.09, PAPER.pink, { p: [0, .98, 0], n: 7, m: 5 }); },
+  table(k) { k.box(1.35, .1, .85, '#D9AC73', { p: [0, .68, 0], bucket: 'crayon' }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.cyl(.06, .05, .64, '#B98A55', { p: [a * .55, .32, b * .32], n: 7, bucket: 'kraft' })); if (k.bare) return; k.sheet(rect(.5, .87, 0, -.435), '#FBDDE3', { t: .02, p: [0, .745, 0], r: [-HALF, 0, 0] }).cyl(.13, .09, .16, PAPER.sky, { p: [0, .83, 0], n: 9 }).ball(.09, PAPER.pink, { p: [0, .98, 0], n: 7, m: 5 }); },
   chair(k) { k.box(.58, .08, .54, '#D9AC73', { p: [0, .42, .02], bucket: 'crayon' }).box(.48, .06, .44, '#F39BB8', { p: [0, .48, .03], bucket: 'crayon' }); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => k.cyl(.04, .04, .4, '#B98A55', { p: [a * .23, .2, b * .2 + .02], n: 6 })); k.sheet(arch(.56, .72), '#D9AC73', { t: .07, p: [0, .4, -.24], bucket: 'crayon' }); },
   bookshelf(k) { k.box(1.35, 1.7, .5, '#C98A4B', { p: [0, .85, -.18], bucket: 'crayon' }); [.12, .64, 1.16].forEach((y, j) => { k.box(1.2, .42, .06, '#8C5E3C', { p: [0, y + .22, .06] }); const r = seeded(j + 4); for (let x = -.5, i = 0; x < .5; i++) { const w = .08 + r() * .07, h = .26 + r() * .12; k.box(w, h, .2, ['#EC5448', '#5E9FDB', '#FFCF33', '#7CCB6A', '#F39BB8', '#A98BE0'][(i + j * 2) % 6], { p: [x + w / 2, y + .04 + h / 2, .08], r: [0, 0, i % 5 === 4 ? .15 : 0] }); x += w + .015; } }); k.box(1.45, .08, .58, '#D9A15E', { p: [0, 1.72, -.16] }); },
   rug(k) { const e = (a, b, c, y) => k.sheet(circle(1, 30).map(([x, z]) => [x * a, z * b]), c, { t: .02, p: [0, y, 0], r: [-HALF, 0, 0], wobble: 0 }); e(1.2, .95, '#F39BB8', .02); e(1.05, .8, '#FFF6E4', .03); e(.8, .6, '#F9C6DE', .04); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; k.sheet(circle(.16, 10, Math.cos(a) * .24, Math.sin(a) * .24), PAPER.red, { t: .02, p: [0, .05, 0], r: [-HALF, 0, 0], wobble: 0 }); } k.sheet(circle(.14, 10), PAPER.yellow, { t: .02, p: [0, .06, 0], r: [-HALF, 0, 0], wobble: 0 }); },
@@ -44,7 +46,7 @@ export const DECOR = {
   pumpkinlamp(k) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.2, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .16, .28, Math.sin(a) * .16], s: [1, 1.35, 1], n: 8, m: 7 }); } k.stick([0, .5, 0], [.05, .7, 0], .05, '#5DAF55'); [-.12, .12].forEach((x) => k.sheet([[-.07, 0], [.07, 0], [0, .12]], '#FFE27A', { t: .04, p: [x, .32, .35], bucket: 'glow', wobble: 0 })); k.sheet([[-.16, .08], [-.06, .04], [0, .07], [.06, .04], [.16, .08], [.08, -.04], [-.08, -.04]], '#FFE27A', { t: .04, p: [0, .2, .36], bucket: 'glow', wobble: 0 }); }
 };
 
-Object.assign(DECOR, MORE, NEW, MADE, MADE4, MADE5, LUX, SEA, WRECK);
+Object.assign(DECOR, MORE, NEW, MADE, MADE4, MADE5, LUX, SEA, WRECK, AQUA_ART);
 
 /* ---------- 집: 텐트 → 종이집 → 이층집 (디자인과 바깥 장식은 homes.js) ---------- */
 export function house(k, h) {
@@ -150,12 +152,13 @@ export function kitFor(key) {
   return new Kit();
 }
 /* 놓기 전에 미리 보여줄 모양 */
-export function preview(kind, data) {
+/* cargo: 탁자를 옮길 때 같이 보여 줄, 위에 놓인 것들 (perch.js의 load) */
+export function preview(kind, data, cargo) {
   if (kind === 'house') return from((k) => { k.push([0, 0, -.55]); house(k, data); k.pop(); });
   if (kind === 'site') return from((k) => facility(k, { f: data.f, paid: 1e6 }));
   if (kind === 'bridge') return bridgeKit(data.f, 6.4);
   if (kind === 'tree') return kitFor(data.small ? 'sapling' : data.k === 'pine' ? 'pine' : `leafy:${data.k}`);
   if (kind === 'decor' && fixtureOf(data.i)) return fixtureKit(data.i);
-  if (kind === 'decor') { const k = tinted(new Kit(), DECOR[data.i], data.i, data.c); still(k, data.i); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);
+  if (kind === 'decor') { const k = new Kit(), full = cargo && cargo.length; k.bare = !!full; k.tank = data.f; tinted(k, DECOR[data.i], data.i, data.c); still(k, data.i); k.bare = false; if (full) cargo.forEach(([i, x, y, z, a, c, f]) => { k.push([x, y, z], [0, -a, 0], TINY); k.tank = f; tinted(k, DECOR[i], i, c); still(k, i); k.pop(); }); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);
   if (kind === 'field') return kitFor('field:0'); return kitFor(`${kind}:${data.s}`);
 }

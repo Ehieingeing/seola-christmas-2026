@@ -1,5 +1,6 @@
 /* 함께 쓰는 마을: 섬에 놓은 것·기증품·게시판·다리(서버에 저장)와 접속한 친구들의 움직임(실시간 채널) */
 import { SUPABASE, CAST } from '../../js/config.js';
+import { tidyTank } from './tanks.js';
 import { PAINT_LIST, HOME, ITEMS, NOTE_COLORS, TEXT, BRIDGE_COST, BRIDGES, SPANS, TOWN, TREES, CROPS, FARM, FLOWERS, GROW, SPRINKLE, PATHS, FENCES, footOf, fixtureOf, apart } from './data.js';
 import { save, local } from './save.js';
 import { kday, dowOf } from './weather.js';
@@ -22,11 +23,19 @@ const decor = (i) => { const id = pick(i, ITEMS); return id && ITEMS[id].kind ==
 export function tidyHome(h) {
   const o = h && typeof h === 'object' ? h : {}, c = (k) => int(o[k], 0, HOME[k].length - 1);
   /* items: 집 안 가구 [이름, x, z, 방향] · up: 이층집의 2층 (벽지, 바닥, 커튼, 조명, 가구가 1층과 따로예요) */
-  const inside = (p) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
-    items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => { const c = int(q[4], 0, PAINT_LIST.length); return [q[0], q[1], q[2], int(q[3], 0, 7), ...(c ? [c] : [])]; }) }; };
+  const inside = (p, max = HOME.items) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
+    items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, max).map((q) => { const c = int(q[4], 0, PAINT_LIST.length), f = tidyTank(q[0], q[5]); return [q[0], q[1], q[2], int(q[3], 0, 7), ...(c || f ? [c] : []), ...(f ? [f] : [])]; }) }; };
   /* style: 집 디자인, tile: 지붕 무늬, ex: 바깥 장식 (하나마다 한 자리씩 켜고 꺼요) */
-  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), style: c('style'), tile: c('tile'), ex: int(o.ex, 0, 2 ** HOME.ex.length - 1), song: int(o.song, 0, 99), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
+  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), style: c('style'), tile: c('tile'), ex: int(o.ex, 0, 2 ** HOME.ex.length - 1), song: int(o.song, 0, 99), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}), ...Object.fromEntries(Object.keys(HOME.rooms).filter((p) => o[p]).map((p) => [p, inside(unpackPlan(o[p]), HOME.annexItems)])) };
 }
+/* 늘린 방(지하, 온실, 옥상)은 짧은 글로 적어서 보내요: '벽지,바닥,커튼,조명|이름,x,z,방향,색;...' */
+export const packPlan = (p) => `${[p.paper, p.floor, p.curtain, p.light].join()}|${p.items.map((q) => q.join()).join(';')}`;
+export const readPlan = (v) => (v ? tidyHome({ g: v }).g : null);
+function unpackPlan(v) {
+  if (typeof v !== 'string') return v && typeof v === 'object' ? v : {}; const [a, b = ''] = v.split('|'), [paper, floor, curtain, light] = a.split(',').map(Number);
+  return { paper, floor, curtain, light, items: b.split(';').filter(Boolean).map((s) => s.split(',').map((x, i) => (i && i < 5 ? Number(x) : x))) };
+}
+const packHome = (d) => ({ ...d, ...Object.fromEntries(Object.keys(HOME.rooms).filter((p) => d[p]).map((p) => [p, packPlan(d[p])])) });
 const TIDY = {
   house: tidyHome,
   site: (d) => (pick(d.f, TOWN) ? { f: d.f, paid: int(d.paid, 0, TOWN[d.f].cost) } : null),
@@ -195,7 +204,7 @@ async function send() {
 const spotOf = (kind, data, x, z, r) => { const [w, d, l] = footOf(kind, data, r); return { x, z, r, w, d, l }; };
 export const addThing = (kind, data, x, z, r = 0, ref) => edit({ op: 'add', kind, data, ...(ref ? { ref } : {}), ...spotOf(kind, data, x, z, r) });
 export const moveThing = (t, x, z, r = 0) => edit({ op: 'move', id: t.id, ...spotOf(t.k, t.data, x, z, r) });
-export const setHome = (data) => { const h = myHouse(); return h ? edit({ op: 'set', id: h.id, data }) : Promise.resolve('no'); };
+export const setHome = (data) => { const h = myHouse(); return h ? edit({ op: 'set', id: h.id, data: packHome(data) }) : Promise.resolve('no'); };
 export const donate = (id) => change('island_donate', { p_key: save.key, p_who: save.who, p_name: myName(), p_item: id });
 /* 식물원: 심은 때(at, 물을 준 만큼 앞당겨져요)와 마지막으로 물 준 때(w)로 얼마나 자랐는지 재요. 서버가 아직 시간을 안 알려 주면 다 자란 모습 */
 export function growth(id) {

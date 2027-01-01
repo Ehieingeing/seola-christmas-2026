@@ -1,5 +1,5 @@
 /* 비버 공방: 나뭇가지를 켜서 판자를, 꽃과 조개로 물감을 만들고, 우리 집 가구를 새 색으로 칠해요 */
-import { ITEMS, WORKS, PAINTS, PAINT_LIST } from './data.js';
+import { plansOf, planOf, withPlan, ITEMS, WORKS, PAINTS, PAINT_LIST } from './data.js';
 import { save, touch, addItem, spend, countOf, stockOf, useUp } from './save.js';
 import { myHouse, setHome } from './net.js';
 import { failText } from './places.js';
@@ -32,12 +32,12 @@ export function createWorkshop({ panels, audio, tip, fromWhere }) {
   });
 
   /* ---------- 가구 칠하기 ---------- */
-  const rows = (h) => [...h.data.items.map((q) => ({ q, up: false })), ...(h.data.lv > 1 ? h.data.up.items.map((q) => ({ q, up: true })) : [])];
+  const rows = (h) => plansOf(h.data).flatMap(([up, label, p]) => p.items.map((q) => ({ q, up, label })));
   const same = (a, b) => a && b && a.up === b.up && a.q.join() === b.q.join(), colorName = (c) => (c ? PAINTS[PAINT_LIST[c - 1]][0] : '원래 색');
   async function brush(c) {
-    const h = myHouse(); if (working || !h || !picked) return; const list = (picked.up ? h.data.up : h.data).items, at = list.findIndex((q) => q.join() === picked.q.join()), id = c ? `p-${PAINT_LIST[c - 1]}` : null; if (at < 0) return;
+    const h = myHouse(); if (working || !h || !picked) return; const list = (planOf(h.data, picked.up) || h.data).items, at = list.findIndex((q) => q.join() === picked.q.join()), id = c ? `p-${PAINT_LIST[c - 1]}` : null; if (at < 0) return;
     if (id && !spend(id)) { audio.nibble(); return; } working = true;
-    const q = row(...picked.q.slice(0, 4), c), items = list.map((x, i) => (i === at ? q : x)), r = await setHome(picked.up ? { ...h.data, up: { ...h.data.up, items } } : { ...h.data, items }); working = false;
+    const q = row(...picked.q.slice(0, 4), c, picked.q[5]), items = list.map((x, i) => (i === at ? q : x)), r = await setHome(withPlan(h.data, picked.up, { items })); working = false;
     if (r !== 'ok') { if (id) addItem(id); audio.nibble(); panels.redraw('dye', { said: failText(r) }); return; }
     picked = { q, up: picked.up }; tone = 0; audio.splash(); setTimeout(() => audio.pick(), 200); panels.redraw('dye', { said: c ? `${josa(ITEMS[q[0]].name, '을', '를')} ${josa(colorName(c), '으로', '로')} 칠했어요! 집에 가서 구경해 보세요.` : `${josa(ITEMS[q[0]].name, '을', '를')} 원래 색으로 되돌렸어요.` });
   }
@@ -50,6 +50,6 @@ export function createWorkshop({ panels, audio, tip, fromWhere }) {
     panels.fill(...top,
       picked ? el('div', 'dye-now', icon(tintId(picked.q[0], show), 116), el('div', '', el('b', '', ITEMS[picked.q[0]].name), el('p', '', tone && tone !== now ? has ? `${josa(colorName(tone), '으로', '로')} 칠하면 이런 모습이에요` : `${colorName(tone)} 물감이 없어요. 물감 칸에서 만들 수 있어요` : now ? `지금은 ${colorName(now)}이에요` : '아래에서 색을 골라 보세요'), el('div', 'dye-go', go, now ? btn('원래 색으로', 'plain', () => brush(0)) : null))) : el('p', 'hint', '먼저 칠할 가구를 골라 주세요. 칠한 가구를 가방에 다시 넣으면 원래 색으로 돌아가요.'),
       picked ? el('div', 'pots', paints) : null,
-      el('div', 'bag-grid dye-list', all.map((x) => { const b = el('button', `cell${same(x, picked) ? ' on' : ''}`, icon(tintId(x.q[0], x.q[4]), 64), h.data.lv > 1 ? el('i', '', x.up ? '2층' : '1층') : null); b.type = 'button'; b.title = ITEMS[x.q[0]].name; b.setAttribute('aria-label', ITEMS[x.q[0]].name); b.setAttribute('aria-pressed', String(same(x, picked))); b.addEventListener('click', () => { picked = x; tone = 0; audio.paper(); panels.redraw('dye'); }); return b; })));
+      el('div', 'bag-grid dye-list', all.map((x) => { const b = el('button', `cell${same(x, picked) ? ' on' : ''}`, icon(tintId(x.q[0], x.q[4]), 64), h.data.lv > 1 ? el('i', '', x.label) : null); b.type = 'button'; b.title = ITEMS[x.q[0]].name; b.setAttribute('aria-label', ITEMS[x.q[0]].name); b.setAttribute('aria-pressed', String(same(x, picked))); b.addEventListener('click', () => { picked = x; tone = 0; audio.paper(); panels.redraw('dye'); }); return b; })));
   });
 }

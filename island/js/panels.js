@@ -1,6 +1,6 @@
 /* 창: 가방, 상점, 도감, 지도, 이어하기 */
 import { CAST, VILLAGERS } from '../../js/config.js';
-import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, FISH_HALL, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
+import { plansOf, newPlan, ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, FISH_HALL, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon, photo } from './icons.js';
 import { save, touch, addItem, countOf, spend, stockOf, useUp } from './save.js';
 import { cloud, push, switchCharacter } from './sync.js';
@@ -34,7 +34,7 @@ export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00
 
 const nameOf = (key) => (KEEPERS[key] || VILLAGERS[key]).name;
 
-export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onSpan, onGive, onRescue, onDecor, onFace, onShift, onClaim, hunt, treesOf, friends, faceOf, tip, where }) {
+export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onSpan, onGive, onRescue, onDecor, onAnnex, onFace, onShift, onClaim, hunt, treesOf, friends, faceOf, tip, where }) {
   const modal = $('modal'), bodyEl = $('modalBody'), letter = modal.querySelector('.letter');
   let lastFocus = null;
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
@@ -104,7 +104,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     if (['wear', 'decor', 'food'].includes(said)) { tab = said; said = ''; }
     const tabs = el('div', 'tabs', ['wear', 'decor', 'food'].map((k) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, KINDS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
     const all = Object.keys(RECIPES).filter((id) => ITEMS[id].kind === tab), able = (id) => Object.entries(RECIPES[id]).every(([x, n]) => stockOf(x) >= n), made = (id) => !!save.seen[id];
-    const bySet = tab === 'decor' && shelf === 'sets', h = myHouse(), rooms = h ? [h.data.items, ...(h.data.lv > 1 ? [h.data.up.items] : [])].map((l) => new Set(l.map((q) => q[0]))) : [];
+    const bySet = tab === 'decor' && shelf === 'sets', h = myHouse(), rooms = h ? plansOf(h.data).map(([, , p]) => new Set(p.items.map((q) => q[0]))) : [];
     const ids = all.filter((id) => tab !== 'decor' || shelf === 'all' || (shelf === 'able' ? able(id) : ITEMS[id].group === shelf)), groups = ['all', 'able', 'sets', ...Object.keys(GROUPS).filter((g) => all.some((id) => ITEMS[id].group === g))];
     const shelves = tab !== 'decor' ? null : el('div', 'shelves', groups.map((g) => { const b = el('button', shelf === g ? 'on' : '', { all: '전체', able: '지금 되는 것', sets: '세트' }[g] || GROUPS[g]); b.type = 'button'; b.setAttribute('aria-pressed', String(shelf === g)); b.addEventListener('click', () => { shelf = g; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
     show(...head('만들기', said || { wear: '재료를 모아 쓰고 들 꾸미개를 만들어요.', decor: '마을과 집 안에 놓을 가구와 장식을 만들어요.', food: '팔거나 먹거나, 박물관 식품관에 전시해요. 쌀과 달걀 같은 재료는 상점에 있어요.' }[tab]), tabs, shelves, el('p', 'hint', `모두 상점에서는 안 파는 것들이에요. ${all.length}가지 중 ${all.filter(made).length}가지를 만들어 봤어요. 재료를 누르면 어디서 구하는지 알려 줘요.`), ids.length || bySet ? null : el('p', 'empty', '아직 재료가 모자라요. 섬을 한 바퀴 돌아보세요!'), bySet ? Object.values(SETS).map((s) => { const n = Math.max(0, ...rooms.map((r) => s.items.filter((id) => r.has(id)).length)), all7 = s.items.length; return [el('div', `set-top${n === all7 ? ' done' : ''}`, el('b', '', s.name), el('span', '', n === all7 ? '세트 완성!' : `우리 집 한 방에 ${n} / ${all7}`), el('p', '', `${all7}가지를 한 방에 모두 놓으면: ${s.fx}`)), el('div', 'shop-list', s.items.map(goods))]; }).flat() : el('div', 'shop-list', ids.sort((a, b) => able(b) - able(a) || made(a) - made(b)).map(goods)));
@@ -130,6 +130,14 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     if (r === 'ok') { if (pay) onCoins(-pay); if (done) done(); } else audio.nibble();
     if (page === 'home') home(r === 'ok' ? '' : FAIL[r] || FAIL.offline); else if (r !== 'ok') tip(FAIL[r] || FAIL.offline);
   }
+  /* 이층집 다음에는 방을 하나씩 늘려요 */
+  function annexes(c, set) {
+    if (c.lv < 2) return [el('span', 'lbl top', '방 늘리기'), el('p', 'hint', `이층집이 되면 ${Object.values(HOME.rooms).map((r) => r.name).join(', ')}을 하나씩 늘릴 수 있어요.`)];
+    return [el('span', 'lbl top', '방 늘리기'), ...Object.entries(HOME.rooms).map(([p, r]) => {
+      const has = c[p], poor = save.coins < r.cost; if (has) return el('div', 'good go', icon(`annex:${p}`, 52), el('div', '', el('b', '', r.name), el('p', '', `${r.way} (가구 ${has.items.length} / ${HOME.annexItems}개)`)), btn('가 보기', 'green', () => { close(); onAnnex(p); }));
+      return el('div', 'good', icon(`annex:${p}`, 52), el('div', '', el('b', '', r.name), el('p', '', r.note), price(r.cost)), btn(poor ? '모자라요' : '만들기', poor ? 'plain' : 'green', () => { if (save.coins < r.cost) { audio.nibble(); home(`${ISLAND.coin}이 ${won(r.cost - save.coins)}개 모자라요.`); return; } change(set({ [p]: newPlan(p) }), () => { save.met[`room:${p}`] = 1; touch(); audio.fanfare(); tip(`${josa(r.name, '이', '가')} 생겼어요! ${r.way}`, 5600); }, r.cost); }));
+    })];
+  }
   function home(said) {
     const h = myHouse(); if (!h) { show(...head('우리 집', '아직 집이 없어요. 꾸미기에서 텐트를 쳐 보세요!')); return; }
     const c = h.data, up = HOME.levels[c.lv + 1], poor = up && save.coins < up.cost, set = (o) => ({ ...c, ...o });
@@ -137,7 +145,8 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     show(...head(`${h.n}네 ${HOME.levels[c.lv].name}`, said || '바꾼 모습은 섬의 모든 친구에게 보여요.'), shareNote(),
       up ? el('div', 'good', icon('coin', 52), el('div', '', el('b', '', `${josa(up.name, '으로', '로')} 키우기`), el('p', '', up.note), price(up.cost)), btn(poor ? '모자라요' : '키우기', poor ? 'plain' : 'green', () => { if (save.coins < up.cost) { audio.nibble(); home(`${ISLAND.coin}이 ${won(up.cost - save.coins)}개 모자라요.`); return; } change(set({ lv: c.lv + 1 }), () => { audio.fanfare(); tip(`${josa(up.name, '이', '가')} 됐어요! ${up.done}`, 4600); }, up.cost); })) : null,
       el('span', 'lbl top', '집 밖'), el('div', 'good go', icon(c.lv ? `style:${c.style}` : 'tent', 48), el('div', '', el('b', '', '집 외관 바꾸기'), el('p', '', c.lv ? `${HOME.style[c.style].name}${save.met.hfree ? '' : ' · 첫 디자인은 무료로 바꿀 수 있어요!'}` : '텐트는 색만 바꿀 수 있어요. 종이집이 되면 디자인과 장식도 고를 수 있어요.')), btn('바꾸러 가기', 'green', () => { close(); onFace(); })),
-      el('span', 'lbl top', '집 안'), el('div', 'good go', icon(`paper:${c.paper}`, 48), el('div', '', el('b', '', '인테리어 바꾸기'), el('p', '', `벽지, 바닥, 커튼, 조명과 가구 (${c.items.length + (c.lv > 1 ? c.up.items.length : 0)} / ${HOME.items * (c.lv > 1 ? 2 : 1)}개)`)), btn('바꾸러 가기', 'green', () => { close(); onDecor('paper'); })),
+      el('span', 'lbl top', '집 안'), el('div', 'good go', icon(`paper:${c.paper}`, 48), el('div', '', el('b', '', '인테리어 바꾸기'), el('p', '', `벽지, 바닥, 커튼, 조명과 가구 (${plansOf(c).reduce((n, [, , p]) => n + p.items.length, 0)} / ${plansOf(c).reduce((n, [p]) => n + (HOME.rooms[p] ? HOME.annexItems : HOME.items), 0)}개)`)), btn('바꾸러 가기', 'green', () => { close(); onDecor('paper'); })),
+      ...annexes(c, set),
       el('div', 'foot', btn('이사하기', 'plain', () => { close(); onMove(); })));
   }
   const shareNote = () => (world.mode === 'shared' ? null : el('p', 'hint warn', world.mode === 'device' ? '지금은 이 기기에만 저장돼요. 마을 저장소를 켜면 모두에게 보여요.' : '마을에 연결하지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
@@ -324,7 +333,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   /* 수조 앞에서 보는 이름표: 누가 데려온 물고기인지 */
   function tank(kind) {
     const all = Object.keys(ITEMS).filter((id) => ITEMS[id].kind === kind), here = all.filter((id) => world.museum[id]);
-    show(...head(`${WATERS[kind]} 수조`, here.length ? `${all.length}가지 중 ${here.length}가지가 살고 있어요.` : '물만 찰랑찰랑. 아직 아무도 없어요.'), el('section', 'book', el('div', 'book-grid', all.map((id) => { const m = world.museum[id]; return el('div', `page${m ? '' : ' unknown'}`, icon(id, 58), el('b', '', m ? ITEMS[id].name : '???'), el('span', '', m ? `${m.n}님` : '빈자리')); }))), el('p', 'hint', '낚은 물고기를 안내대의 바루에게 기증하면 여기서 헤엄쳐요.'));
+    show(...head(`${WATERS[kind]} 수조`, here.length ? `${all.length}가지 중 ${here.length}가지가 살고 있어요.` : '물만 찰랑찰랑. 아직 아무도 없어요.'), el('section', 'book', el('div', 'book-grid', all.map((id) => { const m = world.museum[id]; return el('div', `page${m ? '' : ' unknown'}`, icon(id, 58), el('b', '', m ? ITEMS[id].name : '???'), el('span', '', m ? `${m.n}님` : '빈자리')); }))), el('p', 'hint', '낚은 물고기를 안내대의 바루에게 기증하면 여기서 헤엄쳐요.'), el('div', 'foot', btn('수조 꾸미기', 'green', () => { audio.paper(); page = 'trims'; pages.trims({ tank: kind }); bodyEl.scrollTop = 0; })));
   }
 
   /* ---------- 우체통: 받은 편지 · 보낸 편지 · 편지 쓰기 ---------- */

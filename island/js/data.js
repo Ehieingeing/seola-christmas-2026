@@ -106,7 +106,7 @@ export const ITEMS = {
   fruitbasket: { name: '과일 바구니', kind: 'decor', note: '손님이 오면 하나씩 나눠 줘요.' },
   mushstool: { name: '버섯 의자', kind: 'decor', note: '폭신폭신해요.' },
   shelllamp: { name: '조개 가로등', kind: 'decor', note: '밤이면 은은하게 빛나요.' },
-  fishbowl: { name: '어항', kind: 'decor', note: '금붕어가 새집을 마음에 들어 해요.' },
+  fishbowl: { name: '어항', kind: 'decor', note: '금붕어가 새집을 마음에 들어 해요. 집 안에서는 잡아 본 작은 물고기로 바꿀 수 있어요.' },
   crystaltower: { name: '수정 탑', kind: 'decor', note: '온 동네가 구경하러 와요.' },
   bed: { name: '포근 침대', kind: 'decor', w: 1.5, d: 2, note: '누우면 5초 만에 잠들어요.' },
   table: { name: '나무 식탁', kind: 'decor', w: 1.5, d: 1, note: '연포탕 올려놓기 딱 좋아요.' },
@@ -272,8 +272,22 @@ export const HOME = {
     { c: '#A9DCC4', name: '숲속 조명', h: ['#DDF7E2', 1.85], s: ['#E8F5B8', 1.4], out: '#2F4A44' }, { c: '#9CC8F2', name: '물빛 조명', h: ['#CFE6FF', 1.8], s: ['#BFE0FF', 1.3], out: '#2E4468' }, { c: '#5C67A8', name: '달밤 조명', h: ['#A9B4F0', 1.2], s: ['#FFD9A0', .95], out: '#20233F' }
   ],
   /* 단계마다 방 크기 [가로, 세로]. upper: 이층집의 2층 방. items: 한 층에 놓는 가구 수 */
-  room: [[6, 5], [9, 6.4], [13, 7.4]], upper: [10, 6.4], items: 60
+  room: [[6, 5], [9, 6.4], [13, 7.4]], upper: [10, 6.4], items: 60,
+  /* 이층집 다음에 하나씩 늘리는 방 (모양은 annex.js). way: 가는 길 · look: 처음 모습 */
+  annexItems: 40,
+  rooms: {
+    b: { name: '지하 비밀방', short: '지하', cost: 6000, size: [9.6, 6.4], note: '1층 계단 밑에 비밀 문이 생겨요. 불을 끄면 숨은 그림이 빛나요', way: '1층 계단 밑의 보라색 비밀 문으로 들어가요', look: { paper: 'brick', floor: 1, light: 1 } },
+    g: { name: '유리 온실', short: '온실', cost: 8000, size: [10, 6.4], note: '유리 너머로 진짜 날씨가 보여요. 날마다 꽃 한 송이를 꺾을 수 있어요', way: '1층 왼쪽 벽의 유리 문으로 들어가요', look: { floor: 'grass' } },
+    r: { name: '옥상 정원', short: '옥상', cost: 10000, size: [11, 7], note: '마을이 내려다보이고 밤에는 별이 떠요. 정자나 연못 같은 큰 장식도 놓을 수 있어요', way: '2층 왼쪽 벽의 사다리로 올라가요', look: { floor: 3 } }
+  }
 };
+/* 집의 층들. part: '' 1층, '2' 2층, 나머지는 HOME.rooms의 방 */
+export const planOf = (d, part) => (!part ? d : part === '2' ? d.up : d[part] || null);
+export const withPlan = (d, part, o) => (!part ? { ...d, ...o } : { ...d, [part === '2' ? 'up' : part]: { ...planOf(d, part), ...o } });
+export const plansOf = (d) => [['', '1층', d], ...(d.lv > 1 ? [['2', '2층', d.up]] : []), ...Object.entries(HOME.rooms).filter(([p]) => d[p]).map(([p, r]) => [p, r.short, d[p]])];
+export const homeItems = (d) => [...d.items, ...d.up.items, ...Object.keys(HOME.rooms).flatMap((p) => (d[p] ? d[p].items : []))];
+/* 새로 만든 방의 첫 모습 */
+export const newPlan = (p) => { const l = HOME.rooms[p].look, at = (list, v) => (typeof v === 'string' ? list.findIndex((q) => q.id === v) : v || 0); return { paper: at(PAPERS, l.paper), floor: at(FLOORS, l.floor), curtain: 0, light: l.light || 0, items: [] }; };
 /* 주말 대회. day: 0 일요일, 6 토요일 · best: 서로 다른 몇 가지의 크기를 더하는지 · rank: 1·2·3등 솔방울 · cup: 첫 우승 트로피 · gift: 기록을 다 채우면 받는 기념품(처음 한 번)
    점수는 모두 mm로 세요. 요일과 점수 범위는 design/supabase-contest.sql과 같아야 해요 */
 export const CONTEST = {
@@ -343,7 +357,7 @@ export const GOALS = [
 /* 건물을 지키는 친구들 (그림은 js/villagers.js) */
 export const KEEPERS = {
   squirrel: { name: '다람', height: 1.75, pitch: 820 }, turtle: { name: '느루', height: 1.75, pitch: 260 }, turtle2: { name: '바루', height: 1.7, pitch: 480 }, hedgehog: { name: '도치', height: 1.6, pitch: 380 },
-  owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }
+  owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }, mole: { name: '두둑', height: 1.72, pitch: 360 }
 };
 /* 마을사무소에서 처음 만났을 때 */
 export const MOVE_IN = ['종이섬 마을사무소에 오신 걸 환영해요! 저는 다람이에요. 콩!', '입주 신고서에 도장 쾅! 텐트랑 삽, 물뿌리개를 드릴게요.', '텐트는 섬 어디든 마음에 드는 곳에 칠 수 있어요. 바닥이 초록색이면 되고, 빨간색이면 안 돼요!'];
@@ -363,7 +377,7 @@ const HOT = ['apple', 'orange', 'peach', 'acorn', 'mushroom', 'shell', 'conch', 
 export const hot = () => HOT[roll(dayNumber() * 3 + 1) % HOT.length];
 export const priceOf = (id) => (ITEMS[id].price || 0) * (hot() === id ? 2 : 1);
 /* 오늘의 반값: 가구 세 가지가 날마다 바뀌어요 */
-const SALE = Object.keys(FURNITURE).filter((id) => FURNITURE[id].cost && !FURNITURE[id].lux);
+const SALE = Object.keys(FURNITURE).filter((id) => FURNITURE[id].cost && !FURNITURE[id].lux && !FURNITURE[id].home);
 export const onSale = () => { const pool = SALE.slice(), out = []; for (let i = 0; i < 3; i++) out.push(pool.splice(roll(dayNumber() * 11 + i) % pool.length, 1)[0]); return out; };
 export const costOf = (id) => (onSale().includes(id) ? Math.ceil(ITEMS[id].cost / 20) * 10 : ITEMS[id].cost);
 

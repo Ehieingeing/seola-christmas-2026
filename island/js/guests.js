@@ -66,7 +66,7 @@ export const wishes = (id, r) => GUESTS[id].need.map(wish).map((w) => { const ha
 /* 부탁 탭에 보여 줄 가구: 아직 모자란 것부터 */
 export function wanted(id, r) { const w = wishes(id, r), left = w.filter((q) => !q.ok && q.tags), from = left.length ? left : w.filter((q) => q.tags); return [...new Set(from.flatMap((q) => TAG[q.tags[0]][1]))].filter(loanable); }
 /* 다람네 창고에서 빌려주는 것: 상점에서 팔거나 만들 수 있는 집 안 가구 모두, 그리고 가져 본 적이 있는 물건 */
-export const loanable = (id) => { const i = ITEMS[id]; return !!i && i.kind === 'decor' && !i.out && !i.keep && !i.limited && (!!save.seen[id] || !i.lux && !i.event && !!(i.cost || RECIPES[id])); };
+export const loanable = (id) => { const i = ITEMS[id]; return !!i && i.kind === 'decor' && !i.out && !i.keep && !i.home && !i.limited && (!!save.seen[id] || !i.lux && !i.event && !!(i.cost || RECIPES[id])); };
 
 export const doneCount = () => Object.keys(GUESTS).filter((id) => save.met[`gr:${id}`]).length;
 export const likesOf = (id, who) => others().concat(save.who).filter((w) => w !== who && bookOf(w).likes[`${who}:${id}`]).length;
