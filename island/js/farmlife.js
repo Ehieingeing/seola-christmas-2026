@@ -27,11 +27,12 @@ export const isNewMix = (a, b) => !!PAIRS[pairKey(a, b)];
 /* near 이만큼 가까이 심어야 짝 · wet, dry 전날 물을 줬을 때와 안 줬을 때 필 확률(%) · max 하루에 피는 수 */
 export const MIX = { near: 1.6, wet: 85, dry: 30, max: 4 };
 
+/* radish 칸에는 대파가 자라요. 처음에는 무였는데, 무는 순무 장수(turnip.js)에게서만 사기로 해서 바꿨어요. 이름표만 바꿔서 서버와 친구들 가방은 그대로예요 */
 /* ---------- 계절 작물 8가지: 씨앗은 그 계절에만 팔아요. sec는 design/supabase-farmlife.sql의 값과 같아야 해요 ---------- */
 export const SEASON_CROPS = { radish: { sec: 900, season: 'winter' }, spinach: { sec: 720, season: 'winter' }, potato: { sec: 1200, season: 'spring' }, pea: { sec: 900, season: 'spring' }, corn: { sec: 1500, season: 'summer' }, watermelon: { sec: 2400, season: 'summer' }, sweetpotato: { sec: 1500, season: 'autumn' }, peanut: { sec: 1200, season: 'autumn' } };
 export const SEASON_SEEDS = { 's-radish': 20, 's-spinach': 15, 's-potato': 25, 's-pea': 20, 's-corn': 30, 's-watermelon': 50, 's-sweetpotato': 30, 's-peanut': 25 };
 const VEG = {
-  radish: ['무', 90, '겨울 무는 과일보다 달대요. 쑥 뽑으면 기분도 쑥!'], spinach: ['시금치', 75, '추위를 이겨 내서 힘이 세요. 불끈!'],
+  radish: ['대파', 90, '겨울 대파는 추울수록 달아져요. 국에도 송송, 김치로도 쏙!'], spinach: ['시금치', 75, '추위를 이겨 내서 힘이 세요. 불끈!'],
   potato: ['감자', 110, '흙을 파 보면 보물찾기처럼 줄줄이 나와요.'], pea: ['완두콩', 90, '한 집에 여섯 쌍둥이가 살아요.'],
   corn: ['옥수수', 140, '수염이 길수록 알이 많대요. 에헴.'], watermelon: ['수박', 240, '통통 두드려서 맑은 소리가 나면 잘 익은 거예요.'],
   sweetpotato: ['고구마', 140, '줄기를 당기면 식구가 모두 따라 나와요.'], peanut: ['땅콩', 115, '땅콩은 정말로 땅속에서 열려요.']
@@ -41,7 +42,7 @@ const CROP_ITEMS = Object.fromEntries(Object.entries(VEG).flatMap(([id, [name, p
 
 /* ---------- 요리: [이름, 설명, 재료]. 값은 data.js에서 재료 값에 맞춰요 ---------- */
 const DISH = {
-  kkakdugi: ['깍두기', '아삭! 네모난 겨울이 씹혀요.', { radish: 2, pepper: 1, shrimp: 1 }],
+  kkakdugi: ['대파김치', '알싸하고 달큰해요. 밥도둑이 들었어요!', { radish: 2, pepper: 1, shrimp: 1 }],
   spinachnamul: ['시금치나물', '조물조물 무쳐서 참기름 한 방울.', { spinach: 2, bean: 1 }],
   gamjajeon: ['감자전', '가장자리 바삭, 가운데는 쫀득!', { potato: 2, flour: 1 }],
   cornbutter: ['옥수수 치즈구이', '치즈가 지글지글. 숟가락으로 푹푹 떠먹어요.', { corn: 2, milk: 1 }],

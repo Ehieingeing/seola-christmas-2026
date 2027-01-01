@@ -61,6 +61,7 @@ export function createArt({ scene, land, panels, audio, bits, coins, tip, talk, 
   panels.add('art', (arg) => (arg && arg.look ? lookPage(arg) : stallPage()));
 
   /* ---------- 족자비 ---------- */
+  const sunday = () => now().left === 3, when = (n) => (n === 1 ? '내일' : n === 2 ? '모레' : `${n}일 뒤`);
   const FIRST = ['어서 옵쇼! 온 세상을 떠도는 그림 장수, 족자비입죠. 족제비라서 족자비, 족자를 팔아서 족자비!', '수요일마다 이름난 그림을 네 점씩 펼쳐 놓습죠. 그런데 에헴... 아주 잘 베낀 가짜도 슬쩍 섞여 있습죠.', '돋보기를 빌려드릴 테니 찬찬히 살펴보십쇼. 가짜는 딱 한 군데가 진짜와 다릅죠. 그걸 찾아내는 게 그림 보는 맛 아니겠습니까!', '산 그림은 박물관 느루 관장님께 가져가십쇼. 그 어르신 눈은 못 속입죠.'];
   const CHAT = [['가짜인 줄 알고 파느냐굽쇼? 저도 헷갈려서 그럽죠. 네네, 정말입죠!'], ['가짜도 베낀 이가 밤새워 그린 그림입죠. 벽에 걸면 벽이 좋아합죠.'], ['느루 어르신은 너무하십죠. 제 그림을 보실 때마다 한숨을 세 번씩 쉬십죠.'], ['이 모자에 달린 솜이요? 비 오는 날 그림 위로 물이 떨어지면 얼른 닦으려굽쇼.'], ['그림은 멀리서 한 번, 가까이서 한 번, 돋보기로 또 한 번 보는 겁죠.'], ['제가 파는 그림을 다 모으려면 여덟 주는 걸립죠. 오늘 가짜였던 그림도 언젠가는 진짜로 들고 옵죠.']];
   async function sellerTalk() {
@@ -70,7 +71,8 @@ export function createArt({ scene, land, panels, audio, bits, coins, tip, talk, 
       if (a === 'see') panels.show('art'); if (a === 'how') await talk.say('weasel', FIRST.slice(1)); if (a === 'chat') await talk.say('weasel', any(CHAT));
     });
   }
-  const spots = [...AT.pics.map((p, i) => ({ x: p.x, z: p.z + .95, h: 2.35, r: .95, get label() { const t = now(); return t.open ? `「${title(stockOf(t.week)[i])}」 살펴보기` : ''; }, on: () => now().open, run: () => panels.show('art', { look: stockOf(now().week)[i], from: 'stall', i }) })), { x: AT.seller.x, z: AT.seller.z, h: 2.2, r: 1.75, label: '족자비에게 말 걸기', on: () => now().open, run: sellerTalk }];
+  const spots = [...AT.pics.map((p, i) => ({ x: p.x, z: p.z + .95, h: 2.35, r: .95, get label() { const t = now(); return t.open ? `「${title(stockOf(t.week)[i])}」 살펴보기` : ''; }, on: () => now().open, run: () => panels.show('art', { look: stockOf(now().week)[i], from: 'stall', i }) })), { x: AT.seller.x, z: AT.seller.z, h: 2.2, r: 1.75, label: '족자비에게 말 걸기', on: () => now().open, run: sellerTalk },
+    { x: AT.sign.x, z: AT.sign.z + .3, h: 2.5, r: 1.5, label: '장터 팻말 읽기', on: () => !now().open && !sunday(), run() { const n = now().left, turnips = (n + 4) % 7 || 7; audio.paper(); tip(turnips < n ? `${when(turnips)}에는 순무 장수 두둑이, ${when(n)}에는 그림 장수 족자비가 와요` : `${when(n)}에는 그림 장수 족자비가, ${when(turnips)}에는 순무 장수 두둑이 와요`, 5200); } }];
 
   /* ---------- 느루의 감정 ---------- */
   const HMM = [['어디 보자... 돋보기 좀 대 보겠네.', '흐음... 흐으음...'], ['가만히 들고 있게나. 늙은 눈이라 오래 걸린다네.', '오호... 흐음...'], ['족자비가 또 왔다 갔구먼. 어디...', '흐음... 여기를 좀 보게나.']];
@@ -98,13 +100,13 @@ export function createArt({ scene, land, panels, audio, bits, coins, tip, talk, 
 
   /* 지난주에 산 표시는 지워요 */
   function sweep() { const t = now(), old = Object.keys(M()).filter((k) => /^pt:-?\d+:\d$/.test(k) && Number(k.split(':')[1]) < t.week - 1); if (old.length) { old.forEach((k) => { delete M()[k]; }); touch(); } }
-  const news = () => (now().open ? '오늘은 수요일! 다리 건너 박물관 앞에 그림 장수 족자비가 왔어요' : '');
+  const news = () => (now().open ? '오늘은 수요일! 상점 앞 큰길 아래 장터에 그림 장수 족자비가 왔어요' : '');
   return {
     spots, pending, appraise, frame, news, now, tell() { sweep(); const t = news(); if (t) tip(t, 5600); },
     arrive() { rename(M()); weasel = new Sticker('weasel', weaselArt()); cast.push(weasel); scene.add(weasel.root); weasel.root.position.set(AT.seller.x, 0, AT.seller.z); weasel.root.visible = now().open; },
     update(dt, clock, free) {
       if (weasel && weasel.root.visible) { const d = Math.hypot(pos.x - AT.seller.x, pos.z - AT.seller.z); weasel.lookX = d < 3.4 ? Math.max(-1, Math.min(1, (pos.x - AT.seller.x) / 2.4)) * .4 : 0; if (talk.open && document.getElementById('talkName').textContent === VILLAGERS.weasel.name && document.getElementById('talkNext').hidden) weasel.talking = .12; weasel.update(dt, 0, 0, clock); }
-      if (clock < look) return; look = clock + 2; const t = now(), k = t.open ? `w${t.week}` : '-'; if (k === seen) return; const first = !seen; seen = k; stall.set(t.open ? stockOf(t.week) : null); if (weasel) weasel.root.visible = t.open; if (!first && free && t.open) tip(news(), 5600);
+      if (clock < look) return; look = clock + 2; const t = now(), k = t.open ? `w${t.week}` : sunday() ? 's' : '-'; if (k === seen) return; const first = !seen; seen = k; stall.set(t.open ? stockOf(t.week) : null, sunday()); if (weasel) weasel.root.visible = t.open; if (!first && free && t.open) tip(news(), 5600);
     }
   };
 }

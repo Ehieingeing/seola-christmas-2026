@@ -1,14 +1,14 @@
 /* 순무 장수의 손수레와 시세판, 두더지 두둑의 그림 (하는 일은 turnip.js) */
 import * as THREE from 'three';
-import { Kit, rect, circle, canvas, textPlane } from '../../js/paper.js';
+import { Kit, rect, canvas, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { blob, poly, line, fillInk, face, stickerOf } from '../../js/villagers.js';
-import { state } from './land.js';
+import { MARKET, BOARD, far } from './market.js';
 
-/* 곰실 상점 왼쪽. 앞이 트여 있고, 뒤에 가려지는 것(우체통, 게시판, 문)이 없는 자리예요 */
-const X = -10.7, Z = .4, BIG = 1.22, SNOW = '#FFFDF6', PLUM = '#C77BB0', C = { bucket: 'crayon' }, K = { bucket: 'kraft' };
+/* 손수레는 일요일에만 장터에 와요 */
+const X = MARKET.x - .8, Z = MARKET.z, BIG = 1.22, SNOW = '#FFFDF6', PLUM = '#C77BB0', C = { bucket: 'crayon' }, K = { bucket: 'kraft' };
 /* 두둑은 키가 작아서 나무 상자 위에 서 있어요. 앞에 친구가 서도 얼굴이 보여요 */
-export const AT = { x: X, z: Z, step: .62, board: { x: X - 2.1, z: Z }, mole: { x: X + 1.68, z: Z + .38 } };
+export const AT = { x: X, z: Z, step: .62, board: BOARD, mole: { x: X + 1.68, z: Z + .38 } };
 
 /* 순무 하나: 아래는 하얗고 어깨는 자줏빛 */
 export function turnip(k, x, y, z, r = .16, a = 0) {
@@ -16,7 +16,7 @@ export function turnip(k, x, y, z, r = .16, a = 0) {
   [-.5, 0, .5].forEach((q, i) => k.sheet([[0, 0], [r * .32, r * .7], [0, r * 1.5], [-r * .32, r * .7]], ['#5DB56B', '#7CCB6A', '#4FAE55'][i], { t: .02, p: [q * r * .5, r * .8, 0], r: [0, 0, -q * .9], wobble: 0 })); k.pop();
 }
 export function buildStall(scene, land) {
-  const k = new Kit(), full = new Kit(), rest = new Kit();
+  const board = new Kit(), full = new Kit(); let k = full;
   /* 손수레: 바퀴 두 개, 나무 짐칸, 손잡이 */
   k.push([X, 0, Z], [0, 0, 0], BIG);
   k.box(1.75, .1, .84, '#C98A4B', { p: [0, .5, 0], ...K }); [[0, .7, .42, 1.75, .06], [0, .7, -.42, 1.75, .06]].forEach(([x, y, z, w, d]) => k.box(w, .34, d, '#E3B982', { p: [x, y, z], ...K })); [-.86, .86].forEach((x) => k.box(.06, .34, .84, '#D9AC73', { p: [x, .7, 0], ...K }));
@@ -30,29 +30,25 @@ export function buildStall(scene, land) {
   /* 차양 위의 간판 */
   [-.5, .5].forEach((x) => k.stick([x, 1.86, .02], [x, 2.1, .02], .03, PAPER.bark, K)); k.box(1.5, .4, .07, '#C98A4B', { p: [0, 2.2, .02], ...K }).box(1.38, .3, .09, '#FFF6E4', { p: [0, 2.2, .02] }); k.pop();
   /* 시세판: 이젤에 세운 칠판 */
-  k.push([AT.board.x, 0, Z], [0, 0, 0], 1.15); [-.52, .52].forEach((x) => k.stick([x * 1.12, 0, .16], [x * .8, 1.95, -.06], .045, '#A9764A', K)); k.stick([0, 0, -.5], [0, 1.8, -.06], .04, '#A9764A', K);
+  k = board; k.push([BOARD.x, 0, BOARD.z], [0, 0, 0], 1.15); [-.52, .52].forEach((x) => k.stick([x * 1.12, 0, .16], [x * .8, 1.95, -.06], .045, '#A9764A', K)); k.stick([0, 0, -.5], [0, 1.8, -.06], .04, '#A9764A', K);
   k.push([0, 1.2, .05], [-.11, 0, 0]).box(1.42, 1.14, .07, '#C98A4B', K).box(1.28, 1, .09, '#3E5B4F').box(1.3, .07, .16, '#E3B982', { p: [0, -.59, .05], ...K }).box(.16, .04, .05, SNOW, { p: [-.3, -.54, .1] }).box(.12, .04, .05, '#FFB3A6', { p: [.1, -.54, .1] }); k.pop(); k.pop();
-  /* 일요일: 순무가 한가득 · 다른 날: 빈 상자가 쌓여 있어요 */
+  /* 수레에 순무가 한가득 */
   full.push([X, 0, Z], [0, 0, 0], BIG); [[-.6, -.2], [-.28, -.22], [.04, -.2], [.36, -.22], [.66, -.2], [-.62, .12], [-.3, .14], [.02, .12], [.34, .14], [.64, .12]].forEach(([x, z], i) => turnip(full, x, .78 + (i % 3) * .02, z, .17, i * 1.7)); [[-.44, -.04], [-.12, 0], [.2, -.05], [.5, 0]].forEach(([x, z], i) => turnip(full, x, 1, z, .17, i * 2.3 + 1)); [[-.25, 0], [.1, -.02]].forEach(([x, z], i) => turnip(full, x, 1.2, z, .17, i * 2 + .5));
   turnip(full, -.72, .17, .82, .17, 1.2); full.pop();
   full.push([AT.mole.x, 0, AT.mole.z - .02]).box(1.16, AT.step - .06, .74, '#B98350', { p: [0, (AT.step - .06) / 2, -.02], ...K }); [.1, .29, .48].forEach((y) => full.box(1.22, .15, .05, '#D9AC73', { p: [0, y, .37], ...K })); [-.52, .52].forEach((x) => full.box(.1, AT.step - .05, .06, '#C98A4B', { p: [x, AT.step / 2 - .02, .4], ...K })); full.box(1.24, .07, .84, '#E3B982', { p: [0, AT.step - .04, 0], ...K }); turnip(full, .78, .17, .42, .16, 2.6); full.pop();
-  rest.push([AT.mole.x, 0, AT.mole.z], [0, 0, 0], 1.1); [[0, .2, 0, .2], [.05, .62, -.02, -.15]].forEach(([x, y, z, a], i) => { rest.push([x, y, z], [0, a, 0], 1 - i * .12); [-.15, 0, .15].forEach((q) => { rest.box(.86, .1, .05, i ? '#E3B982' : '#D9AC73', { p: [0, q, .3], ...K }).box(.86, .1, .05, '#C98A4B', { p: [0, q, -.3], ...K }); rest.box(.05, .1, .6, '#D9AC73', { p: [.41, q, 0], ...K }).box(.05, .1, .6, '#D9AC73', { p: [-.41, q, 0], ...K }); }); rest.box(.8, .04, .56, '#B98350', { p: [0, -.17, 0], ...K }); rest.pop(); });
-  rest.push([-.02, 1.02, .02], [-.5, .1, 0]).sheet(circle(.34, 16), '#8CBF6E', { t: .05, r: [-Math.PI / 2, 0, 0], ...C }); rest.pop(); rest.pop();
-  const g = k.build(), a = full.build(), b = rest.build(), name = textPlane('두둑네 순무', 1.46, { w: 320, h: 92, size: 74, color: '#8C3F78', font: '"Single Day"', weight: 400 }), bye = textPlane('일요일에 만나요', 1.5, { w: 360, h: 80, size: 58, color: '#5B4636', font: '"Single Day"', weight: 400 });
-  name.position.set(X, 2.2 * BIG, Z + .075 * BIG); bye.position.copy(name.position); g.add(name, bye);
+  const g = board.build(), a = full.build(), name = textPlane('두둑네 순무', 1.46, { w: 320, h: 92, size: 74, color: '#8C3F78', font: '"Single Day"', weight: 400 });
+  name.position.set(X, 2.2 * BIG, Z + .075 * BIG); a.add(name);
   /* 칠판 글씨 */
   const W = 384, H = 300, tex = new THREE.CanvasTexture(canvas(W, H, () => {})), chalk = new THREE.Mesh(new THREE.PlaneGeometry(1.43, 1.43 * H / W), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  chalk.position.set(AT.board.x, 1.38, Z + .118); chalk.rotation.x = -.11; g.add(chalk); [g, a, b].forEach((o) => { o.traverse((m) => { m.frustumCulled = false; }); scene.add(o); });
-  land.colliders.push({ x: X + .12, z: Z, hx: 1.3, hz: .58, a: 0 }, { x: AT.board.x, z: Z, hx: .62, hz: .22, a: 0 }, { x: AT.mole.x, z: AT.mole.z, hx: .62, hz: .44, a: 0 }); state.props.push([X - .15, Z + .35, 2.95, 1.35, '순무 장수가 오는 자리예요']);
-  /* 손수레 밑과 뒤에는 줍는 것이 돋지 않아요 */
-  Object.keys(land.wild).forEach((zone) => { land.wild[zone] = land.wild[zone].filter((p) => Math.abs(p.x - X + .2) > 3.3 || p.z < Z - 2.2 || p.z > Z + 1.5); });
+  chalk.position.set(BOARD.x, 1.38, BOARD.z + .118); chalk.rotation.x = -.11; g.add(chalk); [g, a].forEach((o) => { o.traverse((m) => { m.frustumCulled = false; }); scene.add(o); });
+  const cart = { x: X + .12, z: Z, hx: 1.3, hz: .58, a: 0 }, step = { x: AT.mole.x, z: AT.mole.z, hx: .62, hz: .44, a: 0 }; land.colliders.push(cart, step, { x: BOARD.x, z: BOARD.z, hx: .62, hz: .22, a: 0 });
   let last = null;
   const write = ({ sunday, price, diff = 0, half }) => {
     const q = tex.image.getContext('2d'), t = (s, x, y, size, c, al = 'center') => { q.font = `400 ${size}px "Single Day"`; q.textAlign = al; q.fillStyle = c; q.fillText(s, x, y); }; q.clearRect(0, 0, W, H);
     t(sunday ? '순무 사는 날' : `${half} 순무 값`, W / 2, 64, 64, '#F4EBD2'); q.strokeStyle = 'rgba(244,235,210,.55)'; q.lineWidth = 4; q.setLineDash([12, 9]); q.beginPath(); q.moveTo(40, 86); q.lineTo(W - 40, 84); q.stroke(); q.setLineDash([]);
     t(String(price), W / 2, 212, 150, '#FFFDF6'); if (sunday) t('오늘만 팔아요!', W / 2, 276, 58, '#FFE27A'); else t(diff ? `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}` : '그대로', W / 2, 276, 62, diff > 0 ? '#FFA59A' : diff < 0 ? '#A9D2F7' : '#F4EBD2'); tex.needsUpdate = true;
   };
-  return { set(v) { last = v; write(v); a.visible = name.visible = !!v.sunday; b.visible = bye.visible = !v.sunday; document.fonts.load('400 40px "Single Day"').then(() => last === v && write(v)).catch(() => {}); } };
+  return { set(v) { last = v; write(v); a.visible = !!v.sunday; [cart, step].forEach((c) => far(c, !!v.sunday)); document.fonts.load('400 40px "Single Day"').then(() => last === v && write(v)).catch(() => {}); } };
 }
 
 /* 두더지 두둑: 전등 달린 안전모, 커다란 분홍 손, 초록 목수건 */

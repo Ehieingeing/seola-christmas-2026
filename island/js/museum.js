@@ -9,6 +9,7 @@ import { world, growth } from './net.js';
 import { save } from './save.js';
 import { HISTORY, ERAS, erasOf } from './history.js';
 import { SCENES } from './scenes.js';
+import { fullHall } from './honor.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', KRAFT = '#D9AC73', TAU = Math.PI * 2;
 /* 방 크기와 벽지, 바닥 (rooms.js의 SPEC에 들어가요) */
@@ -145,6 +146,8 @@ function gate(q, wing, x, z, color, count) {
   /* 문 안으로 보이는 전시실 불빛 */
   k.sheet(arch(1.42, 2.28), h.paper.c || h.paper, { t: .04, p: [x, 0, z + .17], wobble: 0, bucket: 'glow' }).sheet(rect(1.42, .42), h.floor.c || h.floor, { t: .04, p: [x, 0, z + .2], wobble: 0 });
   k.sheet(rect(2.6, .56), '#C97B3F', { t: .1, p: [x, 3.0, z + .05] }).sheet(rect(2.44, .42), '#FFF8E6', { t: .06, p: [x, 3.07, z + .12], wobble: 0 }); label(q, v.name, x, 3.28, z + .17, 2.1, color, Math.min(68, 420 / [...v.name].length)); if (count) names.push([count, 1.75, x, .085, z + .82, { size: 72, color: SNOW }, -HALF]);
+  /* 다 채운 전시관은 이름판 옆에 금메달 */
+  if (!v.study && fullHall(wing)) { [[-.06, .3], [.06, -.3]].forEach(([a, t]) => k.sheet([[-.07, 0], [.07, 0], [.08, -.34], [0, -.26], [-.08, -.34]], '#C2453A', { t: .03, p: [x + 1.2 + a, 3.24, z + .2], r: [0, 0, t], wobble: 0 })); k.ball(.19, '#F0CB5E', { p: [x + 1.2, 3.34, z + .26], s: [1, 1, .4], n: 16, m: 10, bucket: 'crayon' }).ring(.19, .035, '#C9982F', { p: [x + 1.2, 3.34, z + .26], n: 20 }).sheet(starPts(.12), '#FFF6D2', { t: .03, p: [x + 1.2, 3.34, z + .33], wobble: 0 }); }
   icons.push([v.sign, x, .5, z + .42, 1.35]); k.box(1.9, .06, .9, color, { p: [x, .03, z + .75], bucket: 'crayon' });
   const s = { to: id, x, z: z + 1, h: 3.4, r: 1.35, label: `${v.name} 들어가기` }; room.spots.push(s); (room.doors = room.doors || {})[id] = { x, z: s.z + .2 };
 }

@@ -3,8 +3,11 @@ import { ITEMS, RECIPES } from './data.js';
 import { HISTORY } from './history.js';
 import { BONDS, HEARTS } from './bonds.js';
 import { appraised } from './paintings.js';
+import { HONORS, honor, sizeOfHall, honors } from './honor.js';
 
 const found = (s, ...kinds) => Object.keys(s.seen).filter((id) => ITEMS[id] && kinds.includes(ITEMS[id].kind)).length;
+/* 전시관마다 하나: 다 채우면 섬 친구 모두 받아요 (다 찬 뒤에는 기증할 수 없으니까, 늦게 온 친구도 받을 수 있게) */
+const HALLS = Object.fromEntries(Object.entries(HONORS).map(([h, o]) => [`hall${h}`, { name: o.title, icon: o.icon, need: sizeOfHall(h), text: `친구들과 ${o.name} 모두 채우기`, n: () => honor(h).done }]));
 export const TITLES = {
   angler: { name: '낚시왕', icon: 'carp', need: 30, text: '물고기 30가지 낚기', n: (s) => found(s, 'river', 'pond', 'sea', 'reef', 'deep') },
   bug: { name: '곤충 대장', icon: 'stagbeetle', need: 12, text: '곤충 12가지 잡기', n: (s) => found(s, 'bug') },
@@ -26,7 +29,10 @@ export const TITLES = {
   dj: { name: '섬 디제이', icon: 'recordrack', need: 8, text: '음반 8장 찾기', n: (s) => found(s, 'song') },
   artist: { name: '그림 감정사', icon: 'ptmonarija', need: 5, text: '진짜 그림 5점 알아보기', n: (s) => appraised(s.met) },
   turnip: { name: '순무 부자', icon: 'turnip', need: 2000, text: '순무 장사로 한 주에 2,000솔방울 벌기', n: (s) => s.met['tn:top'] || 0 },
-  friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length }
+  friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length },
+  ...HALLS,
+  topgiver: { name: '으뜸 기증자', icon: 'crown', need: 1, text: '다 채운 전시관에서 기증을 가장 많이 하기', n: (s) => honors().filter((h) => h.full && h.best.some((q) => q.who === s.who)).length },
+  allhalls: { name: '박물관의 별', icon: 'museum', need: Object.keys(HONORS).length, text: '전시관 열 곳을 모두 채우기', n: () => honors().filter((h) => h.full).length }
 };
 export const titleOf = (id) => (typeof id === 'string' && Object.hasOwn(TITLES, id) ? TITLES[id].name : '');
 export const owned = (s, id) => !!s.met[`tt:${id}`];

@@ -95,7 +95,7 @@ export function createTurnip({ scene, land, panels, audio, bits, coins, tip, not
     const p = w.price[t.slot], was = t.slot ? w.price[t.slot - 1] : w.buy, d = p - was, r = rumor(t.day, t.week), at = shopping();
     panels.fill(...head('순무 시세', said || (mine ? '비쌀 때 팔아요. 일요일이 되면 시들어요!' : '값은 날마다 오전과 오후에 바뀌어요.')),
       el('div', 'tn-now', icon('turnip', 72), el('div', '', el('span', '', `${DAYS[t.dow]}요일 ${HALVES[t.slot % 2]} 값`), el('b', '', icon('coin', 30), String(p), el('em', d > 0 ? 'up' : d < 0 ? 'down' : '', d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}` : '그대로')), mine ? el('span', '', `내 순무 ${mine}개 · 팔면 ${won(mine * p)} (${p >= w.buy ? '+' : '−'}${won(Math.abs(p - w.buy) * mine)})`) : el('span', '', got ? '이번 주 순무는 다 팔았어요' : '이번 주에는 순무를 안 샀어요'))),
-      mine ? (at ? stepper(mine, sell, (n) => `${n}개 팔기 (${won(n * p)})`) : el('div', 'good go', icon('coin', 44), el('div', '', el('p', '', '순무는 곰실 상점에서 사 줘요.')), btn('팔러 가기', 'green', () => { panels.close(); toShop(() => panels.show('turnip')); }))) : el('p', 'hint', '일요일마다 곰실 상점 왼쪽에 순무 장수 두둑이 와요. 그때 사 두면 돼요!'),
+      mine ? (at ? stepper(mine, sell, (n) => `${n}개 팔기 (${won(n * p)})`) : el('div', 'good go', icon('coin', 44), el('div', '', el('p', '', '순무는 곰실 상점에서 사 줘요.')), btn('팔러 가기', 'green', () => { panels.close(); toShop(() => panels.show('turnip')); }))) : el('p', 'hint', '일요일마다 상점 앞 큰길 아래 장터에 순무 장수 두둑이 와요. 그때 사 두면 돼요!'),
       chart(t.week, t.slot, '이번 주 순무 값'), r ? el('div', 'tn-say', el('b', '', VILLAGERS[r.who].name), el('p', '', r.text)) : null, mine ? el('p', 'hint', '소문은 네 번에 세 번쯤 맞아요.') : rules());
   }
   const rules = () => el('ul', 'ct-rules', el('li', '', `일요일에 ${TURNIP.pack}개씩, 한 주에 ${TURNIP.max}개까지 사요.`), el('li', '', '월요일부터 토요일까지 곰실 상점에서 팔아요. 값은 낮 12시와 밤 12시에 바뀌어요.'), el('li', '', '산 값보다 쌀 때도 있고, 아주 가끔 두 배 넘게 뛰기도 해요.'), el('li', '', '다음 일요일이 되면 남은 순무는 시들어요.'));
@@ -118,7 +118,7 @@ export function createTurnip({ scene, land, panels, audio, bits, coins, tip, not
     const t = now(), old = Object.keys(M()).filter((k) => /^tn:[bsg]:\d+$/.test(k) && Number(k.slice(5)) < t.week), n = [...new Set(old.map((k) => Number(k.slice(5))))].filter((w) => w > (M()['tn:x'] || 0)).reduce((a, w) => a + left(w), 0);
     if (!old.length) return 0; M()['tn:x'] = Math.max(M()['tn:x'] || 0, ...old.map((k) => Number(k.slice(5)))); old.forEach((k) => { delete M()[k]; }); touch(); return n;
   }
-  const news = () => { const t = now(), n = have(), w = weekOf(t.week); return t.slot < 0 ? '오늘은 일요일! 곰실 상점 왼쪽에 순무 장수 두둑이 왔어요' : !n ? '' : t.dow === 6 ? `오늘이 지나면 순무가 시들어요! 남은 순무 ${n}개, 지금 값은 ${w.price[t.slot]}${C}이에요` : `순무 값이 나왔어요! 지금 하나에 ${w.price[t.slot]}${C}이에요 (산 값 ${w.buy})`; };
+  const news = () => { const t = now(), n = have(), w = weekOf(t.week); return t.slot < 0 ? '오늘은 일요일! 상점 앞 큰길 아래 장터에 순무 장수 두둑이 왔어요' : !n ? '' : t.dow === 6 ? `오늘이 지나면 순무가 시들어요! 남은 순무 ${n}개, 지금 값은 ${w.price[t.slot]}${C}이에요` : `순무 값이 나왔어요! 지금 하나에 ${w.price[t.slot]}${C}이에요 (산 값 ${w.buy})`; };
   function tell() { const n = wither(), t = news(); if (n) tip(`지난주에 못 판 순무 ${n}개가 시들었어요. 두둑이 밭 거름으로 가져갔어요`, 6000); else if (t) tip(t, 5600); }
 
   return {

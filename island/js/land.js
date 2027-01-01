@@ -6,6 +6,7 @@ import { PAPER } from '../../js/config.js';
 import { sky, spriteMaterial, body, windowPane } from '../../js/world.js';
 import { stitches, button, spool, pencil } from '../../js/props.js';
 import { XMAS, ROOF_SNOW, pick, TINT } from './season.js';
+import { SPOTS, inMarket } from './market.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
 export const SIZE = { rx: 40, rz: 27 };
@@ -73,7 +74,7 @@ export const eastSide = (x, z) => x > riverX(z);
 const P0 = PLACE, FIXED = [
   [P0.shop.x, P0.shop.z + .3, 3.4, 2.9, '상점 자리예요'], [P0.office.x, P0.office.z + .5, 3.3, 2.9, '마을사무소 자리예요'], [P0.board.x, P0.board.z + .5, 1.7, .9, '게시판 앞은 비워 주세요'], [P0.mill.x, P0.mill.z + .4, 2.3, 2.4, '풍차 자리예요'],
   [P0.sign.x, P0.sign.z, .7, .6, '안내판이 있어요'], [-26.6, 19.6, 3.4, 2.4, '거북이가 쉬는 자리예요'], [0, 26, 1.8, 6, '선착장 길이에요'], [BR.l - .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'], [BR.r + .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'],
-  ...['bunny', 'penguin', 'cat', 'sheep'].map((k) => [P0[k].x, P0[k].z, 1, 1, '친구가 서 있는 자리예요'])
+  ...['bunny', 'penguin', 'cat', 'sheep'].map((k) => [P0[k].x, P0[k].z, 1, 1, '친구가 서 있는 자리예요']), ...SPOTS
 ];
 /* 길은 장판이라 친구들 발밑, 게시판 앞, 문 앞에도 깔려요. 건물 밑과 선착장만 빼고요 */
 const UNDER = [[P0.shop.x, P0.shop.z, 2.6, 1.8, '건물 밑이에요'], [P0.office.x, P0.office.z, 2.7, 1.8, '건물 밑이에요'], [P0.mill.x, P0.mill.z, 1.6, 1.6, '건물 밑이에요'], [0, 26, 1.8, 6, '선착장 길이에요']];
@@ -464,11 +465,12 @@ export function buildIsland(scene) {
   const roads = ROADS.map((r) => new THREE.CatmullRomCurve3(r.map(([x, z]) => new THREE.Vector3(x, 0, z))).getPoints(24));
   const nearRoad = (x, z) => roads.some((r) => r.some((p) => Math.hypot(p.x - x, p.z - z) < 1.7));
   const scatter = (n, test) => { const out = []; for (let i = 0; i < n * 30 && out.length < n; i++) { const x = (rnd() - .5) * 76, z = (rnd() - .5) * 50; if (test(x, z)) out.push({ x, z, s: .8 + rnd() * .6, ry: (rnd() - .5) * .8 }); } return out; };
-  meadow(tuftKit(), scatter(pick(340, 130), (x, z) => free(x, z, .2)).filter(({ x, z }) => Math.abs(x - 21.6) > 3.4 || Math.abs(z + 2.9) > 1.3));      /* 그림 장수의 돗자리(artstall.js)는 비워요 */
-  pick(TINT.bloom, [[hollyKit, 34], [driftKit, 44]]).forEach(([c, n]) => meadow(XMAS ? c() : bloomKit(c), [...scatter(n, (x, z) => free(x, z, .2) && z > -9), ...scatter(n, (x, z) => x > 18 && free(x, z, .2))]));
+  const open = ({ x, z }) => !inMarket(x, z);      /* 장터 자리(market.js)는 비워요 */
+  meadow(tuftKit(), scatter(pick(340, 130), (x, z) => free(x, z, .2)).filter(open));
+  pick(TINT.bloom, [[hollyKit, 34], [driftKit, 44]]).forEach(([c, n]) => meadow(XMAS ? c() : bloomKit(c), [...scatter(n, (x, z) => free(x, z, .2) && z > -9), ...scatter(n, (x, z) => x > 18 && free(x, z, .2))].filter(open)));
 
   /* 줍는 물건이 돋아날 자리 */
-  const slots = (n, test) => scatter(n, test).map(({ x, z }) => ({ x, z }));
+  const slots = (n, test) => scatter(n, test).filter(open).map(({ x, z }) => ({ x, z }));
   const wild = {
     beach: slots(26, (x, z) => !inside(GRASS, x, z) && inside(outline(-1.1), x, z) && z > 8 && !wet(x, z, .6) && Math.abs(x) > 2.4 && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > (c.r || 3) + .9)),
     forest: slots(24, (x, z) => x < 9 && z < -10.5 && free(x, z)), meadow: slots(24, (x, z) => x < 10 && z > -9 && free(x, z)), east: slots(24, (x, z) => x > 19 && free(x, z)),

@@ -44,6 +44,7 @@ import { createTurnip } from './turnip.js';
 import { createArt } from './art.js';
 import { createSkyfire } from './skyfire.js';
 import { createNotebook } from './notebook.js';
+import { createHonors } from './honorpage.js';
 import { createPets } from './pet.js';
 import { createBirds } from './birds.js';
 import { createRecords, createJukebox, songOf, LINES } from './records.js';
@@ -596,7 +597,7 @@ async function start() {
     if (s.exit) { leaveRoom(); return; } if (s.to) { goRoom(s.to, null, true); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town', { tab: 'build' }); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
     if (s.lesson) { panels.show('lesson', s.lesson); return; } if (s.exam) { panels.show('exam'); return; }
-    if (s.cook) { panels.show('craft', 'food'); return; } if (s.wing) { panels.show('wing', s.wing); return; }
+    if (s.cook) { panels.show('craft', 'food'); return; } if (s.wing) { panels.show('wing', s.wing); return; } if (s.honor) { audio.paper(); panels.show('honor', s.honor); return; }
     if (s.dino) { const m = world.museum[s.dino], o = DINOS[s.dino]; if (!m) { panels.show('dino', s.dino); return; } scene_({ x: s.x, z: s.z }, () => talk.say(o.name, [o.note, `${m.n}님이 뼈를 모두 모아 맞췄어요.`])); return; }
     if (s.stars) { lookUp(); return; } if (s.works) { panels.show('works', s.works); return; } if (s.dye) { panels.show('dye'); return; }
     if (s.item) { showcase(s); return; } if (s.frame) { gallery.frame(s.frame); return; } if (s.picture) { audio.paper(); panels.show('art', { look: s.picture, from: 'home' }); return; }
@@ -648,6 +649,7 @@ async function start() {
   }
 
   /* ---------- 섬 친구 친해지기 · 칭호 (notebook.js) ---------- */
+  const plaques = createHonors({ panels, audio, bits, tip, pos, player: () => player });
   const book = createNotebook({ panels, audio, bits, note, tip, talk, faces: () => guestArt, nameOf: (id) => VILLAGERS[id].name, player: () => player, onLook: () => { if (social) social.refresh(); },
     spotOf: (id) => { const n = npcs[id] || keepers[id], s = n && n.spot; return s ? { x: s.x, z: s.z, hop: (h) => n.hop(h) } : null; }, meet: (id, fn) => { const s = (npcs[id] || keepers[id]).spot; return scene_({ x: (s.x + pos.x) / 2, z: (s.z + pos.z) / 2 }, fn); } });
   /* 수첩과 주민 방에서 하는 일은 어느 친구에게나 같아요 */
@@ -675,7 +677,7 @@ async function start() {
         /* 리미티드가 들어온 소식은 캐릭터마다 한 번, 먼저 알려 줘요 */
         if (left && !save.met['news:limited']) { save.met['news:limited'] = 1; touch(); audio.pick(); if (await talk.say('bear', ['마침 잘 왔어! 엄청난 물건이 들어왔거든!', `리미티드 명품이야. 온 섬에 딱 하나씩, 모두 ${left}개! 먼저 산 사람이 주인이고, 팔리면 다시는 안 들어와.`, '그리고 진열대도 새로 정리했어. 위쪽 탭을 누르면 씨앗, 가구, 벽지를 바로 골라 볼 수 있어!'], [['lux', '리미티드 볼래요'], ['later', '조금 이따가']]) === 'lux') { panels.show('buy', 'lux'); return; } }
         /* 순무 장사 소식도 캐릭터마다 한 번 */
-        if (!save.met['news:turnip'] && !save.met.mole) { save.met['news:turnip'] = 1; touch(); audio.pick(); if (await talk.say('bear', ['참, 소식 들었어? 일요일마다 순무 장수 두둑이 마을에 온대!', '순무를 사 두면 월요일부터 토요일까지 내가 사 줄게. 값은 날마다 오전 오후로 달라지니까, 비쌀 때 가져와!', '오늘 값은 상점 왼쪽 시세판에 적혀 있어. 여기서도 보여 줄까?'], [['turnip', '볼래요'], ['later', '조금 이따가']]) === 'turnip') { panels.show('turnip'); return; } }
+        if (!save.met['news:turnip'] && !save.met.mole) { save.met['news:turnip'] = 1; touch(); audio.pick(); if (await talk.say('bear', ['참, 소식 들었어? 일요일마다 순무 장수 두둑이 마을에 온대!', '순무를 사 두면 월요일부터 토요일까지 내가 사 줄게. 값은 날마다 오전 오후로 달라지니까, 비쌀 때 가져와!', '두둑은 상점 앞 큰길 아래 장터에 오고, 오늘 값은 상점 왼쪽 시세판에 적혀 있어. 여기서도 보여 줄까?'], [['turnip', '볼래요'], ['later', '조금 이따가']]) === 'turnip') { panels.show('turnip'); return; } }
         const mine = turnip.have(), pick = await talk.say('bear', [first ? '그래서, 뭘 도와줄까?' : '어서 와! 뭘 도와줄까?'], [['buy', '물건 살래요'], ['sell', '팔래요'], ...(mine ? [['turnip', `순무 팔래요 (${mine}개)`]] : []), ...(left ? [['lux', '명품 볼래요']] : []), ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]);
         if (pick === 'turnip') { panels.show('turnip'); return; } if (pick === 'sell') { panels.show('sell'); return; } if (pick === 'buy' || pick === 'lux') { panels.show('buy', pick === 'lux' ? 'lux' : 'all'); return; }
         extra(pick, id); if (pick === 'chat') await talk.say('bear', chatOf(id)); return;
@@ -1468,7 +1470,7 @@ async function start() {
       if (!room || away && away.sea) { if (!riding && !room) turtle.look = Math.hypot(pos.x - SHORE.x, pos.z - SHORE.z) < 6 ? clamp(Math.atan2(SHORE.z - pos.z, pos.x - SHORE.x - 1.4), -.9, 1.2) * .8 : 0; turtle.update(clock, room && gait === 'rest' ? 'float' : gait); }
       if (riding) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(backAt()); } else if (leaving || hopping && mode === 'play') { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else if (ride) rideOn(dt); else movePlayer(dt);
       [...Object.values(npcs), ...Object.values(keepers)].forEach((n) => { if (talk.open && !guestroom.here && $('talkName').textContent === n.info.name && $('talkNext').hidden) n.talking = .1; roam(n, dt); if (!busy && Math.random() < dt * .06) n.hop(.4); });
-      skyfire.update(clock); turnip.update(dt, clock, mode === 'play' && free() && !room); gallery.update(dt, clock, mode === 'play' && free() && !room); guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving) book.tick(clock); grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
+      skyfire.update(clock); turnip.update(dt, clock, mode === 'play' && free() && !room); gallery.update(dt, clock, mode === 'play' && free() && !room); guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving && !plaques.tick(clock)) book.tick(clock); grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
       if (mode === 'play' && !leaving && clock > posAt) { posAt = clock + 3; const p = here(); if (!save.pos || Math.hypot(save.pos[0] - p.x, save.pos[1] - p.z) > .5) { save.pos = [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]; touch(); } }
     }
     moveCamera(dt); bits.update(dt); seeThrough(); if (mill.on) mill.frame(dt); else if (gaze.on) gaze.frame(dt); else if (!covered) renderer.render(room ? room.scene : scene, camera);      /* 대회 중이나 바닷속으로 내려가는 동안에는 섬이 안 보여서 그리지 않아요 */

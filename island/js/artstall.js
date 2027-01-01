@@ -1,49 +1,49 @@
-/* 떠돌이 그림 장수의 자리와 족제비 족자비의 그림 (하는 일은 art.js). 수요일에는 병풍을 펼치고, 다른 날에는 접어 둬요 */
+/* 떠돌이 그림 장수의 자리와 족제비 족자비의 그림 (하는 일은 art.js). 장터(market.js)에서 수요일에는 병풍을 펼치고, 장수가 없는 날에는 팻말과 짐만 남아요 */
 import { Kit, rect, circle, textPlane } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { blob, poly, line, fillInk, face, stickerOf } from '../../js/villagers.js';
-import { state } from './land.js';
+import { MARKET, far } from './market.js';
 import { framed } from './artpic.js';
 
-/* 다리를 건너 박물관으로 가는 길의 빈 풀밭. 여기 세우면 박물관 문도, 풍차도 가려지지 않아요 */
-const X = 21.6, Z = -3.2, SNOW = '#FFFDF6', NAVY = '#34506E', C = { bucket: 'crayon' }, K = { bucket: 'kraft' }, PW = 1.34, PH = 2.02, TILT = .17, BASE = .16;
+const { x: X, z: Z } = MARKET, SNOW = '#FFFDF6', NAVY = '#34506E', C = { bucket: 'crayon' }, K = { bucket: 'kraft' }, PW = 1.2, PH = 1.84, TILT = .46, BASE = .16;
 /* 병풍 네 폭의 가운데 */
 const FOLD = [-1.5, -.5, .5, 1.5].map((n, i) => ({ x: X + n * PW * Math.cos(TILT), a: i % 2 ? -TILT : TILT }));
-export const AT = { x: X, z: Z, seller: { x: X + 3.55, z: Z + .5 }, pics: FOLD.map(({ x }) => ({ x, z: Z })) };
+export const AT = { x: X, z: Z, seller: { x: X - 2.72, z: Z + .66 }, sign: { x: X, z: Z }, pics: FOLD.map(({ x }) => ({ x, z: Z })) };
 
 function lantern(k, x, y, z) { k.stick([x, y + .2, z], [x, y + .5, z], .012, '#4A3A30').cyl(.13, .13, .32, '#F2674E', { p: [x, y, z], n: 12, bucket: 'glow' }).cyl(.15, .15, .05, '#C9A24A', { p: [x, y + .17, z], n: 12 }).cyl(.15, .15, .05, '#C9A24A', { p: [x, y - .17, z], n: 12 }).stick([x, y - .2, z], [x, y - .42, z], .018, '#C9A24A'); }
 function scroll(k, x, y, z, l, r, c, a = 0, tilt = 0) { k.push([x, y, z], [0, a, tilt]).cyl(r, r, l, '#F6EBD0', { r: [0, 0, Math.PI / 2], n: 12 }).cyl(r * 1.02, r * 1.02, l * .36, c, { r: [0, 0, Math.PI / 2], n: 12 }); [-1, 1].forEach((q) => k.cyl(r * .5, r * .5, .09, '#8A5A38', { p: [q * (l / 2 + .04), 0, 0], r: [0, 0, Math.PI / 2], n: 8 })); k.pop(); }
 
 export function buildArtStall(scene, land) {
-  const base = new Kit(), full = new Kit(), rest = new Kit();
+  const full = new Kit(), rest = new Kit(), J = X + 2.46;
   /* 돗자리 */
-  base.sheet(rect(6.2, 1.9, 0, -.95), '#D9B87A', { t: .03, p: [X, .03, Z + .25], r: [-Math.PI / 2, 0, 0], ...K }); for (let i = 0; i < 9; i++) base.box(6.2, .012, .05, '#C49A58', { p: [X, .055, Z - .55 + i * .2] }); [-3.06, 3.06].forEach((x) => base.box(.12, .02, 1.9, '#8C4A3A', { p: [X + x, .055, Z + .25], ...C }));
+  full.sheet(rect(5.7, 1.9, 0, -.95), '#D9B87A', { t: .03, p: [X, .03, Z + .25], r: [-Math.PI / 2, 0, 0], ...K }); for (let i = 0; i < 9; i++) full.box(5.7, .012, .05, '#C49A58', { p: [X, .055, Z - .55 + i * .2] }); [-2.81, 2.81].forEach((x) => full.box(.12, .02, 1.9, '#8C4A3A', { p: [X + x, .055, Z + .25], ...C }));
   /* 병풍 네 폭: 나무 틀, 남색 비단, 미색 한지 */
   FOLD.forEach(({ x, a }) => {
     full.push([x, 0, Z], [0, a, 0]); full.box(PW, PH, .07, '#7A4E30', { p: [0, BASE + PH / 2, 0], ...K }).box(PW - .08, PH - .08, .09, NAVY, { p: [0, BASE + PH / 2, 0], ...C }).box(PW - .22, PH - .5, .11, '#F3EAD6', { p: [0, BASE + PH / 2 + .1, 0] }).box(PW - .22, .2, .11, '#E3D2AC', { p: [0, BASE + .19, 0] });
     [-1, 1].forEach((q) => { full.box(.07, BASE + .02, .3, '#7A4E30', { p: [q * (PW / 2 - .06), BASE / 2, 0], ...K }); full.box(.1, .1, .1, '#C9A24A', { p: [q * (PW / 2 - .02), BASE + PH - .03, 0] }); }); full.sheet(circle(.05, 8), '#C9A24A', { t: .02, p: [0, BASE + .19, .065], wobble: 0 }); full.pop();
   });
   /* 대나무 장대에 건 간판과 초롱 */
-  [-1, 1].forEach((q) => full.stick([X + q * 2.1, 0, Z - .24], [X + q * 2.1, 3.02, Z - .24], .05, '#9DB46A', K)); full.stick([X - 2.5, 2.92, Z - .24], [X + 2.5, 2.92, Z - .24], .045, '#9DB46A', K); lantern(full, X - 2.38, 2.42, Z - .2); lantern(full, X + 2.38, 2.42, Z - .2);
-  full.box(2.5, .46, .07, '#8A5A38', { p: [X, 2.62, Z - .16], ...K }).box(2.36, .34, .09, '#FFF6E4', { p: [X, 2.62, Z - .16] });
+  [-1, 1].forEach((q) => full.stick([X + q * 1.9, 0, Z - .3], [X + q * 1.9, 2.84, Z - .3], .05, '#9DB46A', K)); full.stick([X - 2.25, 2.74, Z - .3], [X + 2.25, 2.74, Z - .3], .045, '#9DB46A', K); lantern(full, X - 2.13, 2.24, Z - .26); lantern(full, X + 2.13, 2.24, Z - .26);
+  full.box(2.5, .46, .07, '#8A5A38', { p: [X, 2.44, Z - .2], ...K }).box(2.36, .34, .09, '#FFF6E4', { p: [X, 2.44, Z - .2] });
   /* 항아리에 꽂은 두루마리와 보자기 짐 */
-  full.cyl(.2, .15, .4, '#5E8C8A', { p: [X - 3.02, .24, Z + .42], n: 14, ...C }).ring(.19, .03, '#7FB0AC', { p: [X - 3.02, .44, Z + .42], r: [Math.PI / 2, 0, 0], n: 16 }); [[-.07, .1, .12, '#C2453A'], [.07, -.16, .02, '#3F6E7C'], [0, .02, -.08, '#C9A24A']].forEach(([x, t, z, c]) => { full.push([X - 3.02 + x, .66, Z + .42 + z], [0, 0, t]).cyl(.06, .06, .62, '#F6EBD0', { n: 10 }).cyl(.063, .063, .2, c, { n: 10 }).ball(.045, '#8A5A38', { p: [0, .34, 0], n: 7, m: 5 }); full.pop(); });
-  scroll(full, X - 1.9, .14, Z + .86, .9, .085, '#C2453A', .22); scroll(full, X - 1.62, .14, Z + 1.04, .8, .075, '#3F6E7C', -.1); full.ball(.3, '#C77BB0', { p: [X + 2.5, .26, Z + .78], s: [1.15, .8, 1], n: 12, m: 9, ...C }); [[-.13, .3], [.13, -.3]].forEach(([x, t]) => full.sheet([[0, 0], [.13, .1], [.05, .26], [-.08, .12]], '#DDA0CC', { t: .04, p: [X + 2.5 + x, .46, Z + .82], r: [0, 0, t], wobble: 0 }));
-  /* 다른 날: 접어서 묶어 둔 병풍과 나무 팻말 */
-  rest.push([X + .7, 0, Z], [0, -.1, 0]); for (let i = 0; i < 4; i++) rest.box(PW, PH - .2, .08, i % 2 ? NAVY : '#7A4E30', { p: [0, .1 + (PH - .2) / 2, -.16 + i * .1], ...C }); [.62, 1.42].forEach((y) => rest.box(PW + .06, .07, .5, '#E8C36A', { p: [0, y, 0] })); rest.sheet([[-.16, 0], [0, .05], [.16, 0], [.1, .14], [0, .08], [-.1, .14]], '#E8C36A', { t: .05, p: [0, 1.38, .27], wobble: 0 }); rest.pop();
-  scroll(rest, X + .5, .12, Z + .62, .9, .085, '#C2453A', .15); scroll(rest, X + .75, .12, Z + .82, .8, .075, '#3F6E7C', -.06);
-  rest.cyl(.05, .06, 1.3, PAPER.bark, { p: [X - 1.1, .65, Z + .05], n: 8, ...K }).box(1.75, .84, .08, '#8A5A38', { p: [X - 1.1, 1.36, Z + .1], ...K }).box(1.61, .7, .1, '#FFF6E4', { p: [X - 1.1, 1.36, Z + .1] });
-  const O = (t, w, o) => textPlane(t, w, { font: '"Single Day"', weight: 400, ...o }), name = O('족자비 그림방', 2.05, { w: 420, h: 72, size: 60, color: '#34506E' }), bye = O('그림 장수 족자비', 1.5, { w: 360, h: 72, size: 52, color: '#34506E' }), when = O('수요일에 만나요', 1.5, { w: 360, h: 80, size: 58, color: '#B33429' });
-  name.position.set(X, 2.62, Z - .108); bye.position.set(X - 1.1, 1.52, Z + .156); when.position.set(X - 1.1, 1.2, Z + .156); const g = base.build(), a = full.build(), b = rest.build(); a.add(name); b.add(bye, when); [g, a, b].forEach((o) => { o.traverse((m) => { m.frustumCulled = false; }); scene.add(o); });
+  full.cyl(.2, .15, .4, '#5E8C8A', { p: [J, .24, Z + .42], n: 14, ...C }).ring(.19, .03, '#7FB0AC', { p: [J, .44, Z + .42], r: [Math.PI / 2, 0, 0], n: 16 }); [[-.07, .1, .12, '#C2453A'], [.07, -.16, .02, '#3F6E7C'], [0, .02, -.08, '#C9A24A']].forEach(([x, t, z, c]) => { full.push([J + x, .66, Z + .42 + z], [0, 0, t]).cyl(.06, .06, .62, '#F6EBD0', { n: 10 }).cyl(.063, .063, .2, c, { n: 10 }).ball(.045, '#8A5A38', { p: [0, .34, 0], n: 7, m: 5 }); full.pop(); });
+  scroll(full, X + 1.75, .14, Z + .86, .9, .085, '#C2453A', -.22); scroll(full, X + 1.5, .14, Z + 1.04, .8, .075, '#3F6E7C', .1); full.ball(.3, '#C77BB0', { p: [X - 1.85, .26, Z + .9], s: [1.15, .8, 1], n: 12, m: 9, ...C }); [[-.13, .3], [.13, -.3]].forEach(([x, t]) => full.sheet([[0, 0], [.13, .1], [.05, .26], [-.08, .12]], '#DDA0CC', { t: .04, p: [X - 1.85 + x, .46, Z + .94], r: [0, 0, t], wobble: 0 }));
+  /* 장수가 없는 날: 접어서 묶어 둔 병풍, 나무 팻말, 순무를 담던 빈 상자 */
+  rest.push([X - 1.95, 0, Z - .05], [0, .12, 0]); for (let i = 0; i < 4; i++) rest.box(PW, PH - .2, .08, i % 2 ? NAVY : '#7A4E30', { p: [0, .1 + (PH - .2) / 2, -.16 + i * .1], ...C }); [.62, 1.42].forEach((y) => rest.box(PW + .06, .07, .5, '#E8C36A', { p: [0, y, 0] })); rest.sheet([[-.16, 0], [0, .05], [.16, 0], [.1, .14], [0, .08], [-.1, .14]], '#E8C36A', { t: .05, p: [0, 1.38, .27], wobble: 0 }); rest.pop();
+  scroll(rest, X - 2.1, .12, Z + .56, .9, .085, '#C2453A', .15); scroll(rest, X - 1.85, .12, Z + .76, .8, .075, '#3F6E7C', -.06);
+  [-.72, .72].forEach((x) => rest.cyl(.05, .06, 1.9, PAPER.bark, { p: [X + x, .95, Z], n: 8, ...K })); rest.box(2, 1.14, .08, '#8A5A38', { p: [X, 1.4, Z + .05], ...K }).box(1.86, 1, .1, '#FFF6E4', { p: [X, 1.4, Z + .05] }).sheet([[-1.18, 0], [1.18, 0], [1, .24], [-1, .24]], '#B33429', { t: .1, p: [X, 1.97, Z], ...C });
+  rest.push([X + 1.75, 0, Z + .05], [0, 0, 0], 1.1); [[0, .2, 0, .2], [.05, .62, -.02, -.15]].forEach(([x, y, z, a], i) => { rest.push([x, y, z], [0, a, 0], 1 - i * .12); [-.15, 0, .15].forEach((q) => { rest.box(.86, .1, .05, i ? '#E3B982' : '#D9AC73', { p: [0, q, .3], ...K }).box(.86, .1, .05, '#C98A4B', { p: [0, q, -.3], ...K }); rest.box(.05, .1, .6, '#D9AC73', { p: [.41, q, 0], ...K }).box(.05, .1, .6, '#D9AC73', { p: [-.41, q, 0], ...K }); }); rest.box(.8, .04, .56, '#B98350', { p: [0, -.17, 0], ...K }); rest.pop(); });
+  rest.push([-.02, 1.02, .02], [-.5, .1, 0]).sheet(circle(.34, 16), '#8CBF6E', { t: .05, r: [-Math.PI / 2, 0, 0], ...C }); rest.pop(); rest.pop();
+  const O = (t, w, o) => textPlane(t, w, { font: '"Single Day"', weight: 400, ...o }), name = O('족자비 그림방', 2.05, { w: 420, h: 72, size: 60, color: '#34506E' }), SIGN = [['섬 장터', 76, '#B33429', 1.72], ['일요일 · 순무 장수 두둑', 46, '#8C3F78', 1.4], ['수요일 · 그림 장수 족자비', 46, '#34506E', 1.11]];
+  name.position.set(X, 2.44, Z - .148); const a = full.build(), b = rest.build(); a.add(name); SIGN.forEach(([t, size, color, y]) => { const p = O(t, 1.8, { w: 500, h: 84, size, color }); p.position.set(X, y, Z + .106); b.add(p); }); [a, b].forEach((o) => { o.traverse((m) => { m.frustumCulled = false; }); scene.add(o); });
   /* 막는 것은 날마다 달라요 */
-  const big = { x: X, z: Z, hx: 2.75, hz: .3, a: 0 }, man = { x: AT.seller.x, z: AT.seller.z, r: .42 }, jar = { x: X - 3.02, z: Z + .42, r: .24 }, packed = { x: X + .7, z: Z, hx: .72, hz: .3, a: 0 }, post = { x: X - 1.1, z: Z + .08, hx: .84, hz: .12, a: 0 }; land.colliders.push(big, man, jar, packed, post); const far = (c, on) => { c.home = c.home || c.x; c.x = on ? c.home : 9999; };
-  state.props.push([X, Z + .15, 7.7, 2.7, '그림 장수가 오는 자리예요']); Object.keys(land.wild).forEach((zone) => { land.wild[zone] = land.wild[zone].filter((p) => Math.abs(p.x - X) > 4.3 || p.z < Z - 1.8 || p.z > Z + 1.9); });
+  const busy = [{ x: X, z: Z, hx: 2.2, hz: .34, a: 0 }, { x: AT.seller.x, z: AT.seller.z, r: .42 }, { x: J, z: Z + .42, r: .24 }], idle = [{ x: X - 1.95, z: Z, hx: .74, hz: .32, a: 0 }, { x: X, z: Z + .02, hx: .98, hz: .12, a: 0 }, { x: X + 1.77, z: Z + .05, hx: .55, hz: .4, a: 0 }]; land.colliders.push(...busy, ...idle);
   let pics = null;
   return {
-    /* ids: 오늘 파는 그림 네 점. 없으면 쉬는 날 */
-    set(ids) {
-      a.visible = !!ids; b.visible = !ids; [big, man, jar].forEach((c) => far(c, !!ids)); [packed, post].forEach((c) => far(c, !ids)); if (pics) { scene.remove(pics); pics.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); pics = null; } if (!ids) return;
-      const k = new Kit(); ids.forEach((id, i) => { const { x, a: t } = FOLD[i]; k.push([x, 0, Z], [0, t, 0]); k.push([0, 0, .06]); framed(k, id, BASE + PH / 2 + .12, { area: .95, w: 1.02, h: 1.34, style: 'silk' }); k.pop(); k.pop(); }); pics = k.build(); pics.traverse((m) => { m.frustumCulled = false; }); scene.add(pics);
+    /* ids: 오늘 파는 그림 네 점. 없으면 쉬는 날 · other: 순무 장수가 온 날 */
+    set(ids, other) {
+      const rests = !ids && !other; a.visible = !!ids; b.visible = rests; busy.forEach((c) => far(c, !!ids)); idle.forEach((c) => far(c, rests)); if (pics) { scene.remove(pics); pics.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); pics = null; } if (!ids) return;
+      const k = new Kit(); ids.forEach((id, i) => { const { x, a: t } = FOLD[i]; k.push([x, 0, Z], [0, t, 0]); k.push([0, 0, .06]); framed(k, id, BASE + PH / 2 + .12, { area: .78, w: .92, h: 1.2, style: 'silk' }); k.pop(); k.pop(); }); pics = k.build(); pics.traverse((m) => { m.frustumCulled = false; }); scene.add(pics);
     }
   };
 }

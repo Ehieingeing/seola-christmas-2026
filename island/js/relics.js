@@ -9,7 +9,7 @@ export const WINGS = {
   relic: { name: '한국사 수집품관', sign: 'goldcrown', kinds: ['relic', 'modern'], note: '우리가 찾아낸 유물을 시대 순서로 모아요. 역사관에서 배운 것을 눈으로 볼 수 있어요.', hint: '한국사 유물은 흙무더기로 덮인 옛 터를 삽으로 파면 나오고, 근현대사 물건은 낡은 궤짝 속에 있어요.' },
   modern: { name: '근현대사관', sign: 'taegukgi', kinds: [], study: 1, note: '개항부터 오늘까지, 이어지는 우리 이야기를 배우는 곳이에요.' },
   plant: { name: '식물원', sign: 'mugunghwa', kinds: ['flower', 'plant', 'arbor'], note: '심은 다음 시간이 지나면 새싹에서 활짝 핀 모습까지 자라요.', hint: '풀밭의 모종 주머니를 열면 꽃과 나무가 나와요. 들꽃도 심을 수 있어요.' },
-  art: { name: '미술관', sign: 'ptbyeolbam', kinds: [], label: '그림', note: '느루가 진짜라고 감정한 그림만 걸어요. 액자 앞에서 돋보기로 자세히 볼 수 있어요.', hint: '수요일마다 박물관 앞 풀밭에 그림 장수 족자비가 와요. 진짜 그림을 골라서 사고, 로비의 느루에게 감정을 받아 기증해 보세요.' },
+  art: { name: '미술관', sign: 'ptbyeolbam', kinds: [], label: '그림', note: '느루가 진짜라고 감정한 그림만 걸어요. 액자 앞에서 돋보기로 자세히 볼 수 있어요.', hint: '수요일마다 상점 앞 큰길 아래 장터에 그림 장수 족자비가 와요. 진짜 그림을 골라서 사고, 로비의 느루에게 감정을 받아 기증해 보세요.' },
   food: { name: '식품관', sign: 'bibimbap', kinds: ['food'], note: '직접 만든 요리만 전시할 수 있어요. 부엌에서 바로 요리해요.', hint: '부엌에서 요리해 보세요. 쌀과 달걀 같은 재료는 재료 선반에 있어요.' }
 };
 
