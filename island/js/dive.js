@@ -2,8 +2,9 @@
 import { blob, fillInk, INK } from '../../js/villagers.js';
 import { iconCanvas } from './icons.js';
 
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (t) => { const q = clamp(t); return q * q * (3 - 2 * q); }, mix = (a, b, t) => a + (b - a) * t;
-const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, t) => { const p = hex(a), q = hex(b); return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], t))).join()})`; };
+export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (t) => { const q = clamp(t); return q * q * (3 - 2 * q); }, mix = (a, b, t) => a + (b - a) * t;
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+export const blend = (a, b, t) => { const p = hex(a), q = hex(b); return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], t))).join()})`; };
 const DEEP = [['#BDF1EE', '#6CCBE0'], ['#5DB8D8', '#3B8FC2'], ['#2F74AC', '#235A93'], ['#1F4E86', '#143766']];
 const tone = (p, k) => { const q = clamp(p, 0, .999) * (DEEP.length - 1), i = Math.floor(q); return blend(DEEP[i][k], DEEP[i + 1][k], q - i); };
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -21,13 +22,22 @@ function paintTurtle() {
   return (parts = { body, fin, bodyRim: rim(body), finRim: rim(fin) });
 }
 
+/* 화면을 덮는 그림판: 위아래에 글 쪽지가 있고, 누르면 빨리 지나가요. rider: 캐릭터 그림 주소, onSize(너비, 높이, 화소 비율) */
+export async function stage(rider, text, still, onSize) {
+  const box = document.createElement('div'), c = document.createElement('canvas'), title = document.createElement('b'), depth = document.createElement('b'); box.className = 'dive'; box.setAttribute('role', 'status'); title.textContent = text; depth.setAttribute('aria-hidden', 'true'); box.append(c, title, depth); document.body.append(box);
+  const img = new Image(); img.src = rider; await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]);
+  const size = () => { const q = Math.min(devicePixelRatio || 1, 1.5); c.width = innerWidth * q; c.height = innerHeight * q; onSize(innerWidth, innerHeight, q); }; size(); addEventListener('resize', size);
+  let hurry = 1; box.addEventListener('pointerdown', () => { hurry = 3; });
+  const st = { box, g: c.getContext('2d'), img, title, depth, time: 0, close() { box.remove(); removeEventListener('resize', size); } };
+  const play = (sec, fn) => new Promise((done) => { let t = 0, last = performance.now(); const step = (now) => { const dt = Math.min(.05, (now - last) / 1000) * hurry; last = now; t += dt; if (!still) st.time += dt; fn(clamp(t / sec), dt); if (t < sec) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+  /* 화면이 가려져 있으면 그리기가 멈추니까, 그때는 기다리지 않고 지나가요 */
+  st.go = (sec, fn) => Promise.race([play(sec, fn), new Promise((r) => setTimeout(r, sec * 1000 + 2500))]); return st;
+}
+
 /* during: 물결이 화면을 다 덮은 다음에 불러요 (무거운 일은 여기서). rider: 등에 탄 캐릭터 그림 */
 export async function dive({ down = true, rider, text, during, audio, still, fish = [] }) {
-  const box = document.createElement('div'), c = document.createElement('canvas'), title = document.createElement('b'), depth = document.createElement('b'); box.className = 'dive'; box.setAttribute('role', 'status'); title.textContent = text; depth.setAttribute('aria-hidden', 'true'); box.append(c, title, depth); document.body.append(box);
-  const g = c.getContext('2d'), img = new Image(); img.src = rider; await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 400))]); const { body, fin, bodyRim, finRim } = paintTurtle(), pics = fish.map((id) => iconCanvas(id));
-  let W = 0, H = 0, q = 1; const size = () => { q = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; c.width = W * q; c.height = H * q; }; size(); addEventListener('resize', size);
+  let W = 0, H = 0, q = 1; const st = await stage(rider, text, still, (w, h, r) => { W = w; H = h; q = r; }), { box, g, img, depth, go } = st, { body, fin, bodyRim, finRim } = paintTurtle(), pics = fish.map((id) => iconCanvas(id));
   const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), bubbles = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), r: 3 + rnd() * 13, v: .25 + rnd() * .5, ph: rnd() * 6 })), school = pics.length ? Array.from({ length: 13 }, (_, i) => ({ p: pics[i % pics.length], x: rnd(), y: rnd() * 1.3, s: 44 + rnd() * 46, v: (.03 + rnd() * .06) * (i % 2 ? 1 : -1), z: .55 + rnd() * .6 })) : [];
-  let hurry = 1; box.addEventListener('pointerdown', () => { hurry = 3; });
   const edgeY = (L, x, t, i) => L + Math.sin(x * .012 + t * 2.4 + i * 1.7) * 16 + Math.sin(x * .031 - t * 1.6 + i) * 7;
   /* 한쪽이 물결 모양인 종이: side 1이면 아래쪽, -1이면 위쪽을 채워요 */
   const region = (L, t, i, side) => { const p = new Path2D(); p.moveTo(-40, side > 0 ? H + 60 : -60); for (let x = -40; x <= W + 40; x += 16) p.lineTo(x, edgeY(L, x, t, i)); p.lineTo(W + 40, side > 0 ? H + 60 : -60); p.closePath(); return p; };
@@ -51,13 +61,10 @@ export async function dive({ down = true, rider, text, during, audio, still, fis
     g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H); if (k >= 1) { water(p, t, scroll); return; }
     const at = (i) => { const u = k * 1.3 - i * .075; return side > 0 ? mix(H + 70, -90, u) : mix(-70, H + 90, u); }; WAVES.forEach((col, i) => { const e = region(at(i), t, i, side); g.save(); g.shadowColor = 'rgba(20,50,80,.3)'; g.shadowBlur = 12 * q; g.fillStyle = col; g.fill(e); g.restore(); g.strokeStyle = '#FFFDF6'; g.lineWidth = 5; g.stroke(e); }); const e = region(at(4), t, 4, side); g.save(); g.clip(e); water(p, t, scroll); g.restore(); g.strokeStyle = '#FFFDF6'; g.lineWidth = 5; g.stroke(e);
   }
-  const from = down ? 0 : 1, to = down ? 1 : 0, IN = still ? .25 : 1.05, GO = still ? .9 : 4.3, OUT = still ? .3 : 1.15; let time = 0, scroll = 0;
-  const play = (sec, fn) => new Promise((done) => { let t = 0, last = performance.now(); const step = (now) => { const dt = Math.min(.05, (now - last) / 1000) * hurry; last = now; t += dt; if (!still) time += dt; fn(clamp(t / sec), dt); if (t < sec) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
-  /* 화면이 가려져 있으면 그리기가 멈추니까, 그때는 기다리지 않고 지나가요 */
-  const go = (sec, fn) => Promise.race([play(sec, fn), new Promise((r) => setTimeout(r, sec * 1000 + 2500))]);
-  audio.splash(); await go(IN, (u) => draw(smooth(u) * .999, down ? 1 : -1, from, time, 0)); draw(1, 1, from, time, 0); box.classList.add('on'); await new Promise((r) => setTimeout(r, 40));
+  const from = down ? 0 : 1, to = down ? 1 : 0, IN = still ? .25 : 1.05, GO = still ? .9 : 4.3, OUT = still ? .3 : 1.15; let scroll = 0;
+  audio.splash(); await go(IN, (u) => draw(smooth(u) * .999, down ? 1 : -1, from, st.time, 0)); draw(1, 1, from, st.time, 0); box.classList.add('on'); await new Promise((r) => setTimeout(r, 40));
   try { await during(); } catch (e) { console.error(e); }
-  let gurgle = 0; await go(GO, (u, dt) => { const s = smooth(u), v = (down ? 1 : -1) * Math.sin(Math.PI * clamp(.12 + u * .8)) * 560; if (!still) scroll += v * dt; if (time > gurgle) { gurgle = time + .5 + Math.random() * .5; audio.bubble(); } const p = mix(from, to, s); draw(1, 1, p, time, scroll); depth.textContent = `바닷속 ${Math.round(p * 1000)} m`; });
-  box.classList.remove('on'); audio.splash(); const end = go(OUT, (u) => draw((1 - smooth(u)) * .999, down ? -1 : 1, to, time, scroll)); end.then(() => { box.remove(); removeEventListener('resize', size); });
+  let gurgle = 0; await go(GO, (u, dt) => { const s = smooth(u), v = (down ? 1 : -1) * Math.sin(Math.PI * clamp(.12 + u * .8)) * 560; if (!still) scroll += v * dt; if (st.time > gurgle) { gurgle = st.time + .5 + Math.random() * .5; audio.bubble(); } const p = mix(from, to, s); draw(1, 1, p, st.time, scroll); depth.textContent = `바닷속 ${Math.round(p * 1000)} m`; });
+  box.classList.remove('on'); audio.splash(); const end = go(OUT, (u) => draw((1 - smooth(u)) * .999, down ? -1 : 1, to, st.time, scroll)); end.then(st.close);
   return { done: end };
 }

@@ -132,6 +132,14 @@ export const FURNITURE = {
     pearlchair: { name: '진주 조개 의자', w: 2, d: 1.5, event: 1, use: ['앉아 보기', '인어가 된 기분이에요!', 'royal'], note: '산호 섬의 파도가 밀어다 줬어요.' },
     giantsunflower: { name: '웃는 해바라기', tall: 2.4, event: 1, use: ['인사하기', '해바라기가 고개를 끄덕였어요', 'love'], note: '꽃 섬에서 제일 크게 웃던 꽃이에요.' }
   }),
+  /* ---------- 고래 배 속의 난파선에서 나오는 기념품 (wreck.js의 SHIPS) ---------- */
+  ...G('prop', {
+    piratechest: { name: '해적 보물 상자', w: 1.5, d: 1.5, event: 1, use: ['금화 꺼내기', '바스락... 초콜릿 금화였어요! 냠', 'spark'], note: '꿀꺽이 배 속 해적선에서 나왔어요. 금화는 전부 초콜릿이에요.' },
+    suitcasebed: { name: '여행 가방 침대', w: 2.5, d: 2, tall: 1.9, event: 1, use: ['눕기', '덜컹덜컹... 꿈속에서 세계 한 바퀴를 돌았어요', 'sleep'], note: '음악 유람선 손님이 두고 내린 가방이에요. 스티커가 늘어나는 것 같아요.' },
+    bigduck: { name: '대왕 고무 오리', w: 2, d: 2.5, tall: 2.1, event: 1, use: ['꾹 누르기', '꽤애애액! 섬 끝까지 들렸어요', 'bubble'], note: '고래가 목욕물과 함께 삼킨 오리 선장님이에요.' },
+    miniufo: { name: '불시착한 꼬마 우주선', w: 2.5, d: 2.5, tall: 1.9, event: 1, use: ['인사하기', '삐리삐리! 꼬마 외계인이 손을 흔들었어요', 'spark'], note: '운전면허를 어제 땄대요.' },
+    kimbapsofa: { name: '대왕 김밥 의자', w: 2, d: 2, tall: 1.9, event: 1, use: ['앉아 보기', '폭신폭신, 참기름 냄새가 솔솔 나요', 'love'], note: '거인의 도시락에서 딱 두 알 남은 김밥이에요. 먹지는 마세요.' }
+  }),
   /* ---------- 바다 나라에서 받는 보물 (seastory.js의 GIFTS) ---------- */
   ...G('prop', {
     corallamp: { name: '산호 가로등', tall: 2.8, event: 1, use: ['불 밝히기', '진주가 반짝! 바닷속처럼 은은해요', 'spark'], note: '용왕님의 첫 번째 선물이에요. 진주가 밤길을 밝혀 줘요.' },
@@ -267,7 +275,8 @@ export const STYLE = {
   woolcap: { name: '몽글몽글 털모자', kind: 'wear', slot: 'head', size: 1.3, dy: .06, event: 1, note: '몽글이 직접 깎은 털로 떴어요. 메에~' },
   icecream: { name: '아이스크림', kind: 'wear', slot: 'hand', size: .95, cost: 90, note: '종이라서 안 녹아요.' },
   magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' },
-  dragonhorn: { name: '용뿔 머리띠', kind: 'wear', slot: 'head', size: 1.35, dy: .14, event: 1, note: '용왕님께 요리를 열두 번 드리고 받았어요. 간이 딱 맞는 사람의 표시예요.' }
+  dragonhorn: { name: '용뿔 머리띠', kind: 'wear', slot: 'head', size: 1.35, dy: .14, event: 1, note: '용왕님께 요리를 열두 번 드리고 받았어요. 간이 딱 맞는 사람의 표시예요.' },
+  whalespout: { name: '고래 물줄기 모자', kind: 'wear', slot: 'head', size: 1.45, dy: .16, event: 1, note: '고래 재채기로 900미터 넘게 날아 본 사람의 표시예요. 쓰면 코가 간질간질해요.' }
 };
 export const SNACK = {
   hotteok: { name: '호떡', kind: 'food', price: 25, cost: 50, note: '꿀이 흘러요. 조심조심!' },

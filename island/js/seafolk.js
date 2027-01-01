@@ -153,11 +153,24 @@ const ART = {
   }
 };
 
+/* 고래 배 속에 눌러사는 멸치 선장님 */
+ART.captain = () => {
+  const c = '#A9C6DE', d = '#5F84AE';
+  return {
+    parts: [part(new Path2D('M170 384 Q112 414 92 462 Q152 466 200 430 Q248 466 308 462 Q288 414 230 384Z'), d), part(blob(98, 296, 52, 22, 2, .7), d), part(new Path2D('M292 282 Q350 236 372 196 L388 210 Q366 274 306 316Z'), d), part(new Path2D('M200 92 Q306 104 304 236 Q300 348 226 410 L174 410 Q100 348 96 236 Q94 104 200 92Z'), c), part(new Path2D('M98 116 Q82 40 200 34 Q318 40 302 116 Q200 90 98 116Z'), SNOW), part(new Path2D('M92 126 Q200 82 308 126 L306 158 Q200 118 94 158Z'), '#2F4A78')],
+    top: [],
+    marks(g) {
+      g.fillStyle = '#F4F9FC'; g.fill(new Path2D('M138 300 Q200 268 262 300 Q252 360 214 400 L186 400 Q148 360 138 300Z')); [322, 350, 378].forEach((y, i) => curve(g, `M${146 + i * 12} ${y} Q200 ${y + 12} ${254 - i * 12} ${y}`, 7, '#6E9CC8')); fillInk(g, blob(200, 76, 22, 22, 2), GOLD, 5); curve(g, 'M200 62 V90 M188 72 H212 M186 82 Q200 98 214 82', 5);
+      face(g, 200, 218, 48, 'none'); [-1, 1].forEach((s) => line(g, [[200 + s * 28, 186], [200 + s * 66, 178 + (s > 0 ? -8 : 4)]], 8)); shape(g, 'M200 252 Q178 236 156 252 Q140 262 128 250 Q134 284 168 282 Q190 280 200 266 Q210 280 232 282 Q266 284 272 250 Q260 262 244 252 Q222 236 200 252Z', SNOW, 5); curve(g, 'M188 288 Q200 298 212 288'); shape(g, 'M352 176 L404 112 L428 132 L376 196Z', '#C98A4B', 6); shape(g, 'M402 114 L426 84 L452 106 L428 134Z', GOLD, 6);
+    }
+  };
+};
+
 /* height: 섬 주민은 1.7쯤이에요. pitch: 말소리 높이 */
 export const FOLK = {
   octo: { name: '먹물 훈장님', height: 2, pitch: 260 }, seahorse: { name: '또각이', height: 1.85, pitch: 700 }, puffer: { name: '빵빵이', height: 1.8, pitch: 420 }, crab: { name: '싹둑이', height: 1.75, pitch: 620 },
   hermit: { name: '세들이', height: 1.7, pitch: 820 }, angler: { name: '초롱이', height: 2, pitch: 220 }, shrimp: { name: '톡톡', height: 1.85, pitch: 540 }, shrimp2: { name: '탁탁', height: 1.85, pitch: 480 },
-  king: { name: '용왕님', height: 2.7, pitch: 170 }, flounder: { name: '넙치 상궁', height: 1.85, pitch: 380 }, cucumber: { name: '물컹이', height: 1.85, pitch: 240 }, urchin: { name: '따끔이', height: 1.7, pitch: 900 }
+  king: { name: '용왕님', height: 2.7, pitch: 170 }, flounder: { name: '넙치 상궁', height: 1.85, pitch: 380 }, cucumber: { name: '물컹이', height: 1.85, pitch: 240 }, urchin: { name: '따끔이', height: 1.7, pitch: 900 }, captain: { name: '짭짤 선장', height: 1.8, pitch: 560 }
 };
 export const TURTLE = { name: '별주부', pitch: 300 };
 const made = {};

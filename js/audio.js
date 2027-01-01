@@ -103,6 +103,10 @@ export function createAudio(onChange, tune) {
     planeStop() { if (engine) { try { engine.o.stop(); engine.l.stop(); } catch { /* 이미 멈춤 */ } engine = null; } },
     splash: fx((t) => { hiss(1300, .5, .9, t, .4); hiss(2600, .3, .6, t + .08, .5); }),
     bubble: fx((t) => { for (let i = 0; i < 3; i++) tone(fxOut, 300 + Math.random() * 260, t + i * .09, .12, .13, 'sine', 1.9); }),
+    /* 고래: 소라 나팔, 간지러운 웃음, 재채기 */
+    horn: fx((t) => [[147, 0, 1.3], [196, .1, 1.2], [220, 1.05, 1.1]].forEach(([f, d, l]) => { tone(fxOut, f, t + d, .22, l, 'sawtooth', 1.02); tone(fxOut, f * 2, t + d, .09, l, 'triangle', 1.02); })),
+    giggle: fx((t) => { for (let i = 0; i < 5; i++) tone(fxOut, 210 - i * 12 + Math.random() * 40, t + i * .1, .2, .1, 'triangle', 1.35); }),
+    sneeze: fx((t) => { hiss(2200, .6, .3, t, .5); tone(fxOut, 420, t, .35, .35, 'sawtooth', .3); hiss(900, .6, 1, t + .08, .4); tone(fxOut, 120, t + .05, .5, .6, 'sine', .4); }),
     /* 종이섬: 동전, 낚시찌, 입질, 바위 두드리기 */
     coin: fx((t) => [1319, 1760].forEach((f, i) => tone(fxOut, f, t + i * .07, .2, .28, 'triangle'))),
     nibble: fx((t) => tone(fxOut, 520, t, .16, .09, 'sine', .7)),

@@ -1,10 +1,11 @@
 /* 바다 나라 이야기: 별주부의 부탁, 용왕님의 간(?), 마을 사람들, 구석에 사는 두 이웃.
    옛이야기 '별주부전(토끼전)'을 뒤집었어요. 기록은 모두 save.met에 숫자로 적어요
-   sea 다녀온 횟수 · sk 용왕님을 만났는지 · sv 드린 요리 수 · svd 마지막으로 드린 날 · sq 수수께끼를 푼 날 · rc, ru 물컹이·따끔이를 이겼는지 · rg 선물을 받았는지 */
+   sea 다녀온 횟수 · sk 용왕님을 만났는지 · sv 드린 요리 수 · svd 마지막으로 드린 날 · sq 수수께끼를 푼 날 · rc, ru 물컹이·따끔이를 이겼는지 · rg 선물을 받았는지. 고래 배 속의 기록은 belly.js에 있어요 */
 import { ITEMS, RECIPES, ISLAND } from './data.js';
 import { save, countOf, spend, touch } from './save.js';
 import { seaDay } from './sea.js';
 import { TURTLE, FOLK } from './seafolk.js';
+import { WHALE, shipToday } from './belly.js';
 import { josa } from './panels.js';
 
 export const SEA_TUNE = 'E4+A3:1.5 G4:.5 A4:1 C5+E3:1 A4:1 G4:1 E4+C4:2 G4:1 D4+G3:1.5 E4:.5 G4:1 A4+D3:1 G4:1 E4:1 D4+G3:3 E4+A3:1.5 G4:.5 A4:1 C5+E3:1 D5:1 C5:1 A4+C4:2 C5:1 D5+G3:1.5 C5:.5 A4:1 G4+E3:1 E4:1 D4:1 C4+A3:3 R:2';
@@ -32,6 +33,7 @@ const CHAT = {
   crab: [['가게에서 제일 바쁜 날은 파도 센 날이에요. 다들 머리가 헝클어져서 오거든요.'], ['악수는 사양할게요. 손님을 위해서예요.'], ['복어 사장님은 머리숱이 없어서 늘 공짜로 해 드려요. 쉿!']],
   angler: [['내 등은 전기로 켜는 게 아니야. 성격이 밝아서 켜져.'], ['저기 오른쪽 위 구석에 해초가 빽빽하지? 맨 오른쪽 끝에 틈이 하나 있더라.'], ['밤마다 구석에서 "가위, 바위, 보!" 소리가 들려. 그런데 이긴 적 없는 한숨 소리도 같이 들려...'], ['이빨이 무섭다고? 치과 의사 선생님도 그러시더라.']],
   flounder: [['소인은 두 눈이 한쪽에 있어서 윙크가 어렵사옵니다.'], ['폐하께서는 싱거운 걸 드시면 농담도 싱거워지시옵니다.'], ['용궁 수라간의 비법은 소금을 안 넣는 것이옵니다. 그래도 짜옵니다.']],
+  captain: [['여기는 늘 따뜻하고, 밥도 알아서 들어와. 아침이 좀 미끄러울 뿐이지.'], ['저기 두근거리는 건 꿀꺽이 심장이야. 자장가로는 최고라네.'], ['꿀꺽이는 뭘 삼켰는지 늘 까먹어. 그래서 날마다 배가 바뀌는 거야.'], ['나갈 수 있는데 왜 안 나가냐고? 밖에서는 멸치가 국물이 되거든...']],
   cucumber: [['우리 집은 물이 끓을 때가 제일 따뜻해. 그때는 나가 있어야 하지만.'], ['여기 사는 건 비밀이야. 아는 사람은 너랑, 초롱이랑, 온 마을뿐이야.'], ['급할 거 없어. 난 어제 하려던 말을 오늘 하고 있어.']],
   urchin: [['장화 집은 비가 안 와도 쓸모가 있어. 바다는 늘 젖어 있으니까!'], ['안아 달라는 말은 안 할게. 서로를 위해서.'], ['풍선 가게에서 일한 적이 있어. 하루 만에 그만뒀어.']]
 };
@@ -117,6 +119,15 @@ export function createSeaStory(env) {
     else if (!met.rg) await say(id, [id === 'urchin' ? '물컹이도 한번 이겨 봐. 쟤는 뭘 내는지 뻔해.' : '따끔이도 이겨 봐... 나는 삼 년째 못 이겼어.']);
   }
 
+  /* ---------- 고래 정류장과 배 속 ---------- */
+  const horn = async () => (await say({ name: '고래 정류장', pitch: 330 }, [...(met.wh ? [] : ['"소라 나팔을 불면 고래 꿀꺽이가 와요. 늘 배가 고파서 보이는 대로 삼켜요. 씹지는 않아요!"', '그 밑에 작은 글씨로 "나가는 법: 간질이기"라고 적혀 있어요.']), `오늘 꿀꺽이가 삼킨 것: ${shipToday().name}. 나팔을 불어 볼까요?`], [['go', '뿌우~ 불어 볼래요!'], ['no', '다음에요']])) === 'go';
+  const swallowed = () => env.scene_({ x: 0, z: 6.5, zoom: 1 }, () => say(WHALE, met.wh > 1 ? [any(['꿀꺽! ...어, 또 너야? 맛이 익숙하더라.', '꿀꺽! 오늘은 좀 바삭한데? 종이 맛이야.', '꿀꺽! 아이참, 씹을 걸 그랬나? 농담이야!'])] : ['꿀꺽! ...어? 방금 뭘 삼켰지?', '배 속이 꼬물꼬물해... 거기 누구 있어? 제발 간질이지만 말아 줘! 나 간지럼 진짜 많이 탄단 말이야!']));
+  /* 더미를 다 뒤지면 그 배의 기념품을 처음 한 번 받아요. 가방이 꽉 차서 못 받았으면 다음에 다시 줘요 */
+  function prize(ship) {
+    const key = `wg:${ship.id}`; if (met[key]) { tip('오늘 삼킨 것은 다 뒤졌어요! 꿈틀거리는 곳을 간질여 볼까요?', 4200); return; }
+    if (!present(ship.gift)) { tip('기념품을 찾았는데 가방이 꽉 찼어요! 자리를 비우고 다시 오면 받을 수 있어요', 4800); return; } met[key] = 1; touch(); tip(`${ship.name} 밑바닥에서 ${josa(ITEMS[ship.gift].name, '이', '가')} 나왔어요! 집이나 마을에 꾸밀 수 있어요`, 5200);
+  }
+
   /* 누구에게 말을 걸었는지 */
   async function meet(id, s) {
     if (talk.open) return; s.hop(.6); if (id === 'king') { await king(s); return; }
@@ -127,6 +138,10 @@ export function createSeaStory(env) {
         await say(id, [{ salt: '딩동... 아니, 통과! 사실 우리도 암호를 까먹었다.', liver: '헉, 어떻게 알았지? 통과! 용왕님이 목이 빠지게 기다리신다.', hi: '인사성이 바르구나! 통과! 암호보다 인사가 먼저지.' }[a], id === 'shrimp' ? '참고로 나는 톡톡, 쟤는 탁탁이다. 허리는 둘 다 원래 이렇다.' : '나는 탁탁이다. 톡톡이보다 0.3센티미터 크다. 허리를 펴면.']); return;
       }
       if (id === 'hermit') { const [line] = HOMES[seaDay() % 3]; const a = await say(id, [...(first ? HELLO.hermit : []), line], [['why', '왜 날마다 이사해?'], ['bye', '또 봐!']]); if (a === 'why') await say(id, [any(['이웃이 바뀌면 날마다 새 친구가 생기잖아!', '월세가 하루치라서. 비밀이야.', '나는 자라는데 집은 안 자라거든.'])]); return; }
+      if (id === 'captain') {
+        const a = await say(id, [...(first ? ['어이! 또 삼켜진 친구가 왔구먼!', '나는 멸치 선장 짭짤이. 삼 년 전에 꿀꺽 당하고 그대로 눌러앉았지. 월세가 없거든.'] : []), shipToday().hail], [['how', '어떻게 나가요?'], ['chat', '얘기하자'], ['bye', '또 봐요']]);
+        if (a === 'how') await say(id, ['바닥에서 꿈틀거리는 혹을 간질여! 간지럼이 가득 차면 꿀꺽이가 재채기를 하지.', '숨이 금색까지 찼을 때 누르면 제일 높이 날아. 내 기록은 712 미터야. 모자만 날아갔지만.', '친구와 같이 간질이면 훨씬 빨리 차고, 얌전히 나가려면 앞쪽 입으로 걸어가면 돼.']); if (a === 'chat') await say(id, any(CHAT[id])); return;
+      }
       if (id === 'cucumber' || id === 'urchin') {
         const a = await say(id, first ? id === 'cucumber' ? ['...어? 손님이네. 여기까지 오는 길을 어떻게 찾았어?', '나는 물컹이, 저쪽은 따끔이. 우리는 삼 년째 가위바위보를 하고 있어. 내가 1204번 다 졌어.'] : ['누구냐! 아, 손님이구나. 찌를 뻔했잖아.', '나는 따끔이! 가위바위보로는 바다에서 한 번도 져 본 적이 없지.'] : [id === 'cucumber' ? '왔어...? 나는 오늘도 지는 중이야.' : '또 왔구나! 오늘도 내가 이기고 있다!'], [['play', '가위바위보 하자!'], ['chat', '얘기하자'], ['bye', '또 올게']]);
         if (a === 'play') await duel(id); if (a === 'chat') await say(id, any(CHAT[id])); return;
@@ -140,6 +155,6 @@ export function createSeaStory(env) {
   }
   const table = () => env.scene_({ x: -4.6, z: 0 }, () => talk.say('수라상', [any(['미역국, 미역무침, 미역쌈, 미역 주스... 그리고 전부 짜요.', '김 한 장이 아주 곱게 놓여 있어요. 그것도 짜요.', '"오늘의 후식: 소금 사탕"이라고 적혀 있어요.'])]));
   /* 왼쪽 위 할 일 */
-  const goal = (left) => (!met.sk ? '용궁에서 용왕님 만나기' : met.svd === seaDay() ? left ? `바닷속 조개 줍기 · ${left}개 남음` : '바다 나라 둘러보기' : `용왕님께 요리 드리기 · 오늘은 ${ITEMS[crave()].name}`);
-  return { invite, back, meet, table, goal };
+  const goal = (left) => (!met.sk ? '용궁에서 용왕님 만나기' : met.svd === seaDay() ? left ? `바닷속 조개 줍기 · ${left}개 남음` : met.wd === seaDay() ? '바다 나라 둘러보기' : '고래 정류장에서 나팔 불기' : `용왕님께 요리 드리기 · 오늘은 ${ITEMS[crave()].name}`);
+  return { invite, back, meet, table, goal, horn, swallowed, prize };
 }

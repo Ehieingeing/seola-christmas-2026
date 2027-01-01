@@ -1,5 +1,5 @@
 /* 바다 나라: 별주부 거북이를 타고 내려가는 해저마을(sea:town)과 용궁 대전(sea:palace).
-   탐험 섬(trip.js)처럼 방으로 다뤄서, 같이 내려간 친구가 서로 보여요. 이야기는 seastory.js, 모형은 seakit.js */
+   탐험 섬(trip.js)처럼 방으로 다뤄서, 같이 내려간 친구가 서로 보여요. 이야기는 seastory.js, 모형은 seakit.js, 고래 배 속은 belly.js */
 import * as THREE from 'three';
 import { Kit, rect, circle, starPts, seeded, textPlane } from '../../js/paper.js';
 import { spriteMaterial } from '../../js/world.js';
@@ -21,7 +21,7 @@ const MOOD = {
   dusk: { top: '#4E86BC', mid: '#2C5C9A', low: '#1D3B70', fog: '#31609A', sky: '#AFCBF2', ground: '#5F7DAE', hemi: 1.7, sunColor: '#BBD3FF', sun: 1, glow: 1, paper: '#CBDAF2' }
 };
 /* 내리는 곳, 용궁 문 앞, 거북이가 쉬는 자리 */
-export const SEAT = { turtle: { x: -4.6, z: 14.6 }, dock: { x: -1.2, z: 15 }, door: { x: 0, z: -4.3 }, secret: { x: 22.5, z: -12 } };
+export const SEAT = { turtle: { x: -4.6, z: 14.6 }, dock: { x: -1.2, z: 15 }, door: { x: 0, z: -4.3 }, horn: { x: 17.7, z: 12.2 }, secret: { x: 22.5, z: -12 } };
 
 /* 본섬에서 거북이가 쉬는 바닷가 (왼쪽 아래)와 내리는 자리 */
 export const SHORE = { x: -27, z: 20, dock: { x: -23.6, z: 20.2 } };
@@ -45,10 +45,10 @@ function rayMap() {
 }
 
 /* 바닷속에서는 모두 바닥에서 살짝 떠서 둥실거려요 */
-const afloat = (env) => (x, z) => .2 + (env.still ? 0 : Math.sin(env.time() * 1.7 + x * .5 + z * .3) * .09);
+export const afloat = (env) => (x, z) => .2 + (env.still ? 0 : Math.sin(env.time() * 1.7 + x * .5 + z * .3) * .09);
 
 /* ---------- 바다 나라 사람: 제자리에 서서 나를 바라봐요 ---------- */
-function crowd(scene, env, list, lift = () => 0) {
+export function crowd(scene, env, list, lift = () => 0) {
   const folk = {}, day = seaDay();
   Object.entries(list).forEach(([id, [x, z, y = 0, r = 2.2]]) => { const s = new Sticker(id, folkArt(id, day)); s.home = { x, z, y }; s.root.position.set(x, y + lift(x, z), z); scene.add(s.root); env.cast.push(s); folk[id] = s; s.spot = { x, z, h: FOLK[id].height + y + .5, r, label: `${FOLK[id].name}에게 말 걸기`, run: () => env.meet(id, s) }; });
   return {
@@ -58,21 +58,21 @@ function crowd(scene, env, list, lift = () => 0) {
   };
 }
 const label = (scene, text, w, x, y, z, o = {}, r = [0, 0, 0]) => { const f = { w: 384, h: 100, size: 72, color: '#5B3A24', font: '"Single Day"', weight: 400, ...o }; document.fonts.load(`400 60px ${f.font}`, text).catch(() => {}).then(() => { const m = textPlane(text, w, f); m.position.set(x, y, z); m.rotation.set(...r); m.userData.text = true; scene.add(m); }); };
-function wipe(scene) { scene.traverse((o) => { if (o.geometry && o.isMesh && !o.userData.keep) o.geometry.dispose(); if (o.isSprite || o.userData.own || o.userData.text) o.material.dispose(); if (o.userData.text) o.material.map.dispose(); }); }
+export function wipe(scene) { scene.traverse((o) => { if (o.geometry && o.isMesh && !o.userData.keep) o.geometry.dispose(); if (o.isSprite || o.userData.own || o.userData.text) o.material.dispose(); if (o.userData.text) o.material.map.dispose(); }); }
 
 /* env: { bits, still, few, audio, cast, pos, speaker(), meet(주민, 스티커), turtle, time(), riding(), dark(), board(), enter(), ride(물방울 자리), find(물건), finds, onTake(), table() } */
 export function createSea(env) {
   const { rx, rz } = SIZE, scene = new THREE.Scene(), rnd = seeded(77), ticks = [], dock = { ...SEAT.dock };
   const line = (grow) => Array.from({ length: 180 }, (_, i) => { const a = i / 180 * TAU, c = Math.cos(a), s = Math.sin(a), w = 1 + .03 * Math.sin(a * 3 + 1) + .022 * Math.sin(a * 5 + 2) + .012 * Math.sin(a * 11); return [Math.sign(c) * Math.pow(Math.abs(c), .84) * (rx + grow) * w, Math.sign(s) * Math.pow(Math.abs(s), .84) * (rz + grow) * w]; });
   const S = SEAT.secret, shore = line(0), edge = line(-.8), nook = blob(S.x, S.z, 7.6, 5.6, 5, 40), nookIn = blob(S.x, S.z, 6.9, 4.9, 5, 40), canWalk = (x, z) => inside(edge, x, z) || inside(nookIn, x, z);
-  const room = { id: 'sea:town', sea: true, wild: true, deep: true, name: '바다 나라', scene, w: (rx + 4) * 2, d: (rz + 3) * 2, outX: 0, reach: rx - 7, dock, colliders: [], spots: [], doors: { 'sea:palace': { x: SEAT.door.x, z: SEAT.door.z } }, refresh() {}, canWalk, floorY: afloat(env) };
+  const room = { id: 'sea:town', sea: true, wild: true, deep: true, name: '바다 나라', scene, w: (rx + 4) * 2, d: (rz + 3) * 2, outX: 0, reach: rx - 7, dock, colliders: [], spots: [], doors: { 'sea:palace': { x: SEAT.door.x, z: SEAT.door.z }, 'sea:whale': { x: SEAT.horn.x, z: SEAT.horn.z } }, refresh() {}, canWalk, floorY: afloat(env) };
 
   /* ---------- 땅: 산호 모래, 조개 길, 아래로 층층이 깊어지는 바다 ---------- */
   const k = new Kit(); k.dry = true; lay(k, shore, 0, '#F0DFB4', 'snow', DRY); wall(k, shore, 0, -.7, '#D9BE8C', 'edge');
   [[1.3, -.7, '#7FB9C6', '#6CA6B8'], [3, -1.5, '#5E9DB8', '#4F8CAB'], [5.2, -2.4, '#447FA6', '#386F97']].forEach(([g, y, c, d]) => { lay(k, line(g), y, c, 'crayon', DRY); wall(k, line(g), y, y - 1, d, 'edge'); });
   lay(k, blob(S.x + .6, S.z, 9, 7, 5, 40), -.7, '#7C9CC0', 'crayon', DRY); lay(k, nook, .006, '#CDBBE0', 'snow', DRY); wall(k, nook, .006, -.7, '#A895C4', 'edge');
   let made = 0; for (let i = 0; i < 300 && made < 24; i++) { const x = (rnd() - .5) * rx * 2, z = (rnd() - .5) * rz * 2, r = 1 + rnd() * 2, p = blob(x, z, r, r * .66, i + 40); if (!p.every(([a, b]) => inside(edge, a, b))) continue; lay(k, p, .008 + (made % 4) * .003, ['#F7EAC6', '#E6D2A2', '#DDE3C4', '#F9E3CF'][made++ % 4], 'snow', DRY); }
-  const ways = [[[[0, 17], [.5, 12], [-.3, 7], [0, -4.6]], 2.7], [[[-1, 3.4], [-7, 1.6], [-13, 0], [-19.5, 3.4]], 1.9], [[[1, 3.4], [7, 1.6], [13, 0], [20, 3.2]], 1.9], [[[-1.4, 6], [-6, 8.6], [-12.6, 9.6]], 1.7], [[[1.4, 6], [6, 8.6], [12.6, 9.6]], 1.7]], roads = ways.map(([p, w]) => road(p, w));
+  const ways = [[[[0, 17], [.5, 12], [-.3, 7], [0, -4.6]], 2.7], [[[-1, 3.4], [-7, 1.6], [-13, 0], [-19.5, 3.4]], 1.9], [[[1, 3.4], [7, 1.6], [13, 0], [20, 3.2]], 1.9], [[[-1.4, 6], [-6, 8.6], [-12.6, 9.6]], 1.7], [[[1.4, 6], [6, 8.6], [12.6, 9.6], [17.6, 12]], 1.7]], roads = ways.map(([p, w]) => road(p, w));
   ways.forEach(([p, w]) => { lay(k, road(p, w), .024, '#D7B98C', 'kraft', DRY); lay(k, road(p, w - .32), .034, '#FFF4DC', 'paper', DRY); });
   lay(k, blob(0, 3.6, 4.5, 3.7, 3, 44), .04, '#D7B98C', 'kraft', DRY); lay(k, blob(0, 3.6, 4.2, 3.4, 3, 44), .05, '#CFEFF0', 'paper', DRY); lay(k, blob(0, 3.6, 3.2, 2.5, 3, 44), .058, '#FFF4DC', 'paper', DRY);
   for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; k.sheet(circle(.17, 8, 0, 0, .8), ['#F9B7CF', '#8FD0E8', '#FFE27A'][i % 3], { t: .03, p: [Math.cos(a) * 3.72, .075, 3.6 + Math.sin(a) * 2.95], r: [-HALF, 0, 0], wobble: 0, ...C }); }
@@ -95,6 +95,7 @@ export function createSea(env) {
   put(M.HOUSES.shells, -21.4, 1.4, .25, 1, { hx: 2.4, hz: .9 }); label(scene, '헌 집 줄게 새 집 다오', 2.55, -21.4 - Math.sin(.25) * .95, 1.66, 1.4 - Math.cos(.25) * .95, { w: 460, size: 54 }, [0, .25, 0]);
   put(M.anchor, -20.8, -9, .3, 1.15, { hx: 1.5, hz: .7 }); put(M.HOUSES.kettle, 18.9, -14, .18, .95, 2.05); put(M.HOUSES.boot, 25.4, -13.6, -.14, .9, { hx: 2, hz: 1.15 }); put(M.scoreboard, 22.2, -12.6, 0, 1, { hx: 1, hz: .2 });
   label(scene, '가위바위보', 1.5, 22.2, 1.7, -12.44, { size: 62, color: '#FFE27A' }); label(scene, '1204 : 0', 1.5, 22.2, 1.24, -12.44, { size: 78, color: SNOW });
+  put(M.whaleStop, SEAT.horn.x, SEAT.horn.z - 1.5); hit(SEAT.horn.x - 1.1, SEAT.horn.z - 1.5, .5); hit(SEAT.horn.x + .6, SEAT.horn.z - 1.45, .75); label(scene, '고래 정류장', 1.6, SEAT.horn.x - 1.1, 1.99, SEAT.horn.z - 1.34, { size: 66, color: '#2F6FB0' }); room.spots.push({ x: SEAT.horn.x, z: SEAT.horn.z - .3, h: 4, r: 2, label: '소라 나팔 불기', run: env.horn });
   const vents = [[-7.2, 12.6], [7.6, 13], [-8.2, -2.2]]; vents.forEach(([x, z]) => { put(M.vent, x, z, x, 1, .75); room.spots.push({ x, z: z + .9, h: 1.7, r: 1.9, label: '물방울 타기', run: () => env.ride({ x, z }) }); });
   /* 바다 밑 낭떠러지에 솟은 바위들 */
   [[-34, -6, 4.2], [-32, 7, 3], [33, 4, 3.4], [36, -8, 4.6], [-27, -19, 3.6], [-14, -24, 3], [13, -24, 3.2], [-37, 16, 3.6], [34, 17, 3.2]].forEach(([x, z, s], i) => big.push([x, -3.4, z], [0, i, 0], s).ball(1, ['#5E86A8', '#6C93B4', '#547A9E'][i % 3], { p: [0, .5, 0], s: [1, 1.5, .9], n: 9, m: 7, bucket: 'snow' }).ball(.6, '#7BA2C0', { p: [.7, .3, .3], s: [1, 1.2, 1], n: 8, m: 6, bucket: 'snow' }).pop());
@@ -123,7 +124,7 @@ export function createSea(env) {
   const jellies = [['#F7C9E4', '#F29BC6', [[-6.4, 4.6, -5.4], [-17, 3.9, 6.6], [17, 4.4, 10.2], [-24, 4.2, -3]]], ['#CFC2F7', '#A98BE0', [[6.6, 4.9, -5.2], [3.4, 5.4, 15], [22, 4.3, -2.4], [-10, 4.8, 15], [16.6, 4.2, -9]]]].flatMap(([c, d, list]) => { const kit = M.jellyKit(c, d); return list.map(([x, y, z], i) => { const g = kit.build({ cast: false, receive: false }); g.position.set(x, y, z); g.scale.setScalar(.9 + (i % 3) * .2); scene.add(g); return { g, x, y, z, ph: i * 2.1 + y, halo: glow(x, y, z + .5, 2.5, .5, d) }; }); });
   const POP = env.few ? 46 : 84, foam = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 9, 7), new THREE.MeshBasicMaterial({ color: '#EAFBFF', transparent: true, opacity: .62, depthWrite: false }), POP), drops = Array.from({ length: POP }, (_, i) => { const v = i < 36 ? vents[i % 3] : null, x = v ? v[0] : (rnd() - .5) * 52, z = v ? v[1] : (rnd() - .5) * 34; return { x, z, tight: !!v, v: .8 + rnd() * .9, s: .5 + rnd() * 1.3, ph: rnd() * 9, top: v ? 7.5 : 9 }; }); foam.frustumCulled = false; foam.renderOrder = 5; foam.userData.own = true; scene.add(foam);
   const rays = [[-16, -6, 3.4], [-8, 3, 2.6], [-2, -12, 4.4], [5, 7, 2.4], [10, -6, 3.6], [18, 2, 3], [24, -11, 2.6], [-23, 6, 2.8]].map(([x, z, w], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 17, 1, 6), new THREE.MeshBasicMaterial({ map: rayMap(), transparent: true, opacity: .2, color: '#E4FFFB', blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.material.defines = { NO_FADE: '' }; m.position.set(x, 7.6, z); m.rotation.z = -.24; m.renderOrder = 6; m.frustumCulled = false; m.userData.own = true; scene.add(m); return { m, x, ph: i * 1.9 }; });
-  const whale = M.whaleKit().build({ cast: false, receive: false }); whale.scale.setScalar(1.25); scene.add(whale);
+  const whale = M.whaleKit().build({ cast: false, receive: false }); whale.scale.setScalar(1.25); scene.add(whale); room.whale = whale;
 
   /* ---------- 날마다 떨어져 있는 조개껍데기 (하루에 아홉 군데, 주우면 다음 날까지 비어 있어요) ---------- */
   const day = seaDay(); if (save.met.sd !== day) { save.met.sd = day; save.met.sm = 0; } const lay_ = seeded(day * 13 + 5), places = [], things = [];
@@ -179,6 +180,6 @@ export function createPalace(env) {
   const fish = [['clownfish', 2.9, .32], ['butterflyfish', 3.6, -.25], ['bluetang', 4.1, .2]].filter(([id]) => ITEMS[id]).map(([id, y, v], i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), iconMaterial(id)); m.scale.setScalar(.62); scene.add(m); return { m, y, v, ph: i * 2.3 }; });
   scene.traverse((m) => { m.frustumCulled = false; });
   room.update = (dt, clock) => { people.update(dt, clock); const t = env.still ? 1 : clock; fish.forEach((f) => { const a = t * f.v + f.ph, dx = -Math.sin(a) * f.v; f.m.position.set((f.v > 0 ? 6 : -6) + Math.cos(a) * 2.3, f.y + Math.sin(t + f.ph) * .18, -3 + Math.sin(a) * 1); f.m.scale.set(.62 * (dx > 0 ? -1 : 1), .62, 1); }); lanterns.forEach((l) => { l.q.position.y = l.y + Math.sin(t * 1.1 + l.ph) * .14; l.q.rotation.z = Math.sin(t * .8 + l.ph) * .06; }); };
-  room.dispose = () => { people.leave(); wipe(scene); };
+  room.dispose = () => { people.leave(); sun.dispose(); wipe(scene); };
   return room;
 }

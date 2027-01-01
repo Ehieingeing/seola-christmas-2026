@@ -26,10 +26,12 @@ import { HISTORY, eraOfRelic } from './history.js';
 import { createTown, stars } from './town.js';
 import { createRoom } from './rooms.js';
 import { TRIP, TRIPS, createTrip, tripToday, tripOpen, dayNo } from './trip.js';
-import { createSea, createPalace, turtleRest, SEAT, SHORE } from './sea.js';
+import { createSea, createPalace, turtleRest, seaDay, SEAT, SHORE } from './sea.js';
 import { createSeaStory, SEA_TUNE, SEA_FINDS } from './seastory.js';
-import { turtle as makeTurtle } from './seakit.js';
+import { turtle as makeTurtle, makeGulper } from './seakit.js';
 import { dive } from './dive.js';
+import { createBelly } from './belly.js';
+import { gulp, spout } from './gulp.js';
 import { createBuild } from './build.js';
 import { createPlaces, failText } from './places.js';
 import { createMill } from './mill.js';
@@ -154,7 +156,7 @@ async function start() {
   function drawCoins(dt) { if (shownCoins === save.coins) return; const d = save.coins - shownCoins; shownCoins = Math.abs(d) < 2 ? save.coins : shownCoins + d * Math.min(1, dt * 9); $('coinText').textContent = won(Math.round(shownCoins)); }
   $('coinText').textContent = won(save.coins); $('coinCount').prepend(icon('coin', 28));
   function drawGoal() {
-    $('homeBtn').hidden = !player || !!away || inSea() || world.mode === 'offline' || !!myHouse(); if (inSea()) { $('goal').lastElementChild.textContent = story.goal(away ? away.left() : 0); return; }
+    $('homeBtn').hidden = !player || !!away || inSea() || world.mode === 'offline' || !!myHouse(); if (inSea()) { $('goal').lastElementChild.textContent = room.goal ? room.goal() : story.goal(away ? away.left() : 0); return; }
     if (away) { const n = away.left(); $('goal').lastElementChild.textContent = away.found() ? n ? `둘러볼 곳 ${n}군데 남음` : '섬을 다 둘러봤어요!' : `보물 상자 찾기 · 둘러볼 곳 ${n}군데`; return; }
     const g = GOALS.find((x) => !save.goals[x.id]), box = $('goal');
     if (!g) { const all = BOOK.length, n = BOOK.filter((id) => save.seen[id]).length; box.lastElementChild.textContent = n < all ? `도감 채우기 ${n} / ${all}` : '도감을 다 채웠어요!'; return; }
@@ -414,6 +416,7 @@ async function start() {
     enterRoom(id, byStair); busy = false; await shade(false); if (then) then();
   }
   function enterRoom(id, byStair) {
+    if (room && room.quit) room.quit();
     if (id && !room) { out.x = pos.x; out.z = pos.z; }
     const from = room && room.id; if (id) { if (!rooms.has(id)) { const r = id.startsWith('trip:') ? makeTrip(id) : id.startsWith('sea:') ? makeSea(id) : createRoom(id), again = r.refresh; if (r.wild || r.own) rooms.set(id, r); else { r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } } room = rooms.get(id); tidyRoom(); const s = typeof byStair === 'function' ? byStair(room) : byStair && (room.doors ? room.doors[from] : room.stair); pos.x = s ? s.x : room.outX || 0; pos.z = s ? s.z + .5 : room.d / 2 - 1.1; const free_ = s && walk.escape(pos.x, pos.z); if (free_) { pos.x = free_.x; pos.z = free_.z; } } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
     /* 탐험 섬에는 하늘, 바다, 햇빛, 비행기를 그대로 가지고 가요 */
@@ -727,7 +730,8 @@ async function start() {
   const story = createSeaStory({ talk, scene_, audio, bits, coins, gain, note, tip, panels, pos, confetti: CONFETTI, player: () => player, onGoal: drawGoal });
   const seaEnv = { bits, still: reduceMotion, few: touchDevice, audio, cast, pos, turtle, time: () => clock, finds: SEA_FINDS, meet: story.meet, table: story.table, riding: () => riding, dark: () => moodName === 'dusk', speaker: () => (talk.open && $('talkNext').hidden ? $('talkName').textContent : ''), enter: () => goRoom('sea:palace'), ride: bubbleUp, onTake() { touch(); drawGoal(); },
     find(item) { if (!collect(item)) return false; player.hop(.35); return true; }, async board() { let go = false; await scene_({ x: SEAT.turtle.x + 1, z: SEAT.turtle.z }, async () => { go = await story.back(); }); if (go) voyage(false); } };
-  const makeSea = (id) => (id === 'sea:palace' ? createPalace(seaEnv) : createSea(seaEnv));
+  const bellyEnv = { ...seaEnv, prize: story.prize, sneeze, giggle: () => audio.giggle(), hop: () => player.hop(.5), out: () => goRoom('sea:town', null, true), busy: () => busy || leaving || panels.open, friends: () => (social ? social.list.filter((p) => p.room === 'sea:whale').length : 0), dig(i, item, relic) { if (!collect(relic ? scarce(FINDS.oldbox) : item)) return false; player.hop(.35); return true; } };
+  const makeSea = (id) => (id === 'sea:palace' ? createPalace(seaEnv) : id === 'sea:whale' ? createBelly(bellyEnv) : createSea(seaEnv));
   const turtleTalk = async () => { let go = false; await scene_({ x: SHORE.x + 1.6, z: SHORE.z }, async () => { go = await story.invite(); }); if (go) voyage(true); };
   const backAt = () => { turtle.root.updateMatrixWorld(true); return turtle.seat.getWorldPosition(new THREE.Vector3()); };
   /* 등에 폴짝 업히고, 폴짝 내려요 */
@@ -759,6 +763,36 @@ async function start() {
     const f = focusOn = { x: v.x, z: v.z + 1, up: 0, far: true }; audio.bubble(); let next = .6;
     await tween(reduceMotion ? 1 : 4.2, (t) => { const q = smooth(t * 5), b = smooth((t - .8) * 5), y = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** .7 * 4.4, x = v.x + (from.x - v.x) * (1 - q + b) + Math.sin(t * 9) * .5 * q * (1 - b), z = v.z + .5 + (from.z - v.z - .5) * (1 - q + b); player.root.position.set(x, from.y + y, z); player.body.rotation.z = Math.sin(t * 11) * .12 * (1 - b); ball.position.set(x, from.y + y + 1, z); ball.scale.set(q * (1 + Math.sin(t * 30) * .03), q * (1 - Math.sin(t * 30) * .03), q); f.up = y * .7; if (t > next) { next += .15; audio.bubble(); } });
     ball.removeFromParent(); ball.geometry.dispose(); ball.material.dispose(); hopping = false; busy = false; focusOn = null; player.body.rotation.set(0, 0, 0); audio.pop(); bits.burst([pos.x, 1.4, pos.z], 34, ['#FFFFFF', '#CFF3F8', '#A9E3EE'], { speed: 3, up: 2.4, gravity: -.1, life: 1.5 }); player.hop(.5);
+  }
+  /* ---------- 고래 꿀꺽이: 소라 나팔을 불면 삼켜지고(gulp.js), 배 속(belly.js)에서 간질이면 재채기로 본섬까지 날아가요 ---------- */
+  seaEnv.horn = async () => { let go = false; await scene_({ x: SEAT.horn.x, z: SEAT.horn.z - 1.4 }, async () => { go = await story.horn(); }); if (go) swallow(); };
+  const offstage = (on) => { busy = leaving = on; if (on) { release(); near = null; drawPrompt(); } document.body.classList.toggle('on-cover', on); };
+  async function swallow() {
+    if (busy || leaving || !away || !away.whale) return; offstage(true); const sea = away, whale = makeGulper(), S = 1.25, P = SEAT.horn, from = player.root.position.clone(), high = 4.3; let open = 0;
+    focusOn = { x: P.x - .5, z: P.z + 1.5, up: 1.7, far: true, zoom: aspect < .8 ? 1.5 : 1.38 }; audio.horn(); player.hop(.5); const toot = () => bits.burst([P.x + 1.3, 1.7, P.z - 1.2], 16, ['#FFFFFF', '#CFF3F8', '#FFE27A'], { speed: 2.6, up: 1.6, gravity: -.3, life: 1.5 }); toot(); await wait(reduceMotion ? 200 : 1000); toot(); await wait(reduceMotion ? 100 : 700);
+    sea.whale.visible = false; whale.root.scale.setScalar(S); sea.scene.add(whale.root); audio.bubble(); const swim = (x, y) => { whale.root.position.set(P.x + x, y, P.z); whale.update(clock, open); }, float = (q, t) => { player.root.position.set(from.x + (P.x - from.x) * q, from.y + (high - from.y) * q + Math.sin(t * 9) * .12 * q, from.z + (P.z - from.z) * q); player.body.rotation.z = Math.sin(t * 8) * .25 * q; };
+    /* 빨려 드는 물방울 */
+    const suck = () => { const a = Math.random() * 6.283, r = 2 + Math.random() * 4, m = [whale.root.position.x + 6.2, whale.root.position.y - .7, P.z]; bits.add([m[0] + 2 + Math.cos(a) * r, m[1] + Math.sin(a) * r * .8, m[2] + (Math.random() - .5) * 2], [-Math.cos(a) * r * 1.6 - 3, -Math.sin(a) * r * 1.4, 0], Math.random() < .5 ? '#FFFFFF' : '#CFF3F8', { life: .8, size: .9, gravity: 0, drag: .2 }); };
+    await tween(reduceMotion ? .2 : 2.3, (t) => { const q = smooth(t); open = smooth((t - .5) * 2); swim(-36 + q * 23, 9 - q * 3.9); float(smooth((t - .45) * 1.8), t * 2.3); if (t > .55) suck(); }); audio.blow();
+    await tween(reduceMotion ? .2 : .62, (t) => { const q = t * t; swim(-13 + q * 11.4, 5.1 - q * .1); float(1, 2.3 + t * .6); suck(); }); player.root.scale.setScalar(.001); audio.boom(); bits.burst([P.x + 7.2, high + .3, P.z + .8], 40, ['#FFFFFF', '#CFF3F8', '#A9E3EE'], { speed: 3.4, up: 1.4, gravity: -.3, life: 1.4 });
+    await tween(reduceMotion ? .05 : .5, (t) => { open = 1 - smooth(t * 3); whale.root.scale.set(S * (1 + Math.sin(t * 9.4) * .04), S * (1 - Math.sin(t * 9.4) * .05), S); swim(-1.6 + t * .8, 5); }); const away_ = tween(1.2, (t) => swim(-.8 + t * t * 14, 5 + t * t * 2));
+    const arrive = await gulp({ rider: CAST[save.who].src, text: '꿀꺽이가 꿀꺽!', audio, still: reduceMotion, things: ['boot', 'clownfish', 'conch', 'seaglass', 'starfish', 'apple'].filter((id) => ITEMS[id]), async during() { await away_; covered = true; whale.root.removeFromParent(); whale.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); sea.whale.visible = true; save.met.wh = (save.met.wh || 0) + 1; touch(); enterRoom('sea:whale'); pos.x = 0; pos.z = 3.4; focusOn = null; player.root.scale.setScalar(1); player.root.position.set(0, 3, 8.4); moveCamera(0); cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(room.scene, camera); drawGoal(); } });
+    covered = false; await tween(reduceMotion ? .1 : .9, (t) => { player.root.position.set(0, 3 * (1 - t) + floorY(0, pos.z) * t + Math.sin(t * Math.PI) * 1.5, 8.4 + (pos.z - 8.4) * t); player.body.rotation.z = (1 - t) * 9.4; }); footY = player.root.position.y; player.body.rotation.set(0, 0, 0); audio.step(false); bits.burst([0, .4, pos.z], 20, ['#FFC9D2', '#FFFDF6'], { speed: 2.4, life: 1 }); await arrive.done; offstage(false); drawGoal(); canvasEl.focus({ preventScroll: true }); flush();
+    await story.swallowed(); if (room && room.ship && !room.left() && !save.met[`wg:${room.ship.id}`]) story.prize(room.ship); else if (save.met.wh < 3) tip(`꿈틀거리는 곳을 찾아가서 간질여 보세요!${room.left && room.left() ? ' 물건 더미도 뒤질 수 있어요' : ''}`, 5600);
+  }
+  /* 재채기! power(0~1)만큼 높이 날아서 본섬 광장에 내려와요. 솔방울은 하루에 한 번 */
+  const LANDING = { x: 0, z: 10.5 };
+  async function sneeze(belly) {
+    if (busy || leaving) return; offstage(true); const hole = belly.hole, from = player.root.position.clone(); focusOn = { x: hole.x, z: hole.z - 3.4, zoom: .78 }; audio.blow();
+    await tween(reduceMotion ? .2 : 1.1, (t) => { const q = smooth(t); player.root.position.set(from.x + (hole.x - from.x) * q, from.y + (1.7 - from.y) * q + Math.sin(t * Math.PI) * .9, from.z + (hole.z - from.z) * q); player.body.rotation.y = q * 6.283; }); player.body.rotation.set(0, 0, 0);
+    const power = await belly.breathe((v) => { player.root.position.y = 1.7 - v * .75; player.body.rotation.z = Math.sin(clock * 22) * v * .1; }), height = Math.round(120 + 879 * power ** 1.5), best = save.met.wb || 0, record = height > best; audio.sneeze(); belly.jolt(); bits.burst([hole.x, 1, hole.z], 60, ['#FFFFFF', '#CFF3F8', '#A9E3EE'], { speed: 4, up: 7, gravity: 3, life: 1.3 });
+    await tween(reduceMotion ? .1 : .45, (t) => { player.root.position.y = .95 + t * t * 13; player.body.rotation.y = t * 12; }); if (record) save.met.wb = height;
+    const arrive = await spout({ rider: CAST[save.who].src, height, text: '에취! 물줄기를 타고 슝~', cheer: record && best ? `${height} m! 최고 기록이에요!` : `${height} m까지 날았어요!`, audio, still: reduceMotion, dark: moodName === 'dusk', async during() { covered = true; scene.add(turtle.root); turtle.root.position.set(SHORE.x, groundY(SHORE.x, SHORE.z), SHORE.z); turtle.root.rotation.y = 0; gait = 'rest'; out.x = LANDING.x; out.z = LANDING.z; enterRoom(null); const free_ = walk.escape(pos.x, pos.z); if (free_) { pos.x = free_.x; pos.z = free_.z; } audio.song(''); focusOn = null; drawGoal(); player.root.position.set(pos.x, 15, pos.z); player.body.rotation.set(0, 0, 0); cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(scene, camera); } });
+    covered = false; const k = new Kit(); k.cone(1.25, .62, '#E8685C', { p: [0, 2.3, 0], n: 10 }).stick([0, .9, 0], [0, 3, 0], .035, '#8C5A3A', { n: 6 }).ball(.07, '#FFFDF6', { p: [0, 3.02, 0], n: 8, m: 6 }); const shade_ = k.build({ receive: false }); shade_.position.set(.42, 0, .05); player.root.add(shade_); const y = groundY(pos.x, pos.z);
+    await tween(reduceMotion ? .2 : 2.1, (t) => { const q = 1 - (1 - t) ** 1.5; player.root.position.set(pos.x + Math.sin(t * 7) * (1 - t) * 1.2, 15 + (y - 15) * q, pos.z); player.root.rotation.z = Math.cos(t * 7) * (1 - t) * .16; }); player.root.rotation.z = 0; shade_.removeFromParent(); shade_.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); footY = y;
+    audio.splash(); bits.burst([pos.x, y + .4, pos.z], 50, ['#FFFFFF', '#DCEBFF', '#A9E3EE'], { speed: 3.6, up: 3.2, life: 1.3 }); await arrive.done; offstage(false); player.hop(.7); canvasEl.focus({ preventScroll: true });
+    if (save.met.wf !== seaDay()) { const pay = Math.round(height / 10); save.met.wf = seaDay(); coins(pay); audio.coin(); note('coin', `${ISLAND.coin} ${pay}개`); }
+    const hat = height >= 900 && !save.met.wx && gain('whalespout'); if (hat) { save.met.wx = 1; note('whalespout', `${ITEMS.whalespout.name} 새로 발견!`); audio.fanfare(); } tip(hat ? `${height} m! 900 m를 넘은 기념으로 ${josa(ITEMS.whalespout.name, '을', '를')} 받았어요!` : record ? `${height} m를 날아 종이섬에 내렸어요! 최고 기록이에요` : `${height} m를 날아 종이섬에 내렸어요! 최고 기록은 ${best} m예요`, 5600); touch(); drawGoal(); flush();
   }
   turtleRest(scene, land, turtle);
 
@@ -838,6 +872,7 @@ async function start() {
     if (mode === 'fly') { skipFlight(); return; }
     if (ride) { if (ride.t > .8) endRide(''); return; }
     if (reel()) return;
+    if (room && room.press) { room.press(); return; }
     if (talk.open) { talk.next(); return; }
     if (!free()) return;
     if (near) { const s = near; goal = null; s.run(); } else if (player.hop(1)) audio.pop();
@@ -1073,7 +1108,7 @@ async function start() {
   function resize() { aspect = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight, false); camera.aspect = aspect; camera.fov = aspect < .8 ? 50 : 40; if (lifted) camera.setViewOffset(innerWidth, innerHeight, 0, lifted, innerWidth, innerHeight); else camera.clearViewOffset(); camera.updateProjectionMatrix(); viewDirty = true; }
   addEventListener('resize', resize);
   function cameraFor(t, z, far) {
-    if (room && !away) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2 + Math.max(0, (room.tall || 0) - 3.4) * .3, build.on ? .9 : -.5 + t.z * (.22 + clamp((room.d - 7.6) * .1, 0, .5)));      /* 넓은 전시관에서는 앞뒤로도 따라가요 */ wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); return; }
+    if (room && !away) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1) * (room.roomy || 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2 + Math.max(0, (room.tall || 0) - 3.4) * .3, build.on ? .9 : -.5 + t.z * (.22 + clamp((room.d - 7.6) * .1, 0, .5)));      /* 넓은 전시관에서는 앞뒤로도 따라가요 */ wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); return; }
     const tall = aspect < .8 ? 1.12 : 1, x = away ? clamp(t.x, -away.reach, away.reach) : clamp(t.x, -33, 33);
     wantLook.set(x, 1.75 + (far ? .2 : focusOn ? -.6 : 0) + (t.up || 0), t.z - 1); wantEye.set(x, 2.6 + 5.2 * z * tall + (z > 1.4 ? (z - 1.4) * 5 : 0), t.z + 14 * z * tall);
   }
@@ -1085,7 +1120,7 @@ async function start() {
     } else {
       camSpeed += ((focusOn ? 4 : 7) - camSpeed) * Math.min(1, dt * .8); zoom += (zoomGoal - zoom) * Math.min(1, dt * 4);
       if (build.on) { const f = build.focus, q = Math.max(zoom, .95); cameraFor(room ? f : { x: f.x, z: f.z + 2.6 + clamp(build.cover - .25, 0, .2) * 30 }, room ? zoom : q, true); if (!room) wantEye.y += 4.2 * q; const e = 1 - Math.exp(-dt * 7); eye.lerp(wantEye, e); look.lerp(wantLook, e); }
-      else { cameraFor(focusOn || pos, focusOn ? (focusOn.far ? Math.max(.95, Math.min(zoom, 1.25)) : .8) : zoom, focusOn && focusOn.far); const q = 1 - Math.exp(-dt * camSpeed); eye.lerp(wantEye, q); look.lerp(wantLook, q); }
+      else { cameraFor(focusOn || pos, focusOn ? focusOn.zoom || (focusOn.far ? Math.max(.95, Math.min(zoom, 1.25)) : .8) : zoom, focusOn && focusOn.far); const q = 1 - Math.exp(-dt * camSpeed); eye.lerp(wantEye, q); look.lerp(wantLook, q); }
     }
     camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld(); if (room && !away) return;
     const H = land.heaven, pitch = Math.atan2(look.y - eye.y, eye.z - look.z); H.group.position.set(eye.x * .94, eye.y, eye.z); H.group.rotation.x = clamp(pitch + .285, -.5, .04);
@@ -1207,6 +1242,6 @@ async function start() {
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { sail, voyage, story, turtle, enterRoom, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });
