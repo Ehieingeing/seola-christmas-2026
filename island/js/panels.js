@@ -10,7 +10,8 @@ import { mail as post, WHO, inbox, outbox, unread, nameOfWho, readLetter, throwA
 import { stars } from './town.js';
 import { canFound } from './places.js';
 import { pick, TINT, NOW, SEASON_NAME } from './season.js';
-import { SKY, WHEN, forecast, snowCover } from './weather.js';
+import { SKY, WHEN, forecast, snowCover, clockNow } from './weather.js';
+import { PAINTINGS, WINGS_OF, givable, artDay } from './paintings.js';
 import { LEAF } from './decor.js';
 import { createStudy } from './study.js';
 import { createBag } from './bag.js';
@@ -68,7 +69,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
 
   /* 가방과 팔기는 bag.js에 있어요 */
   const { bag, sell, box } = createBag({ show, bodyEl, on: {
-    no: () => audio.nibble(), shift: () => onShift(),
+    no: () => audio.nibble(), shift: () => onShift(), look(id) { audio.paper(); page = 'art'; pages.art({ look: id, from: 'bag' }); bodyEl.scrollTop = 0; },
     price: (id) => (isKeepsake(id) ? ITEMS[id].price : priceOf(id)), hot: () => hot(), purse: () => purse(), tools, eat, wear, spots: (id) => onSpots(id), place(id, to) { close(); onBuild(id, to); }, cook() { audio.pop(); tab = 'food'; page = 'craft'; craft('재료를 골라 요리해 보세요.'); bodyEl.scrollTop = 0; },
     where(id) {
       const it = ITEMS[id]; audio.pop(); if (it.kind === 'seed') { close(); tip('꾸미기에서 밭을 일군 다음, 밭 앞에서 심어 보세요'); return; }
@@ -189,14 +190,14 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   /* ---------- 도감 ---------- */
   /* 쪽 나누기: 종류가 많아서 탭으로 골라 봐요. 어디에도 없는 종류는 '박물관'으로 */
   const CHAPTER = { nature: ['자연', ['fruit', 'forest', 'beach', 'flower', 'mix', 'rock', 'crop', 'ranch', 'fossil']], fish: ['물고기', ['river', 'pond', 'sea', 'reef', 'deep', 'etc']], life: ['곤충·새', ['bug', 'bird']], sky: ['별·눈·음악', ['sign', 'flake', 'song']], museum: ['박물관', []], made: ['만든 것', ['food', 'wear', 'decor']] };
-  const chapterOf = (kind) => Object.keys(CHAPTER).find((c) => CHAPTER[c][1].includes(kind)) || 'museum'; let chapter = 'nature';
+  const chapterOf = (id) => (!ITEMS[id].art && Object.keys(CHAPTER).find((c) => CHAPTER[c][1].includes(ITEMS[id].kind))) || 'museum'; let chapter = 'nature';
   function book(said) {
-    if (CHAPTER[said]) chapter = said; const all = BOOK, got = (l) => l.filter((id) => save.seen[id]).length, n = got(all), ids = all.filter((id) => chapterOf(ITEMS[id].kind) === chapter);
-    const tabs = el('div', 'shelves chapters', Object.entries(CHAPTER).map(([c, [name]]) => { const l = all.filter((id) => chapterOf(ITEMS[id].kind) === c), b = el('button', c === chapter ? 'on' : '', name, el('small', '', `${got(l)}/${l.length}`)); b.type = 'button'; b.setAttribute('aria-pressed', String(c === chapter)); b.addEventListener('click', () => { chapter = c; audio.paper(); book(); bodyEl.scrollTop = 0; }); return b; }));
+    if (CHAPTER[said]) chapter = said; const all = BOOK, got = (l) => l.filter((id) => save.seen[id]).length, n = got(all), ids = all.filter((id) => chapterOf(id) === chapter);
+    const tabs = el('div', 'shelves chapters', Object.entries(CHAPTER).map(([c, [name]]) => { const l = all.filter((id) => chapterOf(id) === c), b = el('button', c === chapter ? 'on' : '', name, el('small', '', `${got(l)}/${l.length}`)); b.type = 'button'; b.setAttribute('aria-pressed', String(c === chapter)); b.addEventListener('click', () => { chapter = c; audio.paper(); book(); bodyEl.scrollTop = 0; }); return b; }));
     const parts = Object.entries(KINDS).flatMap(([k, label]) => (k === 'decor' ? Object.entries(GROUPS).map(([g, t]) => [t, ids.filter((id) => ITEMS[id].kind === k && ITEMS[id].group === g)]) : [[label, ids.filter((id) => ITEMS[id].kind === k)]])).filter(([, list]) => list.length);
     const SEEN = { bird: (s) => `${s.n}번 만남`, sign: () => '이었어요', song: () => '모았어요' }, hint = (it) => [...(it.seasons && it.seasons.length < 4 ? [it.seasons.map((q) => SEASON_NAME[q]).join('·')] : []), ...(it.season ? [SEASON_NAME[it.season]] : []), ...(it.when ? [WHEN[it.when]] : [])].join(', ');
     const size = (id, s) => (SEEN[ITEMS[id].kind] ? SEEN[ITEMS[id].kind](s) : s.max ? `최고 ${s.max}${ITEMS[id].kind === 'bug' ? 'mm' : 'cm'}` : `${s.n}개`);
-    const TIP = { nature: '나무를 흔들고, 바위를 두드리고, 반짝이는 땅을 파 보세요.', fish: '비 오는 날, 눈 오는 날, 밤(저녁 6시~아침 6시)에만 나오는 물고기도 있어요.', life: '새는 살금살금 다가가서 가만히 지켜보면 적혀요. 가까이 뛰어가면 날아가 버려요.', sky: '별자리는 맑은 밤 천문대에서, 눈 결정은 눈 오는 날, 음반은 노랫소리를 따라가면 만나요.', museum: '화석과 수집품, 식물원 식구들이에요. 박물관에 기증할 수 있어요.', made: '만들기와 상점, 탐험에서 얻은 것들이에요.' };
+    const TIP = { nature: '나무를 흔들고, 바위를 두드리고, 반짝이는 땅을 파 보세요.', fish: '비 오는 날, 눈 오는 날, 밤(저녁 6시~아침 6시)에만 나오는 물고기도 있어요.', life: '새는 살금살금 다가가서 가만히 지켜보면 적혀요. 가까이 뛰어가면 날아가 버려요.', sky: '별자리는 맑은 밤 천문대에서, 눈 결정은 눈 오는 날, 음반은 노랫소리를 따라가면 만나요.', museum: '화석과 수집품, 식물원 식구들, 느루가 감정한 진짜 그림이에요. 박물관에 기증할 수 있어요.', made: '만들기와 상점, 탐험에서 얻은 것들이에요.' };
     show(...head('도감', `${all.length}가지 중 ${n}가지를 찾았어요.`), tabs, el('p', 'hint', TIP[chapter]), parts.map(([label, list]) => el('section', 'book', el('h3', '', label, el('small', '', ` ${got(list)} / ${list.length}`)), el('div', 'book-grid', list.map((id) => {
       const s = save.seen[id];
       return el('div', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', hint(ITEMS[id]) ? 'when' : '', s ? size(id, s) : hint(ITEMS[id])));
@@ -223,7 +224,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     if (bridgeBuilt()) { g.fillStyle = '#C97B3F'; g.fillRect(X(PLACE.bridge.x - 3.4), Z(1.8), 6.8 * q, 2.4 * q); }
     bridges().forEach((t) => { const s = spanAt(t.z), w = (s.r - s.l) * q; if (!spanDone(t)) { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.l), Z(t.z - 1.2), w, 2.4 * q); g.setLineDash([]); return; } const c = { log: ['#A9764A'], stone: ['#B8BDCD'], cloud: ['#D8453A'], rainbow: ['#F26B5E', '#FFD84D', '#7CCB6A', '#5FB3E4', '#A98BE0'] }[t.data.f]; c.forEach((p, i) => { g.fillStyle = p; g.fillRect(X(s.l), Z(t.z - 1.2 + i * 2.4 / c.length), w, 2.4 * q / c.length + 1); }); });
     const small = innerWidth < 600, label = (t, x, z, color = '#5B4636') => { g.font = `400 ${small ? 50 : 36}px "Single Day", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = '#FFFDF6'; g.strokeText(t, X(x), Z(z)); g.fillStyle = color; g.fillText(t, X(x), Z(z)); };
-    label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); label('거북이', -26, 20, '#2F6FB0'); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); bridges().forEach((t) => label(spanDone(t) ? BRIDGES[t.data.f].name : '공사 중', t.x, t.z, '#2F6FB0')); label('꽃들판', 29, -2); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
+    label('과수원', -26, 6); label('치즈네 숲', -13, -20); label('연못', POND.x, POND.z); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4); label('거북이', -26, 20, '#2F6FB0'); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636')); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3); bridges().forEach((t) => label(spanDone(t) ? BRIDGES[t.data.f].name : '공사 중', t.x, t.z, '#2F6FB0')); label('꽃들판', 29, -2); if (artDay(clockNow()).open) label('그림 장수', 20.4, -5.4, '#8E4F9E'); label('바닷가', -20, 21.6); label('비행기', 5.6, 28);
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
     /* 오늘과 내일의 날씨 */
@@ -288,7 +289,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
 
   /* ---------- 기증하기 ---------- */
   function donate(f, said) {
-    const t = TOWN[f], all = takenBy(f), done = all.filter((id) => world.museum[id]).length, can = all.filter((id) => !world.museum[id] && countOf(id)), old = all.filter((id) => world.museum[id] && countOf(id));
+    const t = TOWN[f], all = takenBy(f), done = all.filter((id) => world.museum[id]).length, can = all.filter((id) => !world.museum[id] && countOf(id) && givable(save.met, ITEMS[id], id)), old = all.filter((id) => world.museum[id] && countOf(id));
     show(...head(`${t.name}에 기증하기`, said || `${all.length}가지 중 ${done}가지가 모였어요. 하나 기증하면 ${ISLAND.coin} ${DONATE_REWARD}개를 드려요.`), shareNote(), f === 'museum' ? bonesReady() : null, can.length ? givingList(can, (m) => { if (page === 'donate') donate(f, m); }) : el('p', 'hint', old.length ? '가방에 있는 건 벌써 모두 전시되어 있어요. 새로운 걸 찾아 와 주세요!' : f === 'museum' ? '기증할 것이 없어요. 반짝이는 땅과 옛 터를 파고, 낡은 궤짝과 모종 주머니를 열어 보세요!' : '기증할 물고기가 없어요. 낚시하고 다시 와 주세요!'));
   }
 
@@ -325,9 +326,9 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   /* ---------- 전시실 안내판 ---------- */
   function wing(w, said) {
     if (WINGS[w].study) { study.timeline(w); return; }
-    const v = WINGS[w], all = wingItems(w), here = all.filter((id) => world.museum[id]).length, can = all.filter((id) => !world.museum[id] && countOf(id));
-    const card = (id) => { const m = world.museum[id], it = ITEMS[id], d = DINOS[id], c = el(d && !m ? 'button' : 'div', `page${m ? '' : ' unknown'}`, icon(id, 58), el('b', '', d ? d.short : m ? it.name : '???'), el('span', '', m ? `${m.n}님` : d ? `뼈 ${boneCount(id)} / ${d.parts.length}` : it.era || '빈자리')); if (d && !m) { c.type = 'button'; c.addEventListener('click', () => { audio.paper(); dino(id); bodyEl.scrollTop = 0; }); } return c; };
-    show(...head(v.name, said || `${all.length}가지 중 ${here}가지가 모였어요. ${v.note}`), shareNote(), w === 'fossil' ? bonesReady() : null, can.length ? givingList(can, (m) => { if (page === 'wing') wing(w, m); }) : null, v.kinds.map((k) => [k, all.filter((id) => ITEMS[id].kind === k)]).filter(([, l]) => l.length).map(([k, l]) => el('section', 'book', el('h3', '', KINDS[k]), el('div', 'book-grid', l.map(card)))), el('p', 'hint', v.hint));
+    const v = WINGS[w], all = wingItems(w), here = all.filter((id) => world.museum[id]).length, can = all.filter((id) => !world.museum[id] && countOf(id) && givable(save.met, ITEMS[id], id));
+    const card = (id) => { const m = world.museum[id], it = ITEMS[id], d = DINOS[id], c = el(d && !m || m && it.art ? 'button' : 'div', `page${m ? '' : ' unknown'}`, icon(id, 58), el('b', '', d ? d.short : m ? it.art ? PAINTINGS[it.art].name : it.name : '???'), el('span', '', m ? `${m.n}님` : d ? `뼈 ${boneCount(id)} / ${d.parts.length}` : it.era || '빈자리')); if (d && !m) { c.type = 'button'; c.addEventListener('click', () => { audio.paper(); dino(id); bodyEl.scrollTop = 0; }); } if (m && it.art) { c.type = 'button'; c.addEventListener('click', () => { audio.paper(); page = 'art'; pages.art({ look: id, from: 'museum' }); bodyEl.scrollTop = 0; }); } return c; };
+    show(...head(v.name, said || `${all.length}가지 중 ${here}가지가 모였어요. ${v.note}`), shareNote(), w === 'fossil' ? bonesReady() : null, can.length ? givingList(can, (m) => { if (page === 'wing') wing(w, m); }) : null, (w === 'art' ? WINGS_OF.map((g) => [g, all.filter((id) => PAINTINGS[ITEMS[id].art].wing === g)]) : v.kinds.map((k) => [KINDS[k], all.filter((id) => ITEMS[id].kind === k)])).filter(([, l]) => l.length).map(([k, l]) => el('section', 'book', el('h3', '', k), el('div', 'book-grid', l.map(card)))), el('p', 'hint', v.hint));
   }
 
   /* 수조 앞에서 보는 이름표: 누가 데려온 물고기인지 */

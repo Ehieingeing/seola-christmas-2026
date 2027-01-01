@@ -464,7 +464,7 @@ export function buildIsland(scene) {
   const roads = ROADS.map((r) => new THREE.CatmullRomCurve3(r.map(([x, z]) => new THREE.Vector3(x, 0, z))).getPoints(24));
   const nearRoad = (x, z) => roads.some((r) => r.some((p) => Math.hypot(p.x - x, p.z - z) < 1.7));
   const scatter = (n, test) => { const out = []; for (let i = 0; i < n * 30 && out.length < n; i++) { const x = (rnd() - .5) * 76, z = (rnd() - .5) * 50; if (test(x, z)) out.push({ x, z, s: .8 + rnd() * .6, ry: (rnd() - .5) * .8 }); } return out; };
-  meadow(tuftKit(), scatter(pick(340, 130), (x, z) => free(x, z, .2)));
+  meadow(tuftKit(), scatter(pick(340, 130), (x, z) => free(x, z, .2)).filter(({ x, z }) => Math.abs(x - 21.6) > 3.4 || Math.abs(z + 2.9) > 1.3));      /* 그림 장수의 돗자리(artstall.js)는 비워요 */
   pick(TINT.bloom, [[hollyKit, 34], [driftKit, 44]]).forEach(([c, n]) => meadow(XMAS ? c() : bloomKit(c), [...scatter(n, (x, z) => free(x, z, .2) && z > -9), ...scatter(n, (x, z) => x > 18 && free(x, z, .2))]));
 
   /* 줍는 물건이 돋아날 자리 */

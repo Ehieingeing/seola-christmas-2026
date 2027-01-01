@@ -36,7 +36,7 @@ export function dress(sticker, art, wear) {
   });
 }
 
-export function createSocial({ getSeat, onEat, onFeed, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
+export function createSocial({ getSeat, onEat, onFeed, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire, onSky }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -181,6 +181,7 @@ export function createSocial({ getSeat, onEat, onFeed, pets, scene, art, cast, p
     if (m.t === 'feed') { const ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b; if (near(p) && ok(m.x, -25, 25) && ok(m.y, 0, 12) && ok(m.z, -40, 16) && ok(m.lo, 0, 12) && ok(m.hi, 0, 12) && clock - (p.fed || -9) > 1) { p.fed = clock; onFeed({ x: m.x, y: m.y, z: m.z, lo: m.lo, hi: m.hi, kind: typeof m.kind === 'string' ? m.kind : undefined, round: m.round ? 1 : 0 }); } return; }
     if (m.t === 'eat') { const id = typeof m.i === 'string' && (Object.hasOwn(TREATS, m.i) || Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'food') ? m.i : null; if (id && near(p) && !p.sticker.meal) onEat(p, id); return; }
     if (m.t === 'fire') { if (clock - (p.fired || -99) > 8) { p.fired = clock; onFire(p.name); } return; }
+    if (m.t === 'sky') { onSky(p.name, m.u); return; }
     if (m.to !== me.tab) return;
     if (m.t === 'five') { five(p); tip(`${josa(p.name, '이', '가')} 하이파이브!`, 2200); }
     if (m.t === 'gift') {

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { rect, circle, starPts, arch, seeded } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { ITEMS, WINGS, DINOS, wingItems, SPRINKLE } from './data.js';
+import { PAINTINGS, WINGS_OF, sizeOfPic } from './paintings.js';
+import { framed } from './artpic.js';
 import { world, growth } from './net.js';
 import { save } from './save.js';
 import { HISTORY, ERAS, erasOf } from './history.js';
@@ -11,13 +13,14 @@ import { SCENES } from './scenes.js';
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', KRAFT = '#D9AC73', TAU = Math.PI * 2;
 /* 방 크기와 벽지, 바닥 (rooms.js의 SPEC에 들어가요) */
 export const HALLS = {
-  museum: { w: 24, d: 9, tall: 4.6, paper: '#E6E2F0', floor: '#C9BCA8', plain: true },
+  museum: { w: 27.6, d: 9, tall: 4.6, paper: '#E6E2F0', floor: '#C9BCA8', plain: true },
   'museum:fossil': { w: 34, d: 13.4, tall: 5.4, paper: '#F3DDB3', floor: '#D9BE8C', plain: true, out: '#5A4632' },
   'museum:nature': { w: 33.4, d: 11.6, tall: 5.4, paper: '#A9D2EC', floor: '#B9A98E', plain: true, out: '#33485A' },
   'museum:korea': { w: 44, d: 10.2, tall: 4.6, paper: '#F6EAD2', floor: '#C99A66', plain: true, out: '#4A3428', matX: -19.6 },
   'museum:relic': { w: 41, d: 14.6, tall: 4.6, paper: '#EFE6D8', floor: '#B98A55', plain: true, out: '#43363A' },
   'museum:modern': { w: 50, d: 10.2, tall: 4.6, paper: '#E3E0D6', floor: '#AEB2B0', plain: true, out: '#3A3F48', matX: -21.15 },
   'museum:plant': { w: 33, d: 15, tall: 5.4, paper: { c: '#A9DDF5', flat: true }, floor: { c: '#A5D67F', e: '#7FC46A', f: '#FFFDF6', pat: 'grass', q: .45 }, plain: true, out: '#6FB7D8' },
+  'museum:art': { w: 48, d: 10.6, tall: 5, paper: '#F2E8D6', floor: '#B98A55', plain: true, out: '#3E3440' },
   'museum:food': { w: 26, d: 17, tall: 4.4, paper: '#FFF1DC', floor: { c: '#F6F1E6', e: '#CFE3DA', f: '#CFE3DA', pat: 'check' }, plain: true, out: '#3F5A58' }
 };
 export const wingOf = (id) => (id.startsWith('museum:') ? id.slice(7) : null);
@@ -145,7 +148,7 @@ function gate(q, wing, x, z, color, count) {
   icons.push([v.sign, x, .5, z + .42, 1.35]); k.box(1.9, .06, .9, color, { p: [x, .03, z + .75], bucket: 'crayon' });
   const s = { to: id, x, z: z + 1, h: 3.4, r: 1.35, label: `${v.name} 들어가기` }; room.spots.push(s); (room.doors = room.doors || {})[id] = { x, z: s.z + .2 };
 }
-const COLOR = { fossil: '#D99A4E', nature: '#4B8FBF', korea: '#B5523A', relic: '#C79A2E', modern: '#6A7288', plant: '#4FA36A', food: '#E8857A' };
+const COLOR = { fossil: '#D99A4E', nature: '#4B8FBF', korea: '#B5523A', relic: '#C79A2E', modern: '#6A7288', plant: '#4FA36A', food: '#E8857A', art: '#8E5F9E' };
 const tally = (w) => (WINGS[w].study ? `도장 ${erasOf(w).filter((e) => save.study.done[e]).length} / ${erasOf(w).length}` : `${wingItems(w).filter((i) => world.museum[i]).length} / ${wingItems(w).length}`);
 
 /* ---------- 역사관의 벽 ---------- */
@@ -197,17 +200,17 @@ function study(q, wing, tools) {
 const PAINT = {
   lobby(q, tools) {
     const { k, c, names, icons, room } = q, z = -4.42; room.doors = {};
-    [['fossil', -10], ['nature', -6.9], ['korea', -3.45], ['relic', 0], ['modern', 3.45], ['plant', 6.9], ['food', 10]].forEach(([w, x]) => gate(q, w, x, z, COLOR[w], tally(w)));
+    [['fossil', -11.8], ['nature', -8.65], ['korea', -5.2], ['relic', -1.75], ['modern', 1.7], ['plant', 5.15], ['food', 8.45], ['art', 11.75]].forEach(([w, x]) => gate(q, w, x, z, COLOR[w], tally(w)));
     /* 세 역사관은 한 줄로 이어져 있어요 */
-    k.sheet(rect(9.4, .44), '#8E5FA0', { t: .08, p: [0, 3.78, z + .04], bucket: 'crayon' }).sheet(rect(9.24, .32), '#FFF8E6', { t: .05, p: [0, 3.84, z + .1], wobble: 0 }); names.push(['서로 이어진 세 역사관', 2.9, 0, 4, z + .14, { w: 620, h: 72, size: 58, font: '"Single Day"', weight: 400, color: '#7E5FA0' }]);
-    [-11.65, -8.45, -5.2, -1.72, 1.72, 5.2, 8.45, 11.65].forEach((x) => k.cyl(.16, .19, 4.3, SNOW, { p: [x, 2.15, z + .12], n: 12 }).box(.46, .16, .46, '#E8EBF2', { p: [x, .08, z + .12] }).box(.46, .16, .46, '#E8EBF2', { p: [x, 4.3, z + .12] }));
+    k.sheet(rect(9.4, .44), '#8E5FA0', { t: .08, p: [-1.75, 3.78, z + .04], bucket: 'crayon' }).sheet(rect(9.24, .32), '#FFF8E6', { t: .05, p: [-1.75, 3.84, z + .1], wobble: 0 }); names.push(['서로 이어진 세 역사관', 2.9, -1.75, 4, z + .14, { w: 620, h: 72, size: 58, font: '"Single Day"', weight: 400, color: '#7E5FA0' }]);
+    [-13.4, -10.22, -6.93, -3.48, -.03, 3.42, 6.8, 10.1, 13.35].forEach((x) => k.cyl(.16, .19, 4.3, SNOW, { p: [x, 2.15, z + .12], n: 12 }).box(.46, .16, .46, '#E8EBF2', { p: [x, .08, z + .12] }).box(.46, .16, .46, '#E8EBF2', { p: [x, 4.3, z + .12] }));
     /* 안내대와 붉은 카펫, 앉아 쉬는 의자, 지구본 */
     tools.counter(k, 3.6, .4, 2.3, '#7E8FC4'); c.box(3.6, .4, 1.2, .4); k.cyl(.12, .16, .1, '#D9A15E', { p: [4.45, 1.06, .5], n: 10 }).ball(.1, PAPER.yellow, { p: [4.45, 1.15, .5], n: 8, m: 6 }); room.at = [1.75, .55];
     k.sheet(rect(1.5, .48), '#C97B3F', { t: .06, p: [3.4, 1.05, .3] }).sheet(rect(1.38, .36), '#FFF8E6', { t: .04, p: [3.4, 1.11, .35], wobble: 0 }); label(q, '안내', 3.4, 1.29, .39, 1, '#4F5F9A', 78);
     k.sheet(rect(1.7, 6.6, 0, -3.3), '#8E3F4E', { t: .02, p: [0, .012, .9], r: [-HALF, 0, 0] }).sheet(rect(1.46, 6.6, 0, -3.3), '#C65B66', { t: .02, p: [0, .022, .9], r: [-HALF, 0, 0] });
-    [-7, 7.4].forEach((x) => { k.push([x, 0, 1.4]); tools.bench(k); k.pop(); c.box(x, 1.4, .95, .35); c.seat('bench', x, 1.4); });
+    [-8, 8.6].forEach((x) => { k.push([x, 0, 1.4]); tools.bench(k); k.pop(); c.box(x, 1.4, .95, .35); c.seat('bench', x, 1.4); });
     const gx = -3.6, gz = .8; k.cyl(.34, .42, .5, '#D8DCE6', { p: [gx, .25, gz], n: 14 }).cyl(.05, .05, .5, KRAFT, { p: [gx, .7, gz], n: 8 }).ball(.48, '#6FB7E8', { p: [gx, 1.35, gz], n: 18, m: 12, bucket: 'crayon' }).ring(.56, .035, KRAFT, { p: [gx, 1.35, gz], r: [0, 0, .4] }); [[-.2, 1.5, .42, .2], [.18, 1.25, .45, .15], [.05, 1.62, .36, .12], [-.12, 1.12, .43, .1]].forEach(([a, b, d, r]) => k.ball(r, '#7CCB6A', { p: [gx + a, b, gz + d - .07], s: [1.2, 1, .4], n: 9, m: 6, bucket: 'crayon' })); c.round(gx, gz, .45);
-    tools.plant(k, -11.2, 3.4, 1.4); tools.plant(k, 11.2, 3.4, 1.4); c.round(-11.2, 3.4, .35); c.round(11.2, 3.4, .35);
+    tools.plant(k, -13, 3.4, 1.4); tools.plant(k, 13, 3.4, 1.4); c.round(-13, 3.4, .35); c.round(13, 3.4, .35);
   },
   fossil(q) {
     const { k, c, names, room } = q, zb = -6.62;
@@ -276,6 +279,39 @@ const PAINT = {
     [[-14.6, 5.4], [-13.6, 5.9], [14.4, 5.5]].forEach(([x, z]) => { k.cyl(.45, .45, .8, '#E6BE62', { p: [x, .45, z], r: [0, .3, HALF], n: 16, bucket: 'crayon' }).cyl(.3, .3, .82, '#D4A648', { p: [x, .45, z], r: [0, .3, HALF], n: 14 }); c.round(x, z, .5); }); k.push([13, 0, 5.9], [0, -.4, 0]); tools.bench(k); k.pop(); c.box(13, 5.9, .8, .4); c.seat('bench', 13, 5.9, -.4); guide(q, 'plant', -2.2, 6);
   },
   /* 식품 코너: 유리 진열장마다 종류가 달라요. 왼쪽 안쪽은 부엌 */
+  /* 미술관: 왼쪽 벽은 우리 옛 그림, 오른쪽 벽은 세계의 명화. 빈 액자에는 그림 장수에게서 찾은 진짜만 걸려요 */
+  art(q, tools) {
+    const { k, c, names, room } = q, H = HALLS['museum:art'], zb = -H.d / 2 + .08, all = wingItems('art'), cy = 2.42, top = '#FFF8E6', box = { area: 2.9, w: 2.5, h: 2.15 };
+    WINGS_OF.forEach((g, s) => {
+      const ids = all.filter((id) => PAINTINGS[ITEMS[id].art].wing === g), w = ids.map((id) => sizeOfPic(ITEMS[id].art, box.area, box.w, box.h)), x0 = s ? 1.5 : -H.w / 2 + .3, x1 = s ? H.w / 2 - .3 : -1.5, cell = w.map(([a]) => Math.max(a, 1.7)), gap = (x1 - x0 - cell.reduce((t, a) => t + a, 0)) / ids.length, posts = [x0]; let x = x0 + gap / 2; const at = cell.map((a) => { const m = x + a / 2; x += a + gap; posts.push(x - gap / 2); return m; });
+      if (!s) hanok(q, x0, x1, zb, false, posts); else {
+        k.box(x1 - x0, 3.1, .05, '#4E7466', { p: [(x0 + x1) / 2, 2.5, zb + .01], bucket: 'crayon' }).box(x1 - x0, .95, .08, '#F3E6CC', { p: [(x0 + x1) / 2, .48, zb + .02] }).box(x1 - x0, .1, .14, '#D9A83E', { p: [(x0 + x1) / 2, .98, zb + .05] }).box(x1 - x0, .16, .2, '#F3E6CC', { p: [(x0 + x1) / 2, 4.1, zb + .07] }).box(x1 - x0, .06, .24, '#D9A83E', { p: [(x0 + x1) / 2, 4.0, zb + .08] });
+        posts.forEach((p) => { k.box(.34, 3.05, .1, '#F3E6CC', { p: [p, 2.5, zb + .07] }).box(.44, .16, .16, '#D9A83E', { p: [p, 3.93, zb + .1] }).box(.44, .14, .16, '#D9A83E', { p: [p, 1.05, zb + .1] }); }); w.forEach((_, i) => k.sheet(rect(posts[i + 1] - posts[i] - .7, .62), '#E8D6B2', { t: .03, p: [at[i], .17, zb + .08], wobble: 0 }));
+      }
+      ids.forEach((id, i) => {
+        const m = world.museum[id], v = PAINTINGS[ITEMS[id].art], [a, b] = w[i], X = at[i], yn = cy - b / 2 - .5; k.push([X, 0, zb + (s ? .06 : .02)]);
+        if (m) framed(k, id, cy, box); else {      /* 아직 빈 액자: 점선 테두리와 종이 */
+          k.sheet(rect(a + .2, b + .2, 0, cy - b / 2 - .1), s ? '#C9B98F' : '#B08A64', { t: .05, p: [0, 0, .04] }).sheet(rect(a, b, 0, cy - b / 2), s ? '#DCE3D2' : '#E6DAC2', { t: .03, p: [0, 0, .07], wobble: 0 }); const n = Math.round(a / .24), n2 = Math.round(b / .24); for (let j = 0; j < n; j++) [-1, 1].forEach((e) => k.box(.12, .025, .02, '#A08D70', { p: [(j + .5) * a * .86 / n - a * .43, cy + e * b * .42, .095] })); for (let j = 0; j < n2; j++) [-1, 1].forEach((e) => k.box(.025, .12, .02, '#A08D70', { p: [e * a * .43, (j + .5) * b * .84 / n2 + cy - b * .42, .095] }));
+        }
+        /* 그림을 비추는 작은 놋쇠 등 */
+        if (m) k.stick([0, cy + b / 2 + .18, .08], [0, cy + b / 2 + .34, .4], .022, '#C9962E').cyl(.05, .05, Math.min(.9, a * .6), '#C9962E', { p: [0, cy + b / 2 + .34, .42], r: [0, 0, HALF], n: 10 }).box(Math.min(.86, a * .56), .02, .05, '#FFF1B8', { p: [0, cy + b / 2 + .285, .42], bucket: 'glow' });
+        k.sheet(rect(1.56, .5, 0, yn - .25), m ? '#C97B3F' : '#CFC5B2', { t: .05, p: [0, 0, .09] }).sheet(rect(1.46, .4, 0, yn - .2), m ? top : '#EFE9DC', { t: .03, p: [0, 0, .125], wobble: 0 }); k.pop();
+        names.push([m ? v.name : '???', 1.36, X, yn + (m ? .07 : 0), zb + .21, { size: Math.min(70, 540 / Math.max(5, [...v.name].length)), color: m ? '#3B2A1E' : '#8C86A0' }]); if (m) names.push([`${m.n} 기증`, 1.2, X, yn - .12, zb + .21, { size: 42, color: '#8A6A4A' }]);
+        room.spots.push({ frame: id, x: X, z: zb + 1.95, h: 3.95, r: 1.3, label: m ? `「${v.name}」 감상하기` : '빈 액자 보기' });
+      });
+      /* 전시 이름과 줄 난간 */
+      const C2 = s ? '#35594C' : '#A5462F', mid = (x0 + x1) / 2; k.sheet(rect(3.6, .56), C2, { t: .1, p: [mid, 4.28, zb + .22], bucket: 'crayon' }).sheet(rect(3.44, .42), top, { t: .05, p: [mid, 4.35, zb + .29], wobble: 0 }); label(q, g, mid, 4.56, zb + .34, 2.9, C2, 78);
+      const zr = zb + 1.05, n = ids.length; for (let i = 0; i <= n; i++) { const p = Math.max(x0 + .3, Math.min(x1 - .3, posts[i])), e = i < n ? Math.max(x0 + .3, Math.min(x1 - .3, posts[i + 1])) : 0; k.cyl(.11, .13, .05, '#C9962E', { p: [p, .03, zr], n: 12 }).cyl(.025, .025, .68, '#D9A83E', { p: [p, .38, zr], n: 8 }).ball(.05, '#F2CF77', { p: [p, .74, zr], n: 8, m: 6 }); if (i < n) for (let j = 0; j < 8; j++) { const y = (t) => .68 - Math.sin(t * Math.PI) * .2, t0 = j / 8, t1 = (j + 1) / 8; k.stick([p + (e - p) * t0, y(t0), zr], [p + (e - p) * t1, y(t1), zr], .024, '#B33A48', { n: 5 }); } } c.box(mid, zr - .35, (x1 - x0) / 2, .5);
+    });
+    /* 가운데: 달항아리 */
+    k.box(1.15, .14, .95, '#E8E0D0', { p: [0, .07, zb + .8] }).box(.86, .92, .7, SNOW, { p: [0, .6, zb + .8] }).box(.98, .08, .82, '#E8E0D0', { p: [0, 1.1, zb + .8] }).ball(.44, '#FBF8F0', { p: [0, 1.56, zb + .8], s: [1, .94, 1], n: 22, m: 16 }).cyl(.2, .17, .1, '#F3EFE4', { p: [0, 1.99, zb + .8], n: 18 }).cyl(.16, .2, .07, '#F3EFE4', { p: [0, 1.16, zb + .8], n: 18 }); c.box(0, zb + .8, .6, .52);
+    k.sheet(rect(2.1, .5), '#8E5F9E', { t: .08, p: [0, 2.92, zb + .06], bucket: 'crayon' }).sheet(rect(1.96, .37), top, { t: .04, p: [0, 2.985, zb + .12], wobble: 0 }); label(q, '진짜만 걸어요', 0, 3.17, zb + .16, 1.6, '#7E4F90', 74);
+    /* 앉아서 보는 의자와, 그리다 만 이젤 */
+    const zf = .9; [-16.5, -8.2, 8.2, 16.5].forEach((x) => { k.push([x, 0, zf], [0, Math.PI, 0]); tools.bench(k); k.pop(); c.box(x, zf, .95, .35); c.seat('bench', x, zf, Math.PI, '앉아서 그림 보기'); });
+    [[-12.4, '#B5523A'], [12.4, '#35594C']].forEach(([x, col]) => k.sheet(rect(17, 3.2, 0, -1.6), col, { t: .02, p: [x, .012, 1.1], r: [-HALF, 0, 0] }).sheet(rect(16.7, 2.9, 0, -1.45), x < 0 ? '#D9806A' : '#6F9A86', { t: .02, p: [x, .022, 1.1], r: [-HALF, 0, 0] }));
+    const ex = -4.6, ez = H.d / 2 - 1.7; [-1, 1].forEach((e) => k.stick([ex + e * .48, 0, ez + .2], [ex + e * .14, 1.9, ez - .16], .035, WOODY)); k.stick([ex, 0, ez - .5], [ex, 1.85, ez - .16], .035, WOODY).box(1, .07, .16, KRAFT, { p: [ex, .66, ez + .1] }); k.push([ex, .7, ez + .08], [-.18, 0, 0]); k.sheet(rect(1.1, .86), SNOW, { t: .05, wobble: 0 }).sheet(circle(.16, 14, -.26, .58), '#F5C63C', { t: .02, p: [0, 0, .04], wobble: 0 }).sheet([[-.5, .06], [.5, .06], [.5, .3], [.2, .44], [-.1, .28], [-.5, .36]], '#8CBF6E', { t: .02, p: [0, 0, .04], wobble: 0 }); k.pop(); c.round(ex, ez, .5); k.cyl(.24, .24, .5, '#C98A5E', { p: [ex + 1, .25, ez + .05], n: 12 }).cyl(.27, .27, .07, '#E3B982', { p: [ex + 1, .52, ez + .05], n: 12 }); [['#E8685C', -.1, .02], ['#5E9FDB', .08, .08], ['#F5C63C', .04, -.1]].forEach(([p, a, b]) => k.cyl(.055, .05, .1, p, { p: [ex + 1 + a, .6, ez + .05 + b], n: 9 })); c.round(ex + 1, ez, .26);
+    guide(q, 'art', 2.5, H.d / 2 - 1.3); tools.plant(k, -H.w / 2 + .9, 3.9, 1.4); tools.plant(k, H.w / 2 - .9, 3.9, 1.4); c.round(-H.w / 2 + .9, 3.9, .35); c.round(H.w / 2 - .9, 3.9, .35);
+  },
   food(q, tools) {
     const { k, c, room } = q, H = HALLS['museum:food'], w = H.w, zb = -H.d / 2 + .08, zk = zb + 1;
     for (let i = 0; i < w; i++) for (let j = 0; j < 3; j++) k.sheet(rect(.94, .5), (i + j) % 2 ? '#DCEFE9' : SNOW, { t: .04, p: [-w / 2 + .5 + i, j * .53, zb], wobble: 0 }); k.box(w, .1, .1, '#4FA08C', { p: [0, 1.64, zb + .04] });

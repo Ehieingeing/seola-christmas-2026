@@ -33,6 +33,10 @@ Object.assign(PALS, {
   'bear-turnip': { from: 'bear', n: '곰실', c: 2, g: null, when: () => !!save.kit, b: '안녕, 곰실이야!\n\n게시판에서 순무 이야기를 읽었어. 그래서 내가 아는 순무 장수를 불렀지!\n\n일요일마다 두더지 두둑이 상점 왼쪽에 와서 순무를 팔아. 하루 종일 있을 거야.\n\n산 순무는 월요일부터 토요일까지 내가 사 줄게. 값은 날마다 오전과 오후에 바뀌니까 시세판을 잘 봐. 두 배 넘게 뛰는 주도 있고, 주르륵 내려가는 주도 있어.\n\n다음 일요일이 되면 시들어 버리니까 그 전에 꼭 팔아야 해! 나도 꿀 살 돈으로 사 봤다가... 아니야, 아무것도.' },
   'baru-tank': { from: 'turtle2', n: '바루', c: 1, g: 'fishbowl', when: () => { const h = myHouse(), at = save.met['mail:daram-rooms']; return !!(save.kit && h && !h.temp && at && Date.now() - at > 6e4); }, b: '바루야! 너희 집에도 수족관을 만들 수 있게 됐어!\n\n선물로 작은 어항을 보낼게. 집 안에 놓고 "어항 보기"를 누르면 네가 잡아 본 물고기 중에서 골라 넣을 수 있어. 도감은 그대로니까 걱정 마!\n\n상점에는 더 큰 수조도 있어. 벽 한쪽을 다 채우는 것도 있대! 의자를 수조 쪽으로 돌려 놓고 앉으면 화면 가득 바다가 펼쳐져.\n\n다 꾸미면 형보다 나를 0.1초 먼저 불러 줘!' }
 });
+Object.assign(PALS, {
+  'neuru-art': { from: 'turtle', n: '느루', c: 3, g: null, when: () => isOpen('museum'), b: '허허, 박물관의 느루일세.\n\n로비 오른쪽 끝에 새 문을 하나 냈네. 미술관이라네! 우리 옛 그림 여덟 점과 세계의 명화 여덟 점을 걸 자리를 만들었는데... 아직 텅 비었구먼.\n\n마침 수요일마다 족자비라는 떠돌이 그림 장수가 박물관 앞 풀밭에 온다네. 이름난 그림을 네 점씩 파는데, 가짜가 섞여 있으니 조심하게. 가짜는 꼭 한 군데가 진짜와 다르다네.\n\n돋보기로 잘 살펴보고 한 점 사 오게나. 내가 감정해 주겠네. 진짜는 미술관에 걸고 자네 이름을 적어 두지. 가짜라도 집에 걸면 꽤 멋지다네.\n\n천천히, 아주 천천히 보게나.' },
+  'owl-sky': { from: 'owl', n: '부엉', c: 2, g: null, when: () => isOpen('observatory'), b: '부엉. 별지기 부엉이라네.\n\n게시판에서 날씨가 안 좋으면 별을 못 본다는 글을 읽었네. 듣고 보니 미안하더구먼.\n\n그래서 구름 걷는 폭죽을 만들었네! 밤에 구름이 끼었거든 천문대 망원경 앞으로 오게. 솔방울 300개면 폭죽을 쏘아 30분 동안 하늘을 열어 주겠네.\n\n한 사람이 쏘면 온 섬의 하늘이 함께 열리니, 친구들도 불러서 같이 보게나. 부엉.' }
+});
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */
 function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (!homeItems(h.data).some((q) => q[0] === 'storagebox')) addItem('storagebox'); }

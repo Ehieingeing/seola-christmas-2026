@@ -32,7 +32,7 @@ export function createWorkshop({ panels, audio, tip, fromWhere }) {
   });
 
   /* ---------- 가구 칠하기 ---------- */
-  const rows = (h) => plansOf(h.data).flatMap(([up, label, p]) => p.items.map((q) => ({ q, up, label })));
+  const rows = (h) => plansOf(h.data).flatMap(([up, label, p]) => p.items.filter((q) => !ITEMS[q[0]].art).map((q) => ({ q, up, label })));      /* 그림은 칠하지 않아요 */
   const same = (a, b) => a && b && a.up === b.up && a.q.join() === b.q.join(), colorName = (c) => (c ? PAINTS[PAINT_LIST[c - 1]][0] : '원래 색');
   async function brush(c) {
     const h = myHouse(); if (working || !h || !picked) return; const list = (planOf(h.data, picked.up) || h.data).items, at = list.findIndex((q) => q.join() === picked.q.join()), id = c ? `p-${PAINT_LIST[c - 1]}` : null; if (at < 0) return;

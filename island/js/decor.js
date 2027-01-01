@@ -20,6 +20,7 @@ import { LUX, still } from './lux.js';
 import { TINY } from './perch.js';
 import { GRAND } from './grand.js';
 import { tinted } from './dye.js';
+import { ART_DECOR } from './artpic.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
 const dim = (c, q) => `#${new THREE.Color(c).multiplyScalar(q).getHexString()}`;
@@ -46,7 +47,7 @@ export const DECOR = {
   pumpkinlamp(k) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.2, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .16, .28, Math.sin(a) * .16], s: [1, 1.35, 1], n: 8, m: 7 }); } k.stick([0, .5, 0], [.05, .7, 0], .05, '#5DAF55'); [-.12, .12].forEach((x) => k.sheet([[-.07, 0], [.07, 0], [0, .12]], '#FFE27A', { t: .04, p: [x, .32, .35], bucket: 'glow', wobble: 0 })); k.sheet([[-.16, .08], [-.06, .04], [0, .07], [.06, .04], [.16, .08], [.08, -.04], [-.08, -.04]], '#FFE27A', { t: .04, p: [0, .2, .36], bucket: 'glow', wobble: 0 }); }
 };
 
-Object.assign(DECOR, MORE, NEW, MADE, MADE4, MADE5, LUX, SEA, WRECK, AQUA_ART);
+Object.assign(DECOR, MORE, NEW, MADE, MADE4, MADE5, LUX, SEA, WRECK, AQUA_ART, ART_DECOR);
 
 /* ---------- 집: 텐트 → 종이집 → 이층집 (디자인과 바깥 장식은 homes.js) ---------- */
 export function house(k, h) {

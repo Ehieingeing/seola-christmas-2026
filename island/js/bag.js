@@ -6,6 +6,7 @@ import { tiny } from './perch.js';
 import { isTank } from './tanks.js';
 import { icon } from './icons.js';
 import { el, btn, head, josa, won } from './panels.js';
+import { givable } from './paintings.js';
 
 /* [탭, 이름, 담는 종류]. 벽지와 바닥은 인테리어에서만 보여요 */
 const GROUPS = [
@@ -18,7 +19,7 @@ const PACKED = ['food', 'fish', 'nature', 'bug', 'fossil'];
 const groupOf = (id) => { const i = GROUPS.findIndex((g) => g[2].includes(ITEMS[id].kind)); return i < 0 ? 2 : i; }, kindNo = (id) => { const g = GROUPS[groupOf(id)]; return g[2].indexOf(ITEMS[id].kind); };
 const SHOWN = [...TOWN.museum.takes, ...TOWN.aquarium.takes].filter((k) => k !== 'food' && k !== 'dino');
 /* 박물관이나 수족관에 아직 없는 것 */
-const wanted = (id) => SHOWN.includes(ITEMS[id].kind) && !world.museum[ITEMS[id].dino || id];
+const wanted = (id) => (ITEMS[id].art ? givable(save.met, ITEMS[id], id) : SHOWN.includes(ITEMS[id].kind)) && !world.museum[ITEMS[id].dino || id];
 
 /* on: { price(id), hot(), purse(), eat(id), wear(id), place(id), cook(), where(id), tools(), coins(n), goal(), pop(), coin(), paper() } */
 export function createBag({ show, bodyEl, on }) {
@@ -62,7 +63,7 @@ export function createBag({ show, bodyEl, on }) {
   /* 그 물건으로 할 수 있는 일. on.spots: 놓을 수 있는 곳 [[단추 이름, 어디]] */
   function doings(id) {
     const it = ITEMS[id], k = it.kind, worn = k === 'wear' && save.wear[it.slot] === id;
-    return [k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, ...on.spots(id).map(([name, to], i) => act(name, () => on.place(id, to), i || to === 'hide' ? 'plain' : 'green')), k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null].filter(Boolean);
+    return [it.art ? act('그림 보기', () => on.look(id)) : null, k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, ...on.spots(id).map(([name, to], i) => act(name, () => on.place(id, to), i || to === 'hide' ? 'plain' : 'green')), k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null].filter(Boolean);
   }
   function detail(id) {
     const it = ITEMS[id], k = it.kind, acts = save.bag.some((b) => b.id === id) ? [act('하나 버리기', () => { spend(id); on.paper(); bag(); focus(id); }, 'plain')] : [];

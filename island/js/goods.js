@@ -1,7 +1,7 @@
 /* 가구 · 장식 · 벽지 · 바닥 · 상점 물건 목록. 여기에 한 줄 더하고 js/furniture.js에 모양을 그리면 새 가구가 생겨요.
    cost: 곰실 상점에서 파는 값 (없으면 만들기로만) · make: 만들기 재료 · w, d: 차지하는 칸 · flat: 밟고 다니는 깔개 · wall: 집 안 벽에 거는 것 · use: 집 안에서 써 보기
    명품(lux)은 모양과 움직임이 js/lux.js에 있어요. out: 커서 섬에만 놓아요 · tall: 키 · ride: 탈 수 있어요. 명품의 use는 섬에 놓아도 쓸 수 있고, 반값 행사를 하지 않아요 */
-export const GROUPS = { furn: '가구', prop: '소품', wall: '벽·깔개', yard: '마당', lux: '명품' };
+export const GROUPS = { furn: '가구', prop: '소품', wall: '벽·깔개', yard: '마당', lux: '명품', art: '그림' };
 export const G = (group, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind: 'decor', group, ...(group === 'lux' ? { lux: 1 } : {}), ...o }]));
 
 export const FURNITURE = {

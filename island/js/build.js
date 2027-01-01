@@ -13,7 +13,7 @@ import { icon } from './icons.js';
 import { TINY, hook, sideOf } from './perch.js';
 
 const $ = (id) => document.getElementById(id);
-const GHOST = {}; Object.entries(MAT).forEach(([n, m]) => { GHOST[n] = m.clone(); Object.assign(GHOST[n], { transparent: true, opacity: .78, depthWrite: true }); });
+const GHOST = {}, seeThrough = (n) => { if (!GHOST[n]) { GHOST[n] = MAT[n].clone(); Object.assign(GHOST[n], { transparent: true, opacity: .78, depthWrite: true }); } return GHOST[n]; }; Object.keys(MAT).forEach(seeThrough);      /* 벽에 거는 그림처럼 나중에 생기는 재료는 쓸 때 만들어요 */
 const GOOD = new THREE.Color('#C8F7C0'), BAD = new THREE.Color('#FF9A92'), CELL = [new THREE.Color('#FF4B3E'), new THREE.Color('#4BD65C'), new THREE.Color('#FFD21F')];
 const TRY = ['paper', 'floor', 'curtain', 'light'];     /* 방에 먼저 입혀 보는 것들 */
 const TILE = ['path', 'field', 'flower', 'fence'];      /* 이어서 놓는 것들 */
@@ -101,7 +101,7 @@ export function createBuild({ audio, tip, groundAt, rayAt, project, eye, mark, o
   function clearGhost() { if (ghost) { place.scene.remove(ghost); ghost.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); ghost = null; } cells.count = 0; }
   function makeGhost() {
     clearGhost(); if (!tool || !tool.kind) return;
-    ghost = preview(tool.kind, tool.data, tool.cargo).build({ receive: false }); ghost.traverse((m) => { if (m.isMesh) { const n = Object.keys(MAT).find((q) => MAT[q] === m.material); m.material = GHOST[n]; m.frustumCulled = false; m.renderOrder = 3; m.castShadow = false; } });
+    ghost = preview(tool.kind, tool.data, tool.cargo).build({ receive: false }); ghost.traverse((m) => { if (m.isMesh) { const n = Object.keys(MAT).find((q) => MAT[q] === m.material); m.material = seeThrough(n); m.frustumCulled = false; m.renderOrder = 3; m.castShadow = false; } });
     place.scene.add(ghost, cells);
   }
   function check() {

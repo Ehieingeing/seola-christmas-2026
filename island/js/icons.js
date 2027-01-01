@@ -29,7 +29,7 @@ const fish = (c, belly, { fat = 1, fin = c, extra } = {}) => (g) => {
 const petals = (g, n, cx, cy, r, len, w, c) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283; ink(g, oval(cx + Math.cos(a) * r, cy + Math.sin(a) * r, len, w, a), c, 3); } };
 const stem = (g, y) => { g.strokeStyle = INK; g.lineWidth = 8; g.stroke(P(`M50 ${y} Q48 78 51 94`)); g.strokeStyle = '#4FB866'; g.lineWidth = 4; g.stroke(P(`M50 ${y} Q48 78 51 94`)); ink(g, 'M50 82 q-22 2 -24 -16 q20 -2 24 16Z', '#4FB866', 3); };
 
-const ART = {
+export const ART = {
   apple: round('#EC5448', '#CF3F36'), orange: round('#F9A13B', '#E98A24'), peach: (g) => { round('#FBB3A6', '#F28D86')(g); ink(g, 'M50 34 Q40 58 50 86', null, 3); },
   cherry(g) { ink(g, 'M32 62 Q38 30 62 14 Q66 36 70 60', null, 4); ink(g, oval(30, 72, 18, 18), '#D93A4C'); ink(g, oval(70, 70, 18, 18), '#E8485A'); leaf(g, 60, 18); shine(g, 'M20 68 Q22 60 29 59'); shine(g, 'M60 66 Q62 58 69 57'); },
   acorn(g) { ink(g, 'M24 44 Q26 82 50 92 Q74 82 76 44Z', '#D79A55'); ink(g, 'M16 46 Q18 22 50 22 Q82 22 84 46 Q50 54 16 46Z', '#8C5E3C'); ink(g, 'M50 22 Q48 14 54 8', null, 6); shine(g, 'M36 56 Q37 70 44 78'); },
@@ -236,7 +236,7 @@ const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
 function develop() { const end = performance.now() + 7; do { const [i, id] = wanted.shift(); i.src = iconURL(id); } while (wanted.length && performance.now() < end); if (wanted.length) setTimeout(develop, 12); else working = false; }
 export function icon(id, size = 48) {
   const i = new Image(size, size); i.alt = ''; i.draggable = false;
-  if (urls[id] || drawn(id)) i.src = iconURL(id); else { i.src = EMPTY; wanted.push([i, id]); if (!working) { working = true; setTimeout(develop, 12); } } return i;
+  if (urls[id] || drawn(id) && !ART[id].slow) i.src = iconURL(id); else { i.src = EMPTY; wanted.push([i, id]); if (!working) { working = true; setTimeout(develop, 12); } } return i;
 }
 export const iconMats = mats;
 const sticker = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }); m.defines = { NO_FADE: '' }; return m; };

@@ -14,7 +14,7 @@ import { save } from './save.js';
 import { kday } from './weather.js';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, SNOW = '#FFFDF6', C = { bucket: 'crayon' }, K = { bucket: 'kraft' }, G = { bucket: 'glow' };
-export const TRIP = { cost: 3000 };
+export const TRIP = { cost: 1000 };
 /* gift: 보물 상자에서 처음 한 번 나오는 기념품. rare: 그다음부터 상자에서 나오는 것. finds: [무엇, 몇 군데] */
 export const TRIPS = {
   dino: { name: '화석 섬', text: '땅속에 공룡 뼈가 잠들어 있는 섬', gift: 'dinonest', finds: [['sparkle', 7], ['mound', 2], ['fossil', 2]], rare: DIG_FOSSIL.filter(([, w]) => w < 12) },

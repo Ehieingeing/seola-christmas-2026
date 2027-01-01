@@ -1,5 +1,6 @@
 /* 종이섬 내용: 아이템, 주민, 할 일. 여기만 고치면 섬 내용이 바뀌어요 (가구·벽지·바닥·상점 물건은 goods.js) */
 import { FURNITURE, SURFACE, STYLE, SNACK, OLD_GROUP, PAPERS, FLOORS } from './goods.js';
+import { ART_ITEMS } from './paintings.js';
 import { FISH } from './fish.js';
 import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './relics.js';
 import { PLENTY, PLENTY_KINDS, FLAKES } from './plenty.js';
@@ -131,12 +132,12 @@ export const ITEMS = {
 };
 Object.entries(OLD_GROUP).forEach(([id, g]) => { ITEMS[id].group = g; });
 Object.values(SIGNS).forEach((s) => { s.when = 'night'; });
-Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE, PLENTY, SIGNS, FARMLIFE);
+Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE, PLENTY, SIGNS, FARMLIFE, ART_ITEMS);
 /* 도감에 올라가는 것 (씨앗과 묘목, 벽지와 바닥, 며칠 동안만 받는 물건은 빼요) */
 Object.assign(KINDS, NEW_KINDS, PLENTY_KINDS);
 /* 섞인 꽃은 꽃 다음에, 목장은 농작물 다음에 나오게 */
 { const all = { ...KINDS }; Object.keys(all).forEach((k) => { delete KINDS[k]; }); Object.entries(all).forEach(([k, v]) => { KINDS[k] = v; if (k === 'flower') KINDS.mix = FARMLIFE_KINDS.mix; if (k === 'crop') KINDS.ranch = FARMLIFE_KINDS.ranch; }); }
-export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery', 'mat'].includes(ITEMS[id].kind) && !ITEMS[id].event);
+export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery', 'mat'].includes(ITEMS[id].kind) && !ITEMS[id].event && !ITEMS[id].fake);
 /* 새와 별자리, 음반은 들고 다니지 않고 도감에만 적어요. 눈 결정과 재료는 가방 칸을 차지하지 않아요 */
 export const SEEN_ONLY = ['bird', 'sign', 'song'];
 export const isKeepsake = (id) => KEEPSAKE.includes(ITEMS[id].kind);
@@ -241,7 +242,7 @@ Object.values(ITEMS).forEach((it) => { if (!it.price) return; it.worth = it.pric
 Object.assign(RECIPES, DISH_NEEDS, FARM_DISHES);
 Object.entries(RECIPES).forEach(([id, need]) => { if (ITEMS[id].kind === 'food') ITEMS[id].price = five(Object.entries(need).reduce((t, [x, n]) => t + (ITEMS[x].price || ITEMS[x].cost) * n, 0) * 1.15 + 5); });
 /* 전시할 수 있는 것: 요리는 직접 만든 것만 받아요 */
-export const wingItems = (w) => Object.keys(ITEMS).filter((id) => WINGS[w].kinds.includes(ITEMS[id].kind) && (ITEMS[id].kind !== 'food' || RECIPES[id]));
+export const wingItems = (w) => (w === 'art' ? Object.keys(ART_ITEMS).filter((id) => !ITEMS[id].fake) : Object.keys(ITEMS).filter((id) => WINGS[w].kinds.includes(ITEMS[id].kind) && (ITEMS[id].kind !== 'food' || RECIPES[id])));
 /* 물고기가 사는 수족관의 관 (aquakit.js의 hall과 같아요) */
 export const FISH_HALL = { sea: '바다관', river: '민물관', pond: '민물관', reef: '산호관', deep: '심해관' };
 export const takenBy = (f) => (f === 'museum' ? Object.keys(WINGS).flatMap(wingItems) : Object.keys(ITEMS).filter((id) => TOWN[f].takes.includes(ITEMS[id].kind)));
@@ -357,7 +358,7 @@ export const GOALS = [
 /* 건물을 지키는 친구들 (그림은 js/villagers.js) */
 export const KEEPERS = {
   squirrel: { name: '다람', height: 1.75, pitch: 820 }, turtle: { name: '느루', height: 1.75, pitch: 260 }, turtle2: { name: '바루', height: 1.7, pitch: 480 }, hedgehog: { name: '도치', height: 1.6, pitch: 380 },
-  owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }, mole: { name: '두둑', height: 1.72, pitch: 360 }
+  weasel: { name: '족자비', height: 1.82, pitch: 560 }, owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }, mole: { name: '두둑', height: 1.72, pitch: 360 }
 };
 /* 마을사무소에서 처음 만났을 때 */
 export const MOVE_IN = ['종이섬 마을사무소에 오신 걸 환영해요! 저는 다람이에요. 콩!', '입주 신고서에 도장 쾅! 텐트랑 삽, 물뿌리개를 드릴게요.', '텐트는 섬 어디든 마음에 드는 곳에 칠 수 있어요. 바닥이 초록색이면 되고, 빨간색이면 안 돼요!'];
@@ -395,7 +396,7 @@ export const RESIDENTS = {
     chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['반값 가구는 날마다 세 가지씩 바뀌어. 오늘 건 봤어?'], ['리미티드는 온 섬에 딱 하나뿐이야. 망설이면 늦는다?'], ['황금 용을 진열대에 올리느라 허리 나갈 뻔했어. 얼른 누가 데려가 줘...'], ['벽지는 한 번 사면 계속 쓸 수 있어. 오늘은 별, 내일은 구름!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸? 풍작이 될 확률이 확 올라!'], ['풍작이면 다섯 개나 열린대. 금빛 별이 반짝이면 풍작이야!'], ['다 익은 밭은 얼른 거둬. 누가 서리해 갈지도 몰라. 난 아니야!'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
   squirrel: { room: 'office', at: [0, -1.7], chat: [['섬은 다 같이 꾸미는 거예요. 길도 깔고 꽃도 심어 보세요!'], ['집 지을 자리에 나무가 있어도 괜찮아요. 저절로 뽑혀요!'], ['문 옆 빨간 우체통 보셨어요? 친구에게 편지랑 선물을 보낼 수 있어요!'], ['도장을 하도 찍었더니 손목이 튼튼해졌어요. 콩!']] },
   turtle: { room: 'museum', at: [0, -2.2], first: ['허허... 어서 오게나. 난 관장 느루일세.', '여긴 섬에서 찾은 귀한 것들을 모아 두는 곳이지.', '땅에서 반짝이는 곳을 삽으로 파면 화석이 나온다네. 기증해 주면 자네 이름을 적어 두겠네.'],
-    chat: [['화석은 하루아침에 안 만들어진다네. 나도 그렇고.'], ['천천히 보게나. 서두르면 놓치는 게 많아.']] },
+    chat: [['화석은 하루아침에 안 만들어진다네. 나도 그렇고.'], ['천천히 보게나. 서두르면 놓치는 게 많아.'], ['미술관에 가 봤는가? 로비 오른쪽 끝 문일세. 그림은 빈자리도 그림의 일부라네.'], ['족자비 그 친구, 그림 보는 눈은 좋은데 파는 입이 더 좋아서 탈일세.'], ['가짜를 사도 부끄러워 말게. 나도 이백 년 전에 한 번 속았다네.']] },
   turtle2: { room: 'aquarium', at: [0, -2.2], first: ['안녕! 난 느루 형 동생, 바루야. 형보다 0.1초 빨라!', '물고기를 데려오면 여기서 편하게 살게 해 줄게. 이름표에 네 이름도 적어 줄 거야.'],
     chat: [['낙지는 유리병 뚜껑도 연대. 그래서 뚜껑에 테이프 붙였어.'], ['개구리도 받아! 수영은 잘하니까.'], ['관을 넷으로 나눴어! 왼쪽 문은 민물관, 오른쪽 문은 산호관, 바닷속 길 끝은 심해관이야.'], ['가운데 아치문으로 들어가 봐! 바닷속을 걸을 수 있어. 유리 방 바닥의 둥근 문은 심해관으로 이어져!'], ['바다 수조는 고래상어랑 쥐가오리, 백상아리까지 같이 살 만큼 넓어. 아직 비었으면... 부탁해!'], ['불을 낮춰 놨어. 그래야 해파리 등이 예쁘거든.'], ['긴 의자에 앉아 봤어? 수조가 눈앞 가득 펼쳐져! 난 거기서 낮잠을... 아니, 근무를 해.'], ['민물관 연못 수조는 위가 안 보일 만큼 높지? 개구리들이 층마다 나눠 살아.'], ['심해관은 일부러 제일 어둡게 했어. 그래야 빛나는 물고기가 잘 보이거든. 난 안 무서워. 진짜야!'], ['요즘 처음 보는 물고기가 마흔 가지나 나타났대! 낚싯대 챙겼어?'], ['서쪽 끝 바다에는 깊은 바다 친구들이, 다리 건너 바다에는 산호 친구들이 살아.']] },
   hedgehog: { room: 'cafe', at: [0, -1.7], first: ['...어서 와. 도치야. 차 마실래?', '...솔방울 차. 마시면 몸이 가벼워져.'],

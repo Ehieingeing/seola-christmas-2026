@@ -44,6 +44,12 @@ export function skyNow(ms = clockNow()) {
   return { sky, night, hour: h, season: seasonOf(dateOf(n)), rainbow: !night && !FORCE && sky !== 'rain' && sky !== 'snow' && skyOf(n - 1) === 'rain' || params.has('rainbow') && here, left: LONG - (ms + KST) % LONG };
 }
 
+/* 섬에서 보이는 하늘: 폭죽으로 구름을 걷은 동안(skyfire.js)에는 밤하늘이 맑게 보여요. real은 원래 날씨 */
+let clearTill = 0;
+export const openSky = (till) => { clearTill = till; };
+export const clearLeft = (ms = clockNow()) => Math.max(0, clearTill - ms);
+export const seenSky = (ms = clockNow()) => { const s = skyNow(ms); return s.night && s.sky !== 'sunny' && clearLeft(ms) ? { ...s, sky: 'sunny', real: s.sky } : { ...s, real: '' }; };
+
 /* 별똥별이 쏟아지는 밤: 맑은 밤 셋에 하나쯤. 이름난 유성우가 오는 밤은 구름이 껴도 사이사이로 보여요. 내 컴퓨터에서는 ?meteor 로 미리 볼 수 있어요 */
 const SHOWERS = { '01-03': '사분의자리 유성우', '01-04': '사분의자리 유성우', '08-12': '페르세우스자리 유성우', '08-13': '페르세우스자리 유성우', '12-13': '쌍둥이자리 유성우', '12-14': '쌍둥이자리 유성우' };
 export function meteors(ms = clockNow()) {

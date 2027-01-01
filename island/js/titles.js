@@ -2,6 +2,7 @@
 import { ITEMS, RECIPES } from './data.js';
 import { HISTORY } from './history.js';
 import { BONDS, HEARTS } from './bonds.js';
+import { appraised } from './paintings.js';
 
 const found = (s, ...kinds) => Object.keys(s.seen).filter((id) => ITEMS[id] && kinds.includes(ITEMS[id].kind)).length;
 export const TITLES = {
@@ -23,6 +24,7 @@ export const TITLES = {
   stargazer: { name: '별지기', icon: 'observatory', need: 10, text: '별자리 10가지 잇기', n: (s) => found(s, 'sign') },
   snowman: { name: '눈 결정 수집가', icon: 'f-star', need: 12, text: '눈 결정 12가지 모두 모으기', n: (s) => found(s, 'flake') },
   dj: { name: '섬 디제이', icon: 'recordrack', need: 8, text: '음반 8장 찾기', n: (s) => found(s, 'song') },
+  artist: { name: '그림 감정사', icon: 'ptmonarija', need: 5, text: '진짜 그림 5점 알아보기', n: (s) => appraised(s.met) },
   turnip: { name: '순무 부자', icon: 'turnip', need: 2000, text: '순무 장사로 한 주에 2,000솔방울 벌기', n: (s) => s.met['tn:top'] || 0 },
   friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length }
 };
