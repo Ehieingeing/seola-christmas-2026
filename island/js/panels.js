@@ -1,8 +1,8 @@
 /* 창: 가방, 상점, 도감, 지도, 이어하기 */
 import { CAST, VILLAGERS } from '../../js/config.js';
-import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, WINGS, DINOS, bonesOf, wingItems, takenBy, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
+import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon } from './icons.js';
-import { save, touch, addItem, countOf, spend } from './save.js';
+import { save, touch, addItem, countOf, spend, stockOf, useUp } from './save.js';
 import { cloud, push, switchCharacter } from './sync.js';
 import { SAND, GRASS, POND, PLACE, ROADS, riverX, riverHalf, spanAt } from './land.js';
 import { world, me, houses, myHouse, myName, setHome, siteOf, isOpen, bridges, spanDone, canSpan, spansReady, donate as sendDonation, writePost, removePost, bridgeBuilt, live, line } from './net.js';
@@ -33,7 +33,7 @@ export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00
 
 const nameOf = (key) => (KEEPERS[key] || VILLAGERS[key]).name;
 
-export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onMove, onSite, onSpan, onGive, onRescue, onDecor, onFace, treesOf, friends, tip, where }) {
+export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onMove, onSite, onSpan, onGive, onRescue, onDecor, onFace, onShift, treesOf, friends, tip, where }) {
   const modal = $('modal'), bodyEl = $('modalBody'), letter = modal.querySelector('.letter');
   let lastFocus = null;
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
@@ -56,7 +56,7 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   });
 
   /* ---------- 가방 ---------- */
-  function eat(id) { if (!spend(id)) return; save.boost = Date.now() + MEAL.sec * 1000; touch(); audio.pick(); close(); tip(`${josa(ITEMS[id].name, '을', '를')} 냠냠! ${MEAL.sec}초 동안 걸음이 빨라져요`); }
+  function eat(id) { if (!spend(id)) return; save.boost = Date.now() + MEAL.sec * 1000; touch(); audio.pick(); close(); onEat(id, `${josa(ITEMS[id].name, '을', '를')} 냠냠! ${MEAL.sec}초 동안 걸음이 빨라져요`); }
   const isSurface = (id) => ['paper', 'floor'].includes(ITEMS[id].kind);
   const wingFor = (id) => Object.keys(WINGS).find((w) => WINGS[w].kinds.includes(ITEMS[id].kind));
   function wear(id) { const s = ITEMS[id].slot; save.wear[s] = save.wear[s] === id ? null : id; touch(); audio.paper(); onLook(); }
@@ -66,7 +66,8 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   }
 
   /* 가방과 팔기는 bag.js에 있어요 */
-  const { bag, sell } = createBag({ show, bodyEl, on: {
+  const { bag, sell, box } = createBag({ show, bodyEl, on: {
+    no: () => audio.nibble(), shift: () => onShift(),
     price: (id) => (isKeepsake(id) ? ITEMS[id].price : priceOf(id)), hot: () => hot(), purse: () => purse(), tools, eat, wear, place(id) { close(); onBuild(ITEMS[id].kind === 'sapling' ? 'tree' : 'decor', id); }, cook() { audio.pop(); tab = 'food'; page = 'craft'; craft('재료를 골라 요리해 보세요.'); bodyEl.scrollTop = 0; },
     where(id) {
       const it = ITEMS[id]; audio.pop(); if (it.kind === 'seed') { close(); tip('꾸미기에서 밭을 일군 다음, 밭 앞에서 심어 보세요'); return; }
@@ -122,22 +123,24 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   /* ---------- 만들기 ---------- */
   let tab = 'wear', shelf = 'all';
   /* 재료를 누르면 어디서 구하는지 알려 줘요 */
-  const FROM = { fruit: '과일나무를 흔들면 떨어져요', forest: '숲과 소나무 둘레에서 주워요', beach: '바닷가 모래밭에서 주워요', flower: '들판에 피어 있어요', rock: '바위를 두드리면 나와요', bug: '풀밭 둘레를 돌아다녀요. 살금살금 다가가세요', crop: '밭에 씨앗을 심어서 길러요', fossil: '반짝이는 땅을 파면 나와요', grocery: '곰실 상점의 요리 재료 코너에서 팔아요', food: '만들기의 요리에서 만들어요', plant: '박물관 식물원에서 자라는 꽃이에요' };
+  const FROM = { fruit: '과일나무를 흔들면 떨어져요', forest: '숲과 소나무 둘레에서 주워요', beach: '바닷가 모래밭에서 주워요', flower: '들판에 피어 있어요', rock: '바위를 두드리면 나와요', bug: '풀밭 둘레를 돌아다녀요. 살금살금 다가가세요', crop: '밭에 씨앗을 심어서 길러요', fossil: '반짝이는 땅을 파면 나와요', grocery: '곰실 상점의 요리 재료 코너에서 팔아요', food: '만들기의 요리에서 만들어요', plant: '박물관 식물원에서 자라는 꽃이에요', flake: '눈 오는 날 섬에 떨어져 있어요' };
   const fromWhere = (id) => { const it = ITEMS[id]; return `${it.name}: ${WATERS[it.kind] ? `${KINDS[it.kind].replace(' 물고기', '')}에서 낚아요` : FROM[it.kind] || it.note}${it.when ? ` (${WHEN[it.when]}에만)` : ''}`; };
   function craft(said) {
     if (['wear', 'decor', 'food'].includes(said)) { tab = said; said = ''; }
     const tabs = el('div', 'tabs', ['wear', 'decor', 'food'].map((k) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, KINDS[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
-    const all = Object.keys(RECIPES).filter((id) => ITEMS[id].kind === tab), able = (id) => Object.entries(RECIPES[id]).every(([x, n]) => countOf(x) >= n), made = (id) => !!save.seen[id];
-    const ids = all.filter((id) => tab !== 'decor' || shelf === 'all' || (shelf === 'able' ? able(id) : ITEMS[id].group === shelf)), groups = ['all', 'able', ...Object.keys(GROUPS).filter((g) => all.some((id) => ITEMS[id].group === g))];
-    const shelves = tab !== 'decor' ? null : el('div', 'shelves', groups.map((g) => { const b = el('button', shelf === g ? 'on' : '', { all: '전체', able: '지금 되는 것' }[g] || GROUPS[g]); b.type = 'button'; b.setAttribute('aria-pressed', String(shelf === g)); b.addEventListener('click', () => { shelf = g; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
-    show(...head('만들기', said || { wear: '재료를 모아 쓰고 들 꾸미개를 만들어요.', decor: '마을과 집 안에 놓을 가구와 장식을 만들어요.', food: '팔거나 먹거나, 박물관 식품관에 전시해요. 쌀과 달걀 같은 재료는 상점에 있어요.' }[tab]), tabs, shelves, el('p', 'hint', `모두 상점에서는 안 파는 것들이에요. ${all.length}가지 중 ${all.filter(made).length}가지를 만들어 봤어요. 재료를 누르면 어디서 구하는지 알려 줘요.`), ids.length ? null : el('p', 'empty', '아직 재료가 모자라요. 섬을 한 바퀴 돌아보세요!'), el('div', 'shop-list', ids.sort((a, b) => able(b) - able(a) || made(a) - made(b)).map((id) => {
+    const all = Object.keys(RECIPES).filter((id) => ITEMS[id].kind === tab), able = (id) => Object.entries(RECIPES[id]).every(([x, n]) => stockOf(x) >= n), made = (id) => !!save.seen[id];
+    const bySet = tab === 'decor' && shelf === 'sets', h = myHouse(), rooms = h ? [h.data.items, ...(h.data.lv > 1 ? [h.data.up.items] : [])].map((l) => new Set(l.map((q) => q[0]))) : [];
+    const ids = all.filter((id) => tab !== 'decor' || shelf === 'all' || (shelf === 'able' ? able(id) : ITEMS[id].group === shelf)), groups = ['all', 'able', 'sets', ...Object.keys(GROUPS).filter((g) => all.some((id) => ITEMS[id].group === g))];
+    const shelves = tab !== 'decor' ? null : el('div', 'shelves', groups.map((g) => { const b = el('button', shelf === g ? 'on' : '', { all: '전체', able: '지금 되는 것', sets: '세트' }[g] || GROUPS[g]); b.type = 'button'; b.setAttribute('aria-pressed', String(shelf === g)); b.addEventListener('click', () => { shelf = g; audio.paper(); craft(); bodyEl.scrollTop = 0; }); return b; }));
+    show(...head('만들기', said || { wear: '재료를 모아 쓰고 들 꾸미개를 만들어요.', decor: '마을과 집 안에 놓을 가구와 장식을 만들어요.', food: '팔거나 먹거나, 박물관 식품관에 전시해요. 쌀과 달걀 같은 재료는 상점에 있어요.' }[tab]), tabs, shelves, el('p', 'hint', `모두 상점에서는 안 파는 것들이에요. ${all.length}가지 중 ${all.filter(made).length}가지를 만들어 봤어요. 재료를 누르면 어디서 구하는지 알려 줘요.`), ids.length || bySet ? null : el('p', 'empty', '아직 재료가 모자라요. 섬을 한 바퀴 돌아보세요!'), bySet ? Object.values(SETS).map((s) => { const n = Math.max(0, ...rooms.map((r) => s.items.filter((id) => r.has(id)).length)), all7 = s.items.length; return [el('div', `set-top${n === all7 ? ' done' : ''}`, el('b', '', s.name), el('span', '', n === all7 ? '세트 완성!' : `우리 집 한 방에 ${n} / ${all7}`), el('p', '', `${all7}가지를 한 방에 모두 놓으면: ${s.fx}`)), el('div', 'shop-list', s.items.map(goods))]; }).flat() : el('div', 'shop-list', ids.sort((a, b) => able(b) - able(a) || made(a) - made(b)).map(goods)));
+    function goods(id) {
       const ok = able(id), it = ITEMS[id], has = countOf(id);
       const b = btn('만들기', ok ? 'green' : 'plain', () => {
-        if (!able(id)) return; Object.entries(RECIPES[id]).forEach(([x, n]) => spend(x, n)); addItem(id); const first = onCraft(id);
+        if (!able(id)) return; const was = [save.bag, save.box].map((l) => l.map((b) => ({ ...b }))); Object.entries(RECIPES[id]).forEach(([x, n]) => useUp(x, n)); if (!addItem(id)) { [save.bag, save.box] = was; audio.nibble(); craft('가방이 꽉 차서 담을 곳이 없어요. 자리를 비우고 다시 해 주세요.'); return; } const first = onCraft(id);
         if (it.kind === 'wear' && !save.wear[it.slot]) { save.wear[it.slot] = id; onLook(); craft(`${josa(it.name, '을', '를')} 만들어서 바로 써 봤어요!`); } else craft(`${josa(it.name, '을', '를')} 만들었어요!${first ? ' 도감에도 적었어요.' : ''}`);
       }); b.disabled = !ok;
-      return el('div', `good${ok ? ' has' : ''}`, icon(id, 60), el('div', '', el('b', '', it.name, has ? el('small', '', ` ${has}개 있음`) : made(id) ? null : el('small', 'first', '처음')), el('div', 'needs', Object.entries(RECIPES[id]).map(([x, n]) => { const s = el('button', countOf(x) >= n ? 'ok' : '', icon(x, 24), `${ITEMS[x].name} ${Math.min(countOf(x), n)}/${n}`); s.type = 'button'; s.addEventListener('click', () => { audio.pop(); tip(fromWhere(x), 4200); }); return s; })), it.price ? price(it.price) : null), b);
-    })));
+      return el('div', `good${ok ? ' has' : ''}`, icon(id, 60), el('div', '', el('b', '', it.name, setOf(id) && !bySet ? el('small', 'set', SETS[setOf(id)].name) : null, has ? el('small', '', ` ${has}개 있음`) : made(id) ? null : el('small', 'first', '처음')), el('div', 'needs', Object.entries(RECIPES[id]).map(([x, n]) => { const s = el('button', stockOf(x) >= n ? 'ok' : '', icon(x, 24), `${ITEMS[x].name} ${Math.min(stockOf(x), n)}/${n}`); s.type = 'button'; s.addEventListener('click', () => { audio.pop(); tip(fromWhere(x), 4200); }); return s; })), it.price ? price(it.price) : null), b);
+    }
   }
 
   /* ---------- 우리 집 꾸미기 ---------- */
@@ -194,13 +197,19 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
   }
 
   /* ---------- 도감 ---------- */
-  function book() {
-    const ids = BOOK, n = ids.filter((id) => save.seen[id]).length;
+  /* 쪽 나누기: 종류가 많아서 탭으로 골라 봐요. 어디에도 없는 종류는 '박물관'으로 */
+  const CHAPTER = { nature: ['자연', ['fruit', 'forest', 'beach', 'flower', 'rock', 'crop', 'fossil']], fish: ['물고기', ['river', 'pond', 'sea', 'reef', 'deep', 'etc']], life: ['곤충·새', ['bug', 'bird']], sky: ['별·눈·음악', ['sign', 'flake', 'song']], museum: ['박물관', []], made: ['만든 것', ['food', 'wear', 'decor']] };
+  const chapterOf = (kind) => Object.keys(CHAPTER).find((c) => CHAPTER[c][1].includes(kind)) || 'museum'; let chapter = 'nature';
+  function book(said) {
+    if (CHAPTER[said]) chapter = said; const all = BOOK, got = (l) => l.filter((id) => save.seen[id]).length, n = got(all), ids = all.filter((id) => chapterOf(ITEMS[id].kind) === chapter);
+    const tabs = el('div', 'shelves chapters', Object.entries(CHAPTER).map(([c, [name]]) => { const l = all.filter((id) => chapterOf(ITEMS[id].kind) === c), b = el('button', c === chapter ? 'on' : '', name, el('small', '', `${got(l)}/${l.length}`)); b.type = 'button'; b.setAttribute('aria-pressed', String(c === chapter)); b.addEventListener('click', () => { chapter = c; audio.paper(); book(); bodyEl.scrollTop = 0; }); return b; }));
     const parts = Object.entries(KINDS).flatMap(([k, label]) => (k === 'decor' ? Object.entries(GROUPS).map(([g, t]) => [t, ids.filter((id) => ITEMS[id].kind === k && ITEMS[id].group === g)]) : [[label, ids.filter((id) => ITEMS[id].kind === k)]])).filter(([, list]) => list.length);
-    const size = (id, s) => (s.max ? `최고 ${s.max}${ITEMS[id].kind === 'bug' ? 'mm' : 'cm'}` : `${s.n}개`);
-    show(...head('도감', `${ids.length}가지 중 ${n}가지를 찾았어요.`), el('p', 'hint', '비 오는 날, 눈 오는 날, 밤(저녁 6시부터 아침 6시까지)에만 만나는 물고기와 곤충도 있어요.'), parts.map(([label, list]) => el('section', 'book', el('h3', '', label), el('div', 'book-grid', list.map((id) => {
+    const SEEN = { bird: (s) => `${s.n}번 만남`, sign: () => '이었어요', song: () => '모았어요' }, hint = (it) => [...(it.seasons && it.seasons.length < 4 ? [it.seasons.map((q) => SEASON_NAME[q]).join('·')] : []), ...(it.when ? [WHEN[it.when]] : [])].join(', ');
+    const size = (id, s) => (SEEN[ITEMS[id].kind] ? SEEN[ITEMS[id].kind](s) : s.max ? `최고 ${s.max}${ITEMS[id].kind === 'bug' ? 'mm' : 'cm'}` : `${s.n}개`);
+    const TIP = { nature: '나무를 흔들고, 바위를 두드리고, 반짝이는 땅을 파 보세요.', fish: '비 오는 날, 눈 오는 날, 밤(저녁 6시~아침 6시)에만 나오는 물고기도 있어요.', life: '새는 살금살금 다가가서 가만히 지켜보면 적혀요. 가까이 뛰어가면 날아가 버려요.', sky: '별자리는 맑은 밤 천문대에서, 눈 결정은 눈 오는 날, 음반은 노랫소리를 따라가면 만나요.', museum: '화석과 수집품, 식물원 식구들이에요. 박물관에 기증할 수 있어요.', made: '만들기와 상점, 탐험에서 얻은 것들이에요.' };
+    show(...head('도감', `${all.length}가지 중 ${n}가지를 찾았어요.`), tabs, el('p', 'hint', TIP[chapter]), parts.map(([label, list]) => el('section', 'book', el('h3', '', label, el('small', '', ` ${got(list)} / ${list.length}`)), el('div', 'book-grid', list.map((id) => {
       const s = save.seen[id];
-      return el('div', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', ITEMS[id].when ? 'when' : '', s ? size(id, s) : ITEMS[id].when ? WHEN[ITEMS[id].when] : ''));
+      return el('div', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', hint(ITEMS[id]) ? 'when' : '', s ? size(id, s) : hint(ITEMS[id])));
     })))));
   }
 
@@ -237,13 +246,13 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
 
   /* ---------- 마을사무소: 마을 사업 ---------- */
   const bar = (n, all) => { const i = el('i'); i.style.width = `${Math.min(100, n / all * 100)}%`; const b = el('div', 'bar', i, el('span', '', `${won(n)} / ${won(all)}`)); return b; };
-  const giveBtns = (left, fn, steps = [100]) => { const max = Math.min(left, save.coins); return el('div', 'btns', [...steps, max].filter((n, i, a) => n > 0 && n <= max && a.indexOf(n) === i).map((n) => btn(`${won(n)}개 보태기`, 'green', async () => { if (working) return; working = true; letter.classList.add('waiting'); const ok = await fn(n); working = false; letter.classList.remove('waiting'); if (page === 'town') town(ok ? '고마워요! 섬이 조금씩 자라고 있어요.' : FAIL.offline); })), max <= 0 ? el('span', 'hint', `${ISLAND.coin}이 없어요`) : null); };
+  const giveBtns = (left, fn, steps = [100]) => { steps = steps || [100]; const max = Math.min(left, save.coins); return el('div', 'btns', [...steps, max].filter((n, i, a) => n > 0 && n <= max && a.indexOf(n) === i).map((n) => btn(`${won(n)}개 보태기`, 'green', async () => { if (working) return; working = true; letter.classList.add('waiting'); const ok = await fn(n); working = false; letter.classList.remove('waiting'); if (page === 'town') town(ok ? '고마워요! 섬이 조금씩 자라고 있어요.' : FAIL.offline); })), max <= 0 ? el('span', 'hint', `${ISLAND.coin}이 없어요`) : null); };
   function town(said) {
     const s = stars(), line_ = s.next ? `섬 점수 ${s.n}점. ${s.next}점이 되면 별이 하나 늘어요.` : `섬 점수 ${s.n}점. 별 다섯 개, 최고의 섬이에요!`;
     show(...head('마을 사업', said || '자리를 정하고 다 같이 솔방울을 모으면 문을 열어요.'), shareNote(), el('div', 'rank', el('b', '', '★'.repeat(s.stars) + '☆'.repeat(5 - s.stars)), el('p', '', line_), el('p', 'hint', '집을 키우고, 나무와 꽃을 심고, 길을 깔고, 기증하면 점수가 올라요.')), purse(),
       el('div', 'shop-list', Object.entries(TOWN).map(([f, t]) => {
         const site = siteOf(f), open = isOpen(f), can = canFound(f), body = el('div', '', el('b', '', t.name), el('p', '', t.note)); let side = null;
-        if (open) side = el('span', 'done-tag', '문 열었어요'); else if (site) body.append(bar(site.data.paid, t.cost), giveBtns(t.cost - site.data.paid, (n) => onGive(site, n))); else if (!can) { body.append(el('p', 'hint', `섬 별점이 ${t.stars}개가 되면 지을 수 있어요.`)); side = el('span', 'done-tag off', '아직'); } else side = btn('자리 고르기', 'green', () => { close(); onSite(f); });
+        if (open) side = el('span', 'done-tag', '문 열었어요'); else if (site) body.append(bar(site.data.paid, t.cost), giveBtns(t.cost - site.data.paid, (n) => onGive(site, n), t.steps)); else if (!can) { body.append(el('p', 'hint', `섬 별점이 ${t.stars}개가 되면 지을 수 있어요.`)); side = el('span', 'done-tag off', '아직'); } else side = btn('자리 고르기', 'green', () => { close(); onSite(f); });
         return el('div', `good${open ? ' has' : ''}`, icon(f, 60), body, side);
       }), el('div', `good${bridgeBuilt() ? ' has' : ''}`, icon('path1', 60), (() => { const b = el('div', '', el('b', '', '동쪽 다리'), el('p', '', '체리와 코스모스가 피는 꽃들판으로 건너가요.')); if (!bridgeBuilt()) b.append(bar(world.bridge, BRIDGE_COST), giveBtns(BRIDGE_COST - world.bridge, (n) => onGive(null, n))); return b; })(), bridgeBuilt() ? el('span', 'done-tag', '놓였어요') : null)), spans());
   }
@@ -365,8 +374,8 @@ export function createPanels({ audio, onGot, onParty, onStamp, onGoEra, onGoReli
     return el('div', 'cloud', el('span', 'lbl', `${name}의 섬 기록`), note, el('div', 'btns', btn('다른 캐릭터로 바꾸기', 'plain', (e) => { e.currentTarget.disabled = true; note.textContent = '저장하고 있어요...'; switchCharacter(); })));
   }
 
-  const pages = { mail: mailBox, bag, sell, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate, tank, dino, wing, lesson: study.lesson, timeline: study.timeline, exam: study.exam };
+  const pages = { mail: mailBox, bag, sell, box, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate, tank, dino, wing, lesson: study.lesson, timeline: study.timeline, exam: study.exam };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
   function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
-  return { offer, get open() { return !modal.hidden; }, is: (name) => page === name && !modal.hidden, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name) { if (page === name) { const y = bodyEl.scrollTop; pages[name](); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
+  return { offer, fromWhere, get open() { return !modal.hidden; }, is: (name) => page === name && !modal.hidden, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name, arg) { if (page === name) { const y = bodyEl.scrollTop; pages[name](arg); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
 }

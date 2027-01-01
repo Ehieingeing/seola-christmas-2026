@@ -39,7 +39,7 @@ const same = (d, l) => !wiped(d, l) && (revOf(d) < l.rev || (revOf(d) === l.rev 
 const most = (a, b) => { const o = { ...a }; Object.entries(b).forEach(([k, v]) => { if (Number.isFinite(v) && !(o[k] >= v)) o[k] = v; }); return o; };
 function merge(p, q) {
   const [a, b] = p.at >= q.at ? [p, q] : [q, p], m = clean(a);
-  ['coins', 'cap', 'rod', 'shoes', 'boost', 'kit', 'star'].forEach((k) => { m[k] = Math.max(a[k], b[k]); });
+  ['coins', 'cap', 'rod', 'shoes', 'boost', 'luck', 'kit', 'star'].forEach((k) => { m[k] = Math.max(a[k], b[k]); });
   ['stash', 'next', 'met', 'goals', 'count'].forEach((k) => { m[k] = most(a[k], b[k]); });
   Object.entries(b.mail).forEach(([id, v]) => { m.mail[id] = (m.mail[id] || 0) | v; });
   m.name = a.name || b.name; m.title = a.title || b.title; m.wear = { head: a.wear.head || b.wear.head, hand: a.wear.hand || b.wear.hand };
@@ -51,8 +51,9 @@ function merge(p, q) {
   m.contest = { ...day, ...(u.day === v.day ? { best: most(u.best, v.best), sent: Math.min(u.sent, v.sent), done: Math.max(u.done, v.done) } : {}), top: most(u.top, v.top), gift: most(u.gift, v.gift), cup: most(u.cup, v.cup), got: { ...u.got, ...v.got } };
   /* 반려동물: 같은 친구면 더 친한 쪽, 다르면 요즘 기록 쪽 */
   if (a.pet && b.pet && a.pet.since === b.pet.since) m.pet = { ...a.pet, love: Math.max(a.pet.love, b.pet.love), fed: Math.max(a.pet.fed, b.pet.fed), pat: Math.max(a.pet.pat, b.pet.pat) }; else m.pet = a.pet || b.pet;
-  const sum = (s) => s.bag.reduce((o, x) => ({ ...o, [x.id]: (o[x.id] || 0) + x.n }), {}), had = sum(a);
-  Object.entries(sum(b)).forEach(([id, n]) => { for (let left = n - (had[id] || 0); left > 0; left -= BAG.stack) m.bag.push({ id, n: Math.min(BAG.stack, left) }); });
+  const sum = (list) => list.reduce((o, x) => ({ ...o, [x.id]: (o[x.id] || 0) + x.n }), {});
+  /* 가방과 상자를 합쳐서 모자란 만큼만 더해요. 그래야 상자로 옮긴 물건이 두 배가 되지 않아요 */
+  const had = sum([...a.bag, ...a.box]); Object.entries(sum([...b.bag, ...b.box])).forEach(([id, n]) => { for (let left = n - (had[id] || 0); left > 0; left -= BAG.stack) (m.bag.length < BAG.size[m.cap] ? m.bag : m.box).push({ id, n: Math.min(BAG.stack, left) }); });
   return clean({ ...m, who: a.who });
 }
 /* 열쇠는 섬에 집이 있는 쪽 것을 써요. 그래야 내 집을 계속 고칠 수 있어요 */
@@ -93,7 +94,9 @@ function moved(reset) { if (stopped) return; stopped = true; clearTimeout(timer)
 async function write(opts) {
   const who = save.who, sig = sigOf(save), next = { rev: link.rev + 1, by: run, sig, ok: !!link.ok }, before = link;
   flush(); keepLink(next);
-  try { await call('save_island', { p_code: codeOf(who), p_data: { ...save, rev: next.rev, by: run } }, opts); if (link === next) keepLink({ ...next, ok: true }); cloud.state = 'on'; cloud.at = Date.now(); }
+  /* 서버는 한 사람에 40,000글자까지 받아요. 잰 크기가 없는 도감 칸은 max를 빼서 짧게 보내요 (읽을 때 0이 돼요) */
+  const seen = Object.fromEntries(Object.entries(save.seen).map(([id, v]) => [id, v.max ? v : { n: v.n }]));
+  try { await call('save_island', { p_code: codeOf(who), p_data: { ...save, seen, rev: next.rev, by: run } }, opts); if (link === next) keepLink({ ...next, ok: true }); cloud.state = 'on'; cloud.at = Date.now(); }
   catch (e) { if (link === next) keepLink(before); throw e; }
 }
 export function push() {

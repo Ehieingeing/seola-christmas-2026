@@ -4,15 +4,20 @@ import { Kit, rect, circle, starPts, textPlane, seeded } from '../../js/paper.js
 import { PAPER } from '../../js/config.js';
 import { windowPane, bulbLine, wreath } from '../../js/world.js';
 import { XMAS } from './season.js';
-import { ITEMS, HOME, TOWN, sizeOf, footOf, angleOf, onSale, today } from './data.js';
+import { ITEMS, HOME, TOWN, setsIn, sizeOf, footOf, angleOf, onSale, today } from './data.js';
 import { world, houseOf } from './net.js';
 import { DECOR } from './decor.js';
+import { tinted } from './dye.js';
+import { createSetFx, MOOD } from './setfx.js';
 import { MOVE } from './lux.js';
+import { SEATS, doing } from './plays.js';
 import { paperArt, floorArt } from './surfaces.js';
 import { stars } from './town.js';
 import { iconMaterial } from './icons.js';
 import { HALL, buildHall, fillTanks } from './aquarium.js';
 import { HALLS, buildMuseum, hallKey, wingOf } from './museum.js';
+import { GRAND_SPEC, GRAND_BUILD, createSteam } from './grand.js';
+import { skyNow, snowCover } from './weather.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TALL = 3.4;
 const dim = (c, q) => `#${new THREE.Color(c).multiplyScalar(q).getHexString()}`;
@@ -60,6 +65,20 @@ function stairwell(k, c, w, d) {
   c.box(x, mid, STAIR.w / 2, len / 2);
 }
 
+/* ---------- 집 보관 상자: 가구와 겹치지 않는 자리에 저절로 놓여요. 집 데이터의 box 번째 자리부터 찾아요 ---------- */
+export const CHEST = { w: 1.1, d: .8 };
+export const chestSpots = (w, d, stair) => { const x = w / 2 - .72, z = d / 2; return [[-x, .62 - z], [-x, 0], [-x, z - 1.05], [-1.75, z - .62], ...(stair ? [] : [[x, .62 - z], [x, 0]]), [x, z - 1.05], [1.75, z - .62], [0, .62 - z]]; };
+const chestFree = ([x, z], items) => items.every((q) => { if (ITEMS[q[0]].wall) return true; const [w, d, l] = footOf('decor', { i: q[0] }, q[3]); return !l || Math.abs(q[1] - x) >= (w + CHEST.w) / 2 - .05 || Math.abs(q[2] - z) >= (d + CHEST.d) / 2 - .05; });
+/* from 번째부터 비어 있는 첫 자리 번호. 다 막혔으면 문 옆 */
+export function chestAt(w, d, lv, items, from = 0) { const all = chestSpots(w, d, lv > 1); for (let i = 0; i < all.length; i++) { const n = (from + i) % all.length; if (chestFree(all[n], items)) return [n, ...all[n]]; } return [3, ...all[3]]; }
+function chest(k, x, z, lv) {
+  const c = ['#C98A4B', '#B9764A', '#A9653F'][lv], dark = dim(c, .78), gold = '#F2C14B', s = [.86, .94, 1.02][lv]; k.push([x, 0, z], undefined, s);
+  k.box(1.06, .5, .68, c, { p: [0, .29, 0], bucket: 'crayon' }); [.14, .3, .46].forEach((y) => k.box(1.08, .02, .7, dark, { p: [0, y, 0] })); [-.42, .42].forEach((q) => k.box(.12, .54, .72, '#8C5E3C', { p: [q, .28, 0], bucket: 'kraft' })); [-1, 1].forEach((a) => [-1, 1].forEach((b) => k.ball(.07, '#8C5E3C', { p: [a * .44, .05, b * .26], n: 8, m: 6 })));
+  k.solid(new THREE.CylinderGeometry(.35, .35, 1.06, 18, 1, false, 0, Math.PI), c, { p: [0, .55, 0], r: [0, 0, HALF], s: [.72, 1, 1], bucket: 'crayon' }); [-.42, .42].forEach((q) => k.solid(new THREE.CylinderGeometry(.37, .37, .12, 18, 1, false, 0, Math.PI), '#8C5E3C', { p: [q, .55, 0], r: [0, 0, HALF], s: [.73, 1, 1], bucket: 'kraft' }));
+  k.box(1.1, .05, .72, gold, { p: [0, .55, 0], bucket: 'crayon' }).box(.24, .26, .05, gold, { p: [0, .5, .36], bucket: 'crayon' }).ball(.035, '#5A3A28', { p: [0, .52, .39], n: 7, m: 5 }).box(.03, .09, .02, '#5A3A28', { p: [0, .47, .385] });
+  k.sheet(rect(.5, .2), '#FFF8E6', { t: .025, p: [0, .2, .36], wobble: 0 }); k.pop();
+}
+
 /* 크리스마스에 건물 안에 두는 작은 트리 */
 function firTree(k, c, x, z) {
   k.push([x, 0, z]); k.cyl(.26, .2, .34, PAPER.red, { p: [0, .17, 0], n: 10 }).cyl(.07, .07, .3, PAPER.bark, { p: [0, .42, 0], n: 7 });
@@ -73,7 +92,7 @@ const SPEC = {
   office: { w: 8, d: 6.4, paper: '#FBE9D2', floor: '#D9AC73', windows: [[-2.7], [2.7]] },
   shop: { w: 13.4, d: 6.4, paper: '#E3F1D6', floor: '#E0B983' },
   ...HALLS,
-  aquarium: HALL,
+  aquarium: HALL, ...GRAND_SPEC,
   cafe: { w: 8, d: 6.4, paper: '#F1DCBD', floor: '#A8764E', windows: [[-2.6], [2.7]] }
 };
 const BUILD = {
@@ -83,7 +102,7 @@ const BUILD = {
     k.sheet(rect(2.5, 1.15, 0, -.575), '#C97B3F', { t: .1, p: [0, 2.35, -3.1] }).sheet(rect(2.3, .95, 0, -.475), '#FFF8E6', { t: .06, p: [0, 2.35, -3.03] });
     shelf(k, 2.9, -2.8, 1.7, (x, y, z, w, j) => { const r = seeded(j + 9); for (let q = 0, i = 0; q < w - .1; i++) { const t = .12 + r() * .06; k.box(t, .36, .26, ['#5E9FDB', '#7CCB6A', '#F2A33C', '#E8685C'][(i + j) % 4], { p: [x + q + t / 2, y + .19, z - .05] }); q += t + .02; } }); c.box(2.9, -2.8, .9, .4);
     k.push([-3.05, 0, -2.2], [0, .5, 0]); k.cyl(.05, .06, 1.9, PAPER.bark, { p: [-.75, .95, 0], n: 7 }).cyl(.05, .06, 1.9, PAPER.bark, { p: [.75, .95, 0], n: 7 }).sheet(rect(1.8, 1.2), '#A9764A', { t: .1, p: [0, .72, .05] }).sheet(rect(1.62, 1.02), '#3F6F5B', { t: .06, p: [0, .81, .1] }); [[-.45, 1.35, PAPER.yellow], [.05, 1.3, SNOW], [.5, 1.38, PAPER.pink]].forEach(([x, y, q]) => k.sheet(rect(.36, .4, 0, -.2), q, { t: .02, p: [x, y, .15], r: [0, 0, x * .15] })); k.pop(); c.round(-3.05, -2.2, .7);
-    plant(k, -3.4, 1.1, 1.1); c.round(-3.4, 1.1, .3); if (XMAS) firTree(k, c, 3.2, 1.75); else { plant(k, 3.4, .9); c.round(3.4, .9, .3); } k.push([3.2, 0, -.6], [0, -HALF, 0]); DECOR.bench(k); k.pop(); c.box(3.2, -.6, .35, .95);
+    plant(k, -3.4, 1.1, 1.1); c.round(-3.4, 1.1, .3); if (XMAS) firTree(k, c, 3.2, 1.75); else { plant(k, 3.4, .9); c.round(3.4, .9, .3); } k.push([3.2, 0, -.6], [0, -HALF, 0]); DECOR.bench(k); k.pop(); c.box(3.2, -.6, .35, .95); c.seat('bench', 3.2, -.6, -HALF);
     k.sheet(circle(1.5, 30), '#F9C6DE', { t: .02, p: [0, .015, .9], r: [-HALF, 0, 0], wobble: 0 }).sheet(circle(1.3, 30), '#FFF6E4', { t: .02, p: [0, .025, .9], r: [-HALF, 0, 0], wobble: 0 });
   },
   shop(k, c) {
@@ -109,7 +128,7 @@ const BUILD = {
     counter(k, 0, -1.2, 3.2, '#8C5E3C', '#E3B982'); c.box(0, -1.2, 1.65, .4); k.box(.7, .7, .5, '#B9BDCB', { p: [-1, 1.35, -1.25], bucket: 'crayon' }).ball(.07, PAPER.red, { p: [-1.15, 1.45, -.98], n: 6, m: 5 }).ball(.07, PAPER.yellow, { p: [-.85, 1.45, -.98], n: 6, m: 5 });
     [.4, .8, 1.2].forEach((x, i) => k.cyl(.12, .08, .16, [PAPER.pink, PAPER.sky, PAPER.yellow][i], { p: [x, 1.09, -1.1], n: 9 })); k.cyl(.3, .3, .04, SNOW, { p: [.1, 1.03, -1.1], n: 12 }).cone(.24, .22, '#A8764E', { p: [.1, 1.05, -1.1], n: 8 });
     shelf(k, 0, -2.85, 2.6, (x, y, z, w, j) => { for (let i = 0; i < 6; i++) k.cyl(.11, .08, .18, ['#FFFDF6', '#F9C6DE', '#CFE8F6'][(i + j) % 3], { p: [x + .15 + i * (w - .3) / 5, y + .1, z], n: 9 }); }); c.box(0, -2.85, 1.35, .4);
-    [[-2.4, .7], [2.5, .5]].forEach(([x, z], i) => { k.cyl(.72, .72, .09, '#D9AC73', { p: [x, .78, z], n: 18, bucket: 'crayon' }).cyl(.08, .28, .76, PAPER.bark, { p: [x, .38, z], n: 9 }).cyl(.12, .08, .16, i ? PAPER.sky : PAPER.pink, { p: [x + .2, .9, z + .1], n: 9 }).cyl(.2, .2, .03, SNOW, { p: [x - .25, .84, z], n: 10 }).ball(.1, '#C98A4B', { p: [x - .25, .9, z], s: [1.3, .6, 1], n: 8, m: 5 }); c.round(x, z, .7); [-1, 1].forEach((q) => { k.push([x + q * 1.05, 0, z]); DECOR[i ? 'mushstool' : 'logstool'](k); k.pop(); c.round(x + q * 1.05, z, .25); }); });
+    [[-2.4, .7], [2.5, .5]].forEach(([x, z], i) => { k.cyl(.72, .72, .09, '#D9AC73', { p: [x, .78, z], n: 18, bucket: 'crayon' }).cyl(.08, .28, .76, PAPER.bark, { p: [x, .38, z], n: 9 }).cyl(.12, .08, .16, i ? PAPER.sky : PAPER.pink, { p: [x + .2, .9, z + .1], n: 9 }).cyl(.2, .2, .03, SNOW, { p: [x - .25, .84, z], n: 10 }).ball(.1, '#C98A4B', { p: [x - .25, .9, z], s: [1.3, .6, 1], n: 8, m: 5 }); c.round(x, z, .7); [-1, 1].forEach((q) => { k.push([x + q * 1.05, 0, z]); DECOR[i ? 'mushstool' : 'logstool'](k); k.pop(); c.round(x + q * 1.05, z, .25); c.seat(i ? 'mushstool' : 'logstool', x + q * 1.05, z); }); c.seat('roundtable', x, z, 0, '쿠키 먹기'); });
     plant(k, -3.5, -2.5, 1.2); c.round(-3.5, -2.5, .3); k.sheet(circle(1.2, 26), '#C97B6B', { t: .02, p: [0, .015, .9], r: [-HALF, 0, 0], wobble: 0 });
   },
 
@@ -140,9 +159,9 @@ export function createRoom(id) {
   const plate = new THREE.PlaneGeometry(1, 1); plate.translate(0, .42, 0);
   const show = (item, x, y, z, s) => { const m = new THREE.Mesh(plate, iconMaterial(item)); m.userData.shared = true; m.scale.setScalar(s); m.position.set(x, y, z); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
   function refresh() {
-    const h = house(), next = JSON.stringify(homeOwner ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : TOWN[id] || wing ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
+    const h = house(), next = JSON.stringify(homeOwner ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items, h.data.box], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
     if (group && next === key) return; key = next; clear(); const k = new Kit(), names = []; room.colliders = []; room.spots = []; room.fish = [];
-    const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }) }, icons = [], glass = [];
+    const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label) => room.spots.push({ use, x, z, ry, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
     if (homeOwner) {
       /* look: 인테리어를 바꾸기 전에 입혀 보는 모습 (나한테만 보여요) */
       const d = { lv: 0, paper: 0, floor: 0, curtain: 0, light: 0, items: [], ...(h && h.data), ...(up && h && h.data.up), ...room.look }, L = HOME.light[d.light]; [room.w, room.d] = up ? HOME.upper : HOME.room[d.lv]; const cloth = d.lv === 0;
@@ -150,13 +169,15 @@ export function createRoom(id) {
       const hung = d.items.filter((q) => ITEMS[q[0]].wall), clear = ([x]) => !hung.some((q) => Math.abs(q[1] - x) < (ITEMS[q[0]].w || 1) / 2 + .7);
       shell(k, room.w, room.d, { paper: HOME.paper[d.paper], floor: HOME.floor[d.floor], curtain: HOME.curtain[d.curtain].c, mat: !up, windows: (up ? [[-1.7], [1.7]] : cloth ? [] : d.lv === 1 ? [[-2.5], [2.5]] : [[-4], [0], [4]]).filter(clear) });
       hemi.color.set(L.h[0]); hemi.intensity = L.h[1]; sun.color.set(L.s[0]); sun.intensity = L.s[1]; room.scene.background.set(L.out);
+      room.sets = h ? setsIn((up ? h.data.up : h.data).items) : []; if (room.sets.length && !(room.look && 'light' in room.look)) { const [tone, mix, dim] = MOOD[room.sets[0]], c2 = new THREE.Color(tone); [hemi, sun].forEach((l) => { l.color.lerp(c2, mix); l.intensity = Math.max(.75, l.intensity * dim); }); }
       room.stair = null; if (cloth) tentRoof(k, room.w, room.d, HOME.roof[d.roof || 0]);
       if (up) { attic(k, room.w, room.d); stairwell(k, c, room.w, room.d); } else if (d.lv > 1) stairs(k, c, room.w, room.d);
       if (up || d.lv > 1) { room.stair = { x: room.w / 2 - STAIR.w / 2, z: STAIR.front + .55 }; room.spots.push({ ...room.stair, to: up ? `home:${homeOwner}` : `home:${homeOwner}:2`, h: 1.5, r: 2.3, label: up ? '1층으로 내려가기' : '2층으로 올라가기' }); }
-      d.items.forEach((q) => { if (room.held && q.join() === room.held) return; const [i, x, z, r] = q, [w, dd, l] = sizeOf('decor', { i }), it = ITEMS[i]; if (it.wall) { k.push([x, 0, -room.d / 2 + .03]); DECOR[i](k); k.pop(); return; }
-        if (MOVE[i]) moving.push({ m: MOVE[i], x, z, ry: -angleOf(r) }); k.push([x, 0, z], [0, -angleOf(r), 0]); DECOR[i](k); k.pop(); if (l) room.colliders.push({ x, z, hx: w / 2 - .12, hz: dd / 2 - .12, a: -angleOf(r) }); if (it.use) room.spots.push({ use: i, x, z, h: 1.7, r: .85 + Math.max(w, dd) / 2, label: `${it.name} ${it.use[0]}` }); });
+      d.items.forEach((q) => { if (room.held && q.join() === room.held) return; const [i, x, z, r, tone] = q, [w, dd, l] = sizeOf('decor', { i }), it = ITEMS[i]; if (it.wall) { k.push([x, 0, -room.d / 2 + .03]); tinted(k, DECOR[i], i, tone); k.pop(); return; }
+        if (MOVE[i]) moving.push({ m: MOVE[i], x, z, ry: -angleOf(r) }); k.push([x, 0, z], [0, -angleOf(r), 0]); tinted(k, DECOR[i], i, tone); k.pop(); if (l) room.colliders.push({ x, z, hx: w / 2 - .12, hz: dd / 2 - .12, a: -angleOf(r) }); const todo = doing(i); if (todo) room.spots.push({ use: i, x, z, ry: -angleOf(r), h: SEATS[i] ? 2 : 1.7, r: .85 + Math.max(w, dd) / 2, label: `${it.name} ${todo}` }); });
+      room.chest = null; if (!up && h) { const [n, x, z] = chestAt(room.w, room.d, d.lv, d.items, d.box); room.chest = { n, x, z }; chest(k, x, z, d.lv); c.box(x, z, .48, .3); names.push(['보관 상자', .44, x, [.9, .96, 1.02][d.lv] * .3, z + [.33, .36, .39][d.lv], { size: 62, color: '#5B4636', font: '"Single Day"', weight: 400 }]); room.spots.push({ box: true, x, z, h: 1.5, r: 1.45, label: '보관 상자 열기' }); }
     } else {
-      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: 9, bottom: -9, far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else BUILD[id](k, c);
+      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: 9, bottom: -9, far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else if (GRAND_BUILD[id]) GRAND_BUILD[id]({ k, c, names, room, moving }, { counter, bench: DECOR.bench, chair: DECOR.armchair, air: { ...skyNow(), pile: snowCover() } }); else BUILD[id](k, c);
       if (id === 'office') { const s = stars(); names.push(['종이섬 별점', 1.9, 0, 2.55, -2.97, { size: 58, color: '#2F6FB0' }], ['★'.repeat(s.stars) + '☆'.repeat(5 - s.stars), 2, 0, 2.13, -2.97, { size: 74, color: '#F2A33C' }]); room.board = { x: -2.6, z: -1.5, h: 2.1, r: 1.5, label: '마을 사업 보기' }; }
       if (id === 'shop') { names.push(['곰실 상점', 2.5, 0, 2.7, -2.96, { size: 76, font: '"Single Day"', weight: 400, color: '#B33429' }], ['벽지 · 바닥재', 1.95, -5.08, 2.54, -3.03, { size: 70, font: '"Single Day"', weight: 400, color: '#2F6FB0' }], ['오늘의 반값', 1.85, 5.35, 2.54, -3.03, { size: 74, font: '"Single Day"', weight: 400, color: '#B33429' }]);
         room.spots.push({ aisle: 'wear', x: 2.5, z: -2, h: 2, r: 1.3, label: '물건 구경하기' }, { aisle: 'prop', x: -2.5, z: -2, h: 2, r: 1.3, label: '소품 구경하기' }, { aisle: 'paper', x: -4.9, z: -1.7, h: 2, r: 1.35, label: '벽지 고르기' }, { aisle: 'floor', x: -4.6, z: .5, h: 1.1, r: 1.4, label: '바닥재 고르기' });
@@ -164,26 +185,28 @@ export function createRoom(id) {
       if (id === 'aquarium') room.at = [4.1, 2.5];
     }
     if (!up) room.spots.push({ ...(room.back || { exit: true, label: '밖으로 나가기' }), x: room.outX || 0, z: room.d / 2 - .35, h: 1, r: 1.05 }); if (room.board) room.spots.push(room.board);
+    if (homeOwner) fx.set(room.sets, room.w, room.d);
     group = k.build(); group.traverse((o) => { o.frustumCulled = false; }); room.scene.add(group);
     icons.forEach((q) => show(...q)); if (glass.length) glaze(group, glass); if (id === 'aquarium') fillTanks(group, world.museum, room, text);
     names.forEach((n) => text(...n));
-    movers = moving.map((q) => { const root = new THREE.Group(); root.position.set(q.x, 0, q.z); root.rotation.y = q.ry; group.add(root); return { m: q.m, root, pool: {} }; });
+    movers = moving.map((q) => { const root = new THREE.Group(); root.position.set(q.x, q.y || 0, q.z); root.rotation.y = q.ry; group.add(root); return { m: q.m, root, pool: {}, x: q.x, z: q.z }; });
   }
   /* 명품의 움직이는 부분 (lux.js): 같은 조각은 한 번만 만들고 자리만 바꿔요 */
   function turn(clock) {
-    movers.forEach((q) => { const n = {}; q.m.at(clock, (part, x, y, z, ry = 0, tilt = 0) => {
+    movers.forEach((q) => { const n = {}; q.m.at(clock, (part, x, y, z, ry = 0, tilt = 0, rx = 0) => {
       const list = q.pool[part] = q.pool[part] || [], j = n[part] = (n[part] || 0) + 1; if (list.length < j) { let g; if (list[0]) g = list[0].clone(); else { const k = new Kit(); q.m.parts[part](k); g = k.build(); } q.root.add(g); list.push(g); }
-      list[j - 1].position.set(x, y, z); list[j - 1].rotation.set(0, ry, tilt);
-    }); });
+      list[j - 1].position.set(x, y, z); list[j - 1].rotation.set(rx, ry, tilt);
+    }, 0, q); });
   }
-  refresh();
-  room.refresh = refresh;
-  room.update = (dt, clock) => { if (movers.length) turn(clock); room.fish.forEach((f) => { /* 끝에 닿으면 종이가 돌듯 천천히 뒤집혀요 */ const a = clock * f.v + f.ph, turn = -Math.max(-1, Math.min(1, Math.cos(a) * 9)); f.m.position.x = f.x + Math.sin(a) * f.amp; f.m.position.y = f.y + Math.sin(clock * 1.3 + f.ph) * f.bob; f.m.scale.x = f.s * (Math.abs(turn) < .12 ? .12 : turn); }); if (room.foam) room.foam(clock); };
+  const fx = homeOwner ? createSetFx(room.scene) : null;
+  refresh(); const sky = id === 'spa' ? skyNow() : null, steam = sky && createSteam(room.scene, sky);
+  room.refresh = () => { if (sky) Object.assign(sky, skyNow()); refresh(); };
+  room.update = (dt, clock) => { if (movers.length) turn(clock); room.fish.forEach((f) => { /* 끝에 닿으면 종이가 돌듯 천천히 뒤집혀요 */ const a = clock * f.v + f.ph, turn = -Math.max(-1, Math.min(1, Math.cos(a) * 9)); f.m.position.x = f.x + Math.sin(a) * f.amp; f.m.position.y = f.y + Math.sin(clock * 1.3 + f.ph) * f.bob; f.m.scale.x = f.s * (Math.abs(turn) < .12 ? .12 : turn); }); if (room.foam) room.foam(clock); if (steam) steam(dt, clock); if (fx) fx.update(dt, clock); };
   /* 집 안에 가구를 놓아도 되는지 */
   room.test = (kind, data, x, z, r, self) => {
     const [w, d, l] = footOf(kind, data, r), tip = r > 3 && l < 3 ? (w + d) * .3 - .12 : 0 /* 비스듬하면 모서리가 벽을 뚫지 않게 조금 더 떨어져요 */, h = house(), have = h ? (up ? h.data.up : h.data).items : [], stair = room.stair && room.w / 2 - STAIR.w - .1, rest = have.filter((q) => !self || q.join() !== self.id).map((q) => { const s = footOf('decor', { i: q[0] }, q[3]); return { x: q[1], z: s[2] === 3 ? z : q[2], w: s[0], d: s[1], l: s[2] }; }).filter((q) => q.l === l);
     const cells = [], nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d / .5)), sx = w / nx, sz = d / nz; let why = '';
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = Math.abs(cx) > room.w / 2 - .2 || Math.abs(cz) > room.d / 2 - .1 || tip && (Math.abs(x) + tip > room.w / 2 || Math.abs(z) + tip > room.d / 2) ? '벽에 닿아요' : room.stair && cx > stair && cz < STAIR.front + 1 ? '계단 자리예요' : !up && l === 1 && Math.abs(cx) < .9 && cz > room.d / 2 - 1.1 ? '문 앞은 비워 주세요' : rest.some((q) => Math.abs(q.x - cx) < (q.w + sx) / 2 - .06 && Math.abs(q.z - cz) < (q.d + sz) / 2 - .06) ? (l === 3 ? '다른 벽 장식과 겹쳐요' : '다른 가구와 겹쳐요') : ''; if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]); }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = Math.abs(cx) > room.w / 2 - .2 || Math.abs(cz) > room.d / 2 - .1 || tip && (Math.abs(x) + tip > room.w / 2 || Math.abs(z) + tip > room.d / 2) ? '벽에 닿아요' : room.stair && cx > stair && cz < STAIR.front + 1 ? '계단 자리예요' : room.chest && (l === 1 || l === 2) && Math.abs(cx - room.chest.x) < (CHEST.w + sx) / 2 - .06 && Math.abs(cz - room.chest.z) < (CHEST.d + sz) / 2 - .06 ? '보관 상자 자리예요' : !up && l === 1 && Math.abs(cx) < .9 && cz > room.d / 2 - 1.1 ? '문 앞은 비워 주세요' : rest.some((q) => Math.abs(q.x - cx) < (q.w + sx) / 2 - .06 && Math.abs(q.z - cz) < (q.d + sz) / 2 - .06) ? (l === 3 ? '다른 벽 장식과 겹쳐요' : '다른 가구와 겹쳐요') : ''; if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]); }
     if (!why && !self && have.length >= HOME.items) { why = '가구가 꽉 찼어요'; cells.forEach((c) => { c[4] = false; }); } return { ok: !why, why, cells };
   };
   return room;

@@ -156,6 +156,55 @@ const KINDS = {
         fillInk(g, poly([[146, 382], [254, 382], [262, 430], [138, 430]]), '#4FB38A', 5); fillInk(g, blob(200, 406, 13, 12, 2), '#FFFDF6', 4);
       }
     };
+  },
+  /* 천문대의 부엉: 별 달린 고깔모자와 별무늬 망토 */
+  owl: () => {
+    const feather = '#A98668', tuft = [poly([[106, 214], [92, 138], [172, 180]]), poly([[294, 214], [308, 138], [228, 180]])], cap = poly([[136, 178], [214, 44], [268, 180]]);
+    return {
+      parts: [blob(166, 440, 28, 13, 3), blob(234, 440, 28, 13, 4)].map((path) => ({ path, fill: PAPER.orange })).concat(tuft.map((path) => ({ path, fill: feather })), [{ path: blob(82, 330, 30, 72, 1, .3), fill: '#3E4A8A' }, { path: blob(318, 330, 30, 72, 2, -.3), fill: '#3E4A8A' }, { path: blob(200, 306, 126, 136, 4), fill: feather }, { path: cap, fill: '#3E4A8A' }]),
+      top: [],
+      marks(g) {
+        g.fillStyle = '#F4E2C6'; g.fill(blob(200, 372, 78, 62, 2)); [[-34, 350], [0, 356], [34, 350], [-18, 380], [18, 380], [0, 404]].forEach(([dx, y]) => line(g, [[200 + dx - 9, y], [200 + dx, y + 9], [200 + dx + 9, y]], 4.5, '#B9936F'));
+        [-1, 1].forEach((s) => { fillInk(g, blob(200 + s * 48, 276, 48, 48, s + 3), '#FFF4E2', 5); g.fillStyle = '#F2C14B'; g.fill(blob(200 + s * 44, 278, 27, 27, 2)); g.fillStyle = INK; g.fill(blob(200 + s * 42, 278, 15, 16, 1)); g.fillStyle = '#fff'; g.beginPath(); g.arc(200 + s * 42 + 5, 271, 5.5, 0, 7); g.fill(); g.fillStyle = CHEEK; g.fill(blob(200 + s * 88, 322, 18, 10, s * 2)); });
+        fillInk(g, poly([[186, 296], [214, 296], [200, 322]]), PAPER.orange, 5);
+        /* 망토와 모자 */
+        fillInk(g, poly([[118, 398], [200, 420], [282, 398], [274, 420], [200, 440], [126, 420]]), '#3E4A8A', 5); fillInk(g, blob(200, 420, 13, 13, 1), PAPER.yellow, 5);
+        fillInk(g, poly([[112, 190], [292, 190], [282, 166], [124, 166]]), '#5B6BB8', 6); [[190, 126, 15], [226, 108, 9], [214, 148, 8]].forEach(([x, y, r]) => { const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } g.fillStyle = PAPER.yellow; g.fill(poly(p)); });
+        fillInk(g, blob(214, 48, 15, 15, 4, 0, .08), PAPER.yellow, 5);
+      }
+    };
+  },
+  /* 온천의 둥실: 머리 위에 귤과 수건 */
+  capybara: () => {
+    const c = '#BF8F63';
+    return {
+      parts: [...legs('#A97B52'), { path: blob(118, 190, 24, 22, 1), fill: '#A97B52' }, { path: blob(282, 190, 24, 22, 2), fill: '#A97B52' }, { path: blob(200, 306, 134, 136, 2, 0, .035), fill: c }, { path: blob(200, 132, 32, 30, 3), fill: '#F9A13B' }, { path: poly([[142, 158], [258, 158], [270, 186], [130, 186]]), fill: '#FFFDF6' }],
+      top: [],
+      marks(g) {
+        line(g, [[150, 172], [250, 172]], 5, '#F39BB8'); g.fillStyle = '#4F8A4A'; g.fill(blob(216, 104, 15, 8, 2, -.4)); g.fillStyle = '#FFD08A'; g.fill(blob(190, 124, 7, 5, 1));
+        [[120, 240], [132, 228], [272, 230], [282, 242], [112, 380], [126, 392], [280, 386]].forEach(([x, y]) => line(g, [[x, y], [x + 4, y + 14]], 4.5, '#9A6E48'));
+        g.fillStyle = '#E3BE93'; g.fill(blob(200, 388, 82, 48, 3));
+        /* 졸린 눈, 넓적한 주둥이 */
+        fillInk(g, blob(200, 322, 66, 46, 4), '#D9AE82', 5); [-1, 1].forEach((s) => { line(g, [[200 + s * 74, 268], [200 + s * 58, 276], [200 + s * 42, 270]], 7); g.fillStyle = CHEEK; g.fill(blob(200 + s * 92, 312, 20, 11, s * 2)); g.fillStyle = INK; g.fill(blob(200 + s * 17, 306, 7, 9, s + 2, s * .3)); });
+        line(g, [[180, 336], [190, 342], [200, 334], [210, 342], [220, 336]], 5);
+      }
+    };
+  },
+  /* 공방의 뚝딱: 앞니, 연필, 작업 앞치마, 넓적한 꼬리 */
+  beaver: () => {
+    const c = '#A8744A';
+    return {
+      parts: [{ path: blob(314, 358, 56, 34, 2, -.5), fill: '#7B5A44' }, ...legs('#8C5E3C'), { path: blob(112, 196, 30, 28, 1), fill: c }, { path: blob(288, 196, 30, 28, 2), fill: c }, { path: blob(200, 306, 128, 136, 5), fill: c }],
+      top: [],
+      marks(g) {
+        line(g, [[296, 376], [344, 336]], 4, '#5B3E2C'); line(g, [[312, 386], [356, 350]], 4, '#5B3E2C'); line(g, [[300, 346], [330, 378]], 4, '#5B3E2C');
+        [[112, 196], [288, 196]].forEach(([x, y]) => { g.fillStyle = '#F2C9A0'; g.fill(blob(x, y + 2, 15, 14, x)); }); g.fillStyle = '#F2D5AE'; g.fill(blob(162, 326, 44, 36, 3)); g.fill(blob(238, 326, 44, 36, 4));
+        fillInk(g, poly([[184, 340], [216, 340], [214, 372], [186, 372]]), '#FFFDF6', 5); line(g, [[200, 342], [200, 370]], 4); face(g, 200, 286, 46, 'none'); fillInk(g, blob(200, 312, 17, 12, 1), INK, 4);
+        fillInk(g, poly([[134, 384], [266, 384], [274, 434], [126, 434]]), '#F2B632', 5); fillInk(g, poly([[176, 402], [224, 402], [220, 426], [180, 426]]), '#FFD95A', 4); line(g, [[134, 384], [106, 340]], 6, '#C98A2B'); line(g, [[266, 384], [294, 340]], 6, '#C98A2B');
+        /* 귀에 꽂은 연필 */
+        g.save(); g.translate(262, 176); g.rotate(-.5); fillInk(g, poly([[-46, -9], [34, -9], [34, 9], [-46, 9]]), '#F58FB0', 5); fillInk(g, poly([[34, -9], [56, 0], [34, 9]]), '#F7E1C4', 5); g.fillStyle = INK; g.fill(poly([[48, -3.5], [56, 0], [48, 3.5]])); g.restore();
+      }
+    };
   }
 };
 function shellFriend(skin, shell, light, old) {

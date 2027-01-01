@@ -4,6 +4,7 @@ import { save, addItem, spend, countOf, touch } from './save.js';
 import { me, world, myHouse, siteOf, isOpen, bridges, spanDone, canSpan, addThing, moveThing, edit, setHome } from './net.js';
 import { stars } from './town.js';
 import { riverX } from './land.js';
+import { row } from './dye.js';
 
 const FAIL = { taken: '방금 다른 친구가 먼저 자리를 잡았어요!', limit: '한 사람이 놓을 수 있는 만큼 다 놓았어요', wait: '아직 놓는 중이에요. 잠깐만요!', offline: '지금은 연결이 안 돼요. 잠시 뒤에 다시 해 주세요', no: '지금은 할 수 없어요', full: '섬에 놓을 수 있는 다리를 다 놓았어요', busy: '지금 공사 중인 다리부터 완성해 주세요' };
 export const failText = (r) => FAIL[r] || FAIL.offline;
@@ -41,7 +42,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
         if (res !== 'ok') { tip(failText(res)); audio.nibble(); return false; } audio.pick(); if (h.spot) goalStep('move'); uproot(); if (t.kind === 'house') onHouse(false); return true;
       }
       pay(t, -1); const data = t.kind === 'tree' ? { k: t.data.k } : t.data, res = await addThing(t.kind, data, x, z, r);
-      if (res !== 'ok') { pay(t, 1); tip(failText(res)); audio.nibble(); return false; }
+      if (res !== 'ok') { pay(t, 1); tip(res === 'no' && t.kind === 'site' && TOWN[t.data.f].later ? '아직 섬에 지을 준비가 안 됐어요. 조금만 기다려 주세요!' : failText(res)); audio.nibble(); return false; }
       uproot(); if (t.kind === 'house') onHouse(true); else if (t.kind === 'site') onSite(t.data.f); else if (t.kind === 'bridge') onSpan(t.data.f); else onWork(t.kind); return true;
     },
     erase(h) {
@@ -50,7 +51,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     }
   };
   /* 집 안: 가구 목록을 통째로 바꿔 저장해요 */
-  const handle = (q) => ({ id: q.join(), k: 'decor', data: { i: q[0] }, x: q[1], z: q[2], r: q[3] });
+  const handle = (q) => ({ id: q.join(), k: 'decor', data: q[4] ? { i: q[0], c: q[4] } : { i: q[0] }, x: q[1], z: q[2], r: q[3] });
   /* 지금 있는 층의 꾸밈. 이층집의 2층은 data.up에 따로 적어요 */
   const mine = () => { const h = myHouse(), r = getRoom(); return r && r.up ? h.data.up : h.data; };
   const write = (o) => { const d = myHouse().data, r = getRoom(); return setHome(r && r.up ? { ...d, up: { ...d.up, ...o } } : { ...d, ...o }); };
@@ -80,8 +81,8 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     },
     canMove: () => true, canErase: () => true, whyNot: () => FAIL.no, houseTools: () => [],
     grab: (h) => ({ kind: 'decor', data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
-    async put(t, x, z, r) { const next = [t.data.i, x, z, r]; pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick(); return true; },
-    erase(h) { addItem(h.data.i); store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); } }); }
+    async put(t, x, z, r) { const next = row(t.data.i, x, z, r, t.data.c); pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick(); return true; },
+    erase(h) { addItem(h.data.i); if (h.data.c) tip('가방에 넣으면 칠한 색이 지워져서 원래 색으로 돌아가요'); store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); } }); }
   };
   /* 집 외관 바꾸기: 밖에서 우리 집에 먼저 입혀 보고, 마음에 들면 값을 내고 바꿔요. 가진 디자인과 장식, 첫 무료 이용권은 save.met에 적어요 */
   let face = null; const FACE = { style: 'hs', tile: 'ht', ex: 'hx' }, COLORS = ['roof', 'wall', 'door'];

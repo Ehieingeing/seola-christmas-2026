@@ -30,6 +30,10 @@ export function createSky({ scene, land, few, still }) {
   const LEAVES = few ? 26 : 48, petals = spray(LEAVES), s = new THREE.Shape(); s.moveTo(0, -.12); s.quadraticCurveTo(.12, -.02, 0, .14); s.quadraticCurveTo(-.12, -.02, 0, -.12); const fall = inst(new THREE.ShapeGeometry(s, 5), white, LEAVES); let tinted = '';
   /* 여름밤 반딧불 */
   const FLIES = 26, flies = spray(FLIES), lights = Array.from({ length: FLIES }, () => { const m = new THREE.Sprite(land.heaven.halo.material.clone()); m.material.defines = {}; m.scale.setScalar(.55); m.visible = false; scene.add(m); return m; });
+  /* 별똥별이 쏟아지는 밤: 종이 별이 금빛 꼬리를 달고 하늘을 가로질러요 */
+  const tail = new THREE.PlaneGeometry(1, 1, 8, 1); { const p = tail.attributes.position, c = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) { const q = p.getX(i) + .5; p.setY(i, p.getY(i) * (1 - q * .92)); c.set([1, .93, .68, (1 - q) ** 1.6], i * 4); } tail.setAttribute('color', new THREE.BufferAttribute(c, 4)); }
+  const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? .5 : 1; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  const comets = Array.from({ length: still ? 2 : 6 }, (_, i) => { const g = new THREE.Group(), a = new THREE.Mesh(tail, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide })), b = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: '#FFF3C4', transparent: true, fog: false })); [a, b].forEach((m) => { m.material.defines = { NO_BEND: '' }; m.frustumCulled = false; g.add(m); }); a.scale.set(6.5, .42, 1); a.position.x = 3.25; b.scale.setScalar(.5); b.position.z = .1; g.rotation.z = .33; g.visible = false; land.heaven.group.add(g); return { g, a, b, t: -i * .9 - Math.random() * 2, x: 0, y: 0, v: 1 }; });
   let snow = null, wet = 0, cover = -1, white_ = 0;
   /* 무지개: 색종이 일곱 겹을 실로 매달았어요 */
   const bow = new THREE.Group(); {
@@ -56,6 +60,7 @@ export function createSky({ scene, land, few, still }) {
         if (kind !== tinted) { tinted = kind; const c = new THREE.Color(); petals.forEach((p, i) => fall.setColorAt(i, c.set(FALL[kind][i % FALL[kind].length]))); fall.instanceColor.needsUpdate = true; }
         petals.forEach((p, i) => { p.y -= p.v * dt * .95; p.x += dt * (.7 + Math.sin(clock * .8 + p.ph) * .9); if (p.y < .1) p.y += BOX[1] - 4; o.position.set(wrap(p.x, look.x, BOX[0]), p.y, wrap(p.z, look.z + 2, BOX[2])); o.rotation.set(Math.sin(clock * 1.6 + p.ph) * 1.2, clock * p.v + p.ph, Math.cos(clock * 1.3 + p.ph)); o.scale.setScalar(kind === 'autumn' ? 1.35 : 1); o.updateMatrix(); fall.setMatrixAt(i, o.matrix); }); fall.instanceMatrix.needsUpdate = true;
       }
+      comets.forEach((c) => { if (!air.meteor) { c.g.visible = false; return; } c.t += dt; if (c.t < 0) { c.g.visible = false; return; } if (!c.g.visible) { c.g.visible = true; c.x = -10 + Math.random() * 42; c.y = 3.5 + Math.random() * 4.5; c.v = 12 + Math.random() * 7; } const q = c.t / 1.25, k = Math.sin(Math.min(1, q) * Math.PI); c.g.position.set(c.x - c.v * c.t, c.y - c.v * c.t * .34, -65); c.a.material.opacity = k; c.b.material.opacity = k; c.b.rotation.z = c.t * 6; if (q >= 1) { c.g.visible = false; c.t = -.3 - Math.random() * 3.4; } });
       const glow = air.season === 'summer' && air.night && air.sky !== 'rain'; lights.forEach((m, i) => { m.visible = glow; if (!glow) return; const f = flies[i]; m.position.set(wrap(f.x + Math.sin(clock * .3 + f.ph) * 2, look.x, 30), .7 + f.y * .16 + Math.sin(clock * .9 + f.ph) * .3, wrap(f.z + Math.cos(clock * .26 + f.ph) * 2, look.z + 1, 20)); m.material.opacity = .95 * Math.max(0, Math.sin(clock * 1.5 * f.v + f.ph * 3)); });
     }
   };

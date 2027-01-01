@@ -2,7 +2,7 @@
    cost: 곰실 상점에서 파는 값 (없으면 만들기로만) · make: 만들기 재료 · w, d: 차지하는 칸 · flat: 밟고 다니는 깔개 · wall: 집 안 벽에 거는 것 · use: 집 안에서 써 보기
    명품(lux)은 모양과 움직임이 js/lux.js에 있어요. out: 커서 섬에만 놓아요 · tall: 키 · ride: 탈 수 있어요. 명품의 use는 섬에 놓아도 쓸 수 있고, 반값 행사를 하지 않아요 */
 export const GROUPS = { furn: '가구', prop: '소품', wall: '벽·깔개', yard: '마당', lux: '명품' };
-const G = (group, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind: 'decor', group, ...(group === 'lux' ? { lux: 1 } : {}), ...o }]));
+export const G = (group, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind: 'decor', group, ...(group === 'lux' ? { lux: 1 } : {}), ...o }]));
 
 export const FURNITURE = {
   ...G('furn', {
@@ -121,7 +121,10 @@ export const FURNITURE = {
     carrotrocket: { name: '토밍의 당근 로켓', w: 1.5, d: 1.5, tall: 2.2, event: 1, use: ['출발!', '셋, 둘, 하나... 깡충! 달까지 갈 뻔했어요', 'fire'], note: '달에 사는 토끼 친척을 만나러 갈 거래요.' },
     iceigloo: { name: '뒤뚱네 얼음집', w: 2.5, d: 2, event: 1, use: ['들어가 보기', '펭! 안은 생각보다 따뜻해요', 'cold'], note: '얼음낚시 구멍까지 있는 고급 얼음집이에요. 펭!' },
     cattower: { name: '치즈의 캣타워', w: 1.5, tall: 2.3, event: 1, use: ['쓰다듬기', '고롱고롱... 치즈가 기분 좋대요', 'love'], note: '맨 위 칸은 언제나 치즈 자리다냥.' },
-    cloudbed: { name: '몽글의 구름 침대', w: 2.5, d: 2, tall: 2, event: 1, use: ['눕기', '몽글몽글... 양을 세기도 전에 잠들었어요', 'sleep'], note: '양털과 구름을 반반 섞어 만들었대요.' }
+    cloudbed: { name: '몽글의 구름 침대', w: 2.5, d: 2, tall: 2, event: 1, use: ['눕기', '몽글몽글... 양을 세기도 전에 잠들었어요', 'sleep'], note: '양털과 구름을 반반 섞어 만들었대요.' },
+    owlclock: { name: '부엉 괘종시계', tall: 2.3, event: 1, use: ['시간 보기', '부엉부엉! 별 볼 시간이 다가와요', 'spark'], note: '부엉이 낮잠에서 깨려고 쓰던 시계예요. 그래도 못 깼대요.' },
+    capytub: { name: '둥실 나무 욕조', w: 2, d: 1.5, event: 1, use: ['몸 담그기', '하아아... 아무 생각도 안 나요오', 'steam'], note: '둥실이 온천물을 조금 담아 줬어요오.' },
+    beaverbench: { name: '뚝딱 작업대', w: 2, d: 1, tall: 1.6, event: 1, use: ['뚝딱거리기', '뚝딱뚝딱! 뭔가 근사한 게 될 것 같아요', 'party'], note: '뚝딱이 처음으로 만든 작업대예요. 이빨 자국이 그대로 있어요.' }
   }),
   /* ---------- 탐험 섬 보물 상자에서 나오는 기념품 (trip.js) ---------- */
   ...G('prop', {
@@ -273,6 +276,9 @@ export const STYLE = {
   fishflag: { name: '만선 깃발', kind: 'wear', slot: 'hand', size: 1.35, event: 1, note: '뒤뚱이 월척을 낚은 날에만 흔드는 깃발이에요.' },
   cattoy: { name: '깃털 낚싯대', kind: 'wear', slot: 'hand', size: 1.3, event: 1, note: '흔들면 치즈가 어디서든 달려온다냥.' },
   woolcap: { name: '몽글몽글 털모자', kind: 'wear', slot: 'head', size: 1.3, dy: .06, event: 1, note: '몽글이 직접 깎은 털로 떴어요. 메에~' },
+  starcap: { name: '별지기 고깔모자', kind: 'wear', slot: 'head', size: 1.35, dy: .2, event: 1, note: '부엉이 밤마다 쓰던 모자예요. 별이 조금 묻어 있어요.' },
+  tangerinehat: { name: '머리 위 귤', kind: 'wear', slot: 'head', size: 1, dy: .1, event: 1, note: '천천히 걸으면 안 떨어져요오. 둥실이 비결을 알려 줬어요.' },
+  toyhammer: { name: '뚝딱 망치', kind: 'wear', slot: 'hand', size: 1.2, event: 1, note: '뚝딱이 아기 때 쓰던 망치예요. 두드리면 뿅 소리가 나요.' },
   icecream: { name: '아이스크림', kind: 'wear', slot: 'hand', size: .95, cost: 90, note: '종이라서 안 녹아요.' },
   magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' },
   dragonhorn: { name: '용뿔 머리띠', kind: 'wear', slot: 'head', size: 1.35, dy: .14, event: 1, note: '용왕님께 요리를 열두 번 드리고 받았어요. 간이 딱 맞는 사람의 표시예요.' },

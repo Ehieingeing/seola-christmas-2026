@@ -178,4 +178,4 @@ export const MOVE = {
   }
 };
 /* 사진과 미리보기에는 움직이는 조각도 처음 자리에 같이 그려요 */
-export function still(k, id) { const m = MOVE[id]; if (m) m.at(0, (part, x, y, z, ry = 0, tilt = 0) => { k.push([x, y, z], [0, ry, tilt]); m.parts[part](k); k.pop(); }); }
+export function still(k, id) { const m = MOVE[id]; if (m) m.at(0, (part, x, y, z, ry = 0, tilt = 0, rx = 0) => { if (!m.parts[part]) return; k.push([x, y, z], [rx, ry, tilt]); m.parts[part](k); k.pop(); }); }

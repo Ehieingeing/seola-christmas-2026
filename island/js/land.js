@@ -336,7 +336,7 @@ export class Flock {
     let n = 0;
     this.items.forEach((t) => {
       if (t.hidden || Math.abs(t.x - view.x) > view.half * this.reach || t.z > view.near || t.z < view.far) return;
-      this.o.position.set(t.x, t.y || 0, t.z); this.o.rotation.set(0, t.ry || 0, t.tilt || 0); this.o.scale.setScalar(t.s || 1); if (t.sx) this.o.scale.x *= t.sx; this.o.updateMatrix();
+      this.o.position.set(t.x, t.y || 0, t.z); this.o.rotation.set(t.rx || 0, t.ry || 0, t.tilt || 0, t.rx ? 'YXZ' : 'XYZ'); this.o.scale.setScalar(t.s || 1); if (t.sx) this.o.scale.x *= t.sx; this.o.updateMatrix();
       this.o.matrix.toArray(this.matrix.array, n++ * 16);
     });
     this.count = n; this.matrix.needsUpdate = true;
@@ -470,7 +470,8 @@ export function buildIsland(scene) {
   const wild = {
     beach: slots(26, (x, z) => !inside(GRASS, x, z) && inside(outline(-1.1), x, z) && z > 8 && !wet(x, z, .6) && Math.abs(x) > 2.4 && colliders.every((c) => Math.hypot(x - c.x, z - c.z) > (c.r || 3) + .9)),
     forest: slots(24, (x, z) => x < 9 && z < -10.5 && free(x, z)), meadow: slots(24, (x, z) => x < 10 && z > -9 && free(x, z)), east: slots(24, (x, z) => x > 19 && free(x, z)),
-    dig: slots(30, (x, z) => x < 10 && free(x, z, .7)), bug: slots(30, (x, z) => x < 10 && free(x, z)), ruin: slots(22, (x, z) => x < 10 && free(x, z, .8)), chest: slots(22, (x, z) => x < 10 && free(x, z, .8)), sprout: slots(22, (x, z) => x < 10 && z > -11 && free(x, z, .6))
+    dig: slots(30, (x, z) => x < 10 && free(x, z, .7)), bug: slots(30, (x, z) => x < 10 && free(x, z)), ruin: slots(22, (x, z) => x < 10 && free(x, z, .8)), chest: slots(22, (x, z) => x < 10 && free(x, z, .8)), sprout: slots(22, (x, z) => x < 10 && z > -11 && free(x, z, .6)),
+    flake: slots(28, (x, z) => x < 10 && free(x, z, .6)), stardust: slots(28, (x, z) => x < 10 && free(x, z, .7)), disc: slots(40, (x, z) => x < 10 && free(x, z, .9))
   };
   spare.forEach((c) => colliders.splice(colliders.indexOf(c), 1));
   const heaven = sky(); scene.add(heaven.dome, heaven.group); heaven.sleigh.visible = false;

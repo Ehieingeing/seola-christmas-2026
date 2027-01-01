@@ -12,11 +12,14 @@ import { josa } from './panels.js';
 import { createChatLog, newMark } from './chatlog.js';
 import { petOf } from './pet.js';
 import { titleOf } from './titles.js';
+import { SEATS, TREATS } from './plays.js';
+import { pose, startPose, endPose, freePose, slip, seatWire, readSeat, eating } from './pose.js';
 
 const $ = (id) => document.getElementById(id);
 /* 그림마다 머리 꼭대기와 손 자리가 달라요 (그림 크기에 대한 비율) */
 const ANCHOR = { seola: { head: [.5, .15], hand: [.93, .62] }, puppy: { head: [.5, .18], hand: [.84, .66] }, bird: { head: [.4, .11], hand: [.78, .6] },
   /* 섬 친구들 (크리스마스에 산타 모자를 써요) */
+  owl: { head: [.5, .38] }, capybara: { head: [.5, .36] }, beaver: { head: [.5, .39] },
   bunny: { head: [.5, .4] }, bear: { head: [.5, .37] }, cat: { head: [.5, .39] }, penguin: { head: [.5, .35] }, sheep: { head: [.5, .33] }, squirrel: { head: [.5, .39] }, turtle: { head: [.5, .36] }, turtle2: { head: [.5, .37] }, hedgehog: { head: [.5, .4] } };
 const wearGeo = new THREE.PlaneGeometry(1, 1);
 /* .068: 그림(.05)보다 앞, 건물 뒤 실루엣(.08)보다 뒤. 더 앞에 두면 실루엣이 모자 위에 비쳐요 */
@@ -33,7 +36,7 @@ export function dress(sticker, art, wear) {
   });
 }
 
-export function createSocial({ pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
+export function createSocial({ getSeat, onEat, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -44,7 +47,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {
     if (!isPlaying() || document.hidden) return;
-    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title }, key = JSON.stringify(s);
+    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title, p: getSeat() }, key = JSON.stringify(s);
     const moved = key !== lastSent, gap = !peers.size ? 5 : moved ? .25 : 4;
     if (!force && clock - sentAt < gap) return;
     sentAt = clock; lastSent = key; live.send('s', s);
@@ -74,7 +77,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
     p.sticker.root.visible = near(p); (getRoom() ? getRoom().scene : scene).add(s.root); peers.set(m.id, p); if (near(p)) bits.burst([p.x, 1.2, p.z], 18, ['#FFFDF6', PAPER.yellow, PAPER.sky], { speed: 2.6, life: 1.1 }); onCount(peers.size); return p;
   }
   function leave(id, quiet) {
-    const p = peers.get(id); if (!p) return; peers.delete(id); pets.peer.set(id, null); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
+    const p = peers.get(id); if (!p) return; peers.delete(id); pets.peer.set(id, null); freePose(p.sticker); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
     const i = cast.indexOf(p.sticker); if (i >= 0) cast.splice(i, 1); p.tag.remove(); if (p.bubble) p.bubble.remove(); onCount(peers.size);
     if (!quiet) tip(`${josa(p.name, '이', '가')} 섬을 떠났어요`, 2400);
     if (asker === p) reply(null); refused(p); if (game && game.p === p) endGame(`${josa(p.name, '이', '가')} 섬을 떠나서 가위바위보가 끝났어요`);
@@ -162,6 +165,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
     if (m.t === 's') {
       const isNew = !p; if (!p) { p = arrive(m); if (!p) return; }
       const x = num(m.x), z = num(m.z), r = line(m.r, 24); if (r !== p.room || Math.hypot(x - p.tx, z - p.tz) > 9) { p.x = x; p.z = z; p.room = r; }
+      const seat = readSeat(m.p), now_ = p.sticker.pose; if (!seat) endPose(p.sticker); else if (!now_ || seatWire(now_).join() !== seatWire(seat).join()) { endPose(p.sticker); startPose(p.sticker, seat, isNew ? { x: seat.x, y: 0, z: seat.z } : null); }
       Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16) });
       const name = line(m.n, TEXT.name) || CAST[p.who].name, title = titleOf(m.ti); if (name !== p.name || title !== p.titled) { p.name = name; p.titled = title; p.title = title ? m.ti : ''; p.tag.replaceChildren(...(title ? [Object.assign(document.createElement('i'), { textContent: title })] : []), name); }
       const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a));
@@ -172,6 +176,7 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
     if (m.t === 'say') { if (clock - p.said < .6) return; p.said = clock; if (typeof m.e === 'string') { emote(p, p.sticker, p, m.e, m.k); return; } const text = line(m.v, TEXT.chat); if (text) { log.add(p.who, p.name, text, m.k); if (!near(p)) return;      /* 다른 곳에 있는 친구의 말은 기록에만 남아요 */
       bubble(p, text, 3200 + text.length * 110); p.sticker.talking = Math.min(2, text.length * .09); for (let i = 0; i < Math.min(5, text.length); i++) setTimeout(() => audio.blip(CAST[p.who].pitch), i * 90); } return; }
     if (m.t === 'steal') { const id = typeof m.i === 'string' && Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'crop' ? m.i : null; if (id && line(m.o, 16) === me.id && clock - (p.stole || -99) > 1) { p.stole = clock; audio.nibble(); tip(`앗! ${josa(p.name, '이', '가')} 우리 밭에서 ${josa(ITEMS[id].name, '을', '를')} 서리해 갔어요!`, 4200); } return; }
+    if (m.t === 'eat') { const id = typeof m.i === 'string' && (Object.hasOwn(TREATS, m.i) || Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'food') ? m.i : null; if (id && near(p) && !p.sticker.meal) onEat(p, id); return; }
     if (m.t === 'fire') { if (clock - (p.fired || -99) > 8) { p.fired = clock; onFire(p.name); } return; }
     if (m.to !== me.tab) return;
     if (m.t === 'five') { five(p); tip(`${josa(p.name, '이', '가')} 하이파이브!`, 2200); }
@@ -234,17 +239,17 @@ export function createSocial({ pets, scene, art, cast, pos, vel, project, audio,
   function update(dt, time) {
     clock += dt; if (mine !== getPlayer()) mine = getPlayer(); if (mine) dress(mine, art[save.who], save.wear);
     tell(false); taken.length = 0;
-    if (self.bubble && mine) float(self.bubble, pos.x, mine.info.height + (save.wear.head ? .85 : .4), pos.z, 0);
+    if (self.bubble && mine) { const at = mine.root.position; float(self.bubble, at.x, (mine.pose ? at.y : 0) + mine.info.height + (save.wear.head ? .85 : .4), at.z, 0); }
     peers.forEach((p) => {
       if (clock - p.heard > 14) { leave(p.id); return; }
       const r = getRoom(), home = r ? r.scene : scene; pets.peer.step(p.id, dt, time, p, near(p)); if (!near(p)) { p.sticker.root.visible = false; p.tag.style.visibility = 'hidden'; if (p.bubble) { p.bubble.remove(); p.bubble = null; } p.x = p.tx; p.z = p.tz; return; }
       if (p.sticker.root.parent !== home) home.add(p.sticker.root); p.sticker.root.visible = true;
       const lead = Math.min(.3, clock - p.at), gx = p.tx + p.vx * lead, gz = p.tz + p.vz * lead, k = 1 - Math.exp(-dt * 9), bx = p.x, bz = p.z;
       p.x += (gx - p.x) * k; p.z += (gz - p.z) * k; const dx = (p.x - bx) / Math.max(dt, .001), sp = Math.hypot(dx, (p.z - bz) / Math.max(dt, .001));
-      p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 14); p.sticker.update(dt, sp > .5 ? sp : 0, dx / 5, time); p.sticker.root.position.set(p.x, p.y, p.z); p.spot.x = p.x; p.spot.z = p.z;
-      const top = p.sticker.info.height + (p.sticker.wearing && p.sticker.wearing.length ? .75 : .35); place(p.tag, p.x, top, p.z); if (p.bubble) float(p.bubble, p.x, top, p.z, 30);
+      const s = p.sticker, sat = s.pose; p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 14); s.update(dt, sp > .5 && !sat ? sp : 0, dx / 5, time); if (sat) { sat.y = groundY(sat.x, sat.z); pose(s, dt, time); sat.landed = 0; } else { s.root.position.set(p.x, p.y, p.z); slip(s, dt); } eating(s, dt); const at = s.root.position; p.spot.x = at.x; p.spot.z = at.z;
+      const top = (sat ? at.y : 0) + s.info.height * (sat ? SEATS[sat.id].kind === 'lie' ? .55 : .9 : 1) + (s.wearing && s.wearing.length ? .75 : .35); place(p.tag, at.x, top, at.z); if (p.bubble) float(p.bubble, at.x, top, at.z, 30);
     });
 
   }
-  return { update, peers, toggle, say, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room, title: p.title })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
+  return { update, peers, toggle, say, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room, title: p.title, pose: p.sticker.pose ? p.sticker.pose.id : '' })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
 }

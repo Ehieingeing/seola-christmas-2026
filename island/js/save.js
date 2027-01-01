@@ -1,5 +1,5 @@
 /* 저장: 캐릭터마다 이 기기에 바로 저장해요. 서버에 올리고 이어받는 일은 sync.js가 해요 */
-import { BAG, ITEMS, inStash } from './data.js';
+import { BAG, BOX, ITEMS, inStash } from './data.js';
 
 const params = new URLSearchParams(location.search);
 export const here = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -17,7 +17,7 @@ const CUT = 'cut27';
 export function trimCoins(s) { if (s.met[CUT]) return 0; const had = s.coins; s.met[CUT] = 1; s.coins = Math.floor(had / 3); return had; }
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, title: '', pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, luck: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, title: '', box: [], pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -33,8 +33,9 @@ export function clean(raw) {
   Object.entries(obj(raw.stash)).forEach(([id, n]) => { if (own(id) && num(n, 0)) s.stash[id] = num(n, 0, 999); });
   ['head', 'hand'].forEach((k) => { const id = obj(raw.wear)[k]; if (own(id) && ITEMS[id].slot === k) s.wear[k] = id; });
   Object.entries(obj(raw.visit)).slice(-30).forEach(([k, v]) => { if (typeof v === 'string') s.visit[k] = v.slice(0, 10); });
-  s.boost = num(raw.boost, 0, 1e14); s.kit = num(raw.kit, 0, 1); s.star = Math.max(1, num(raw.star, 1, 5)); if (typeof obj(raw.errand).day === 'string') s.errand = { day: raw.errand.day.slice(0, 8), done: (Array.isArray(raw.errand.done) ? raw.errand.done : []).filter((id) => typeof id === 'string').slice(0, 3) };
-  s.bag = (Array.isArray(raw.bag) ? raw.bag : []).filter((b) => b && Object.hasOwn(ITEMS, b.id) && !inStash(b.id) && num(b.n, 0) > 0).slice(0, BAG.size[s.cap]).map((b) => ({ id: b.id, n: num(b.n, 1, BAG.stack) }));
+  s.boost = num(raw.boost, 0, 1e14); s.luck = num(raw.luck, 0, 1e14); s.kit = num(raw.kit, 0, 1); s.star = Math.max(1, num(raw.star, 1, 5)); if (typeof obj(raw.errand).day === 'string') s.errand = { day: raw.errand.day.slice(0, 8), done: (Array.isArray(raw.errand.done) ? raw.errand.done : []).filter((id) => typeof id === 'string').slice(0, 3) };
+  const pack = (list, max) => (Array.isArray(list) ? list : []).filter((b) => b && Object.hasOwn(ITEMS, b.id) && !inStash(b.id) && num(b.n, 0) > 0).slice(0, max).map((b) => ({ id: b.id, n: num(b.n, 1, BAG.stack) }));
+  s.bag = pack(raw.bag, BAG.size[s.cap]); s.box = pack(raw.box, Math.max(...BOX));
   Object.entries(obj(raw.seen)).forEach(([id, v]) => { if (Object.hasOwn(ITEMS, id)) s.seen[id] = { n: num(obj(v).n, 1), max: num(obj(v).max, 0, 999) }; });
   ['next', 'wild', 'met', 'goals', 'count'].forEach((k) => { s[k] = { ...obj(raw[k]) }; });
   if (Array.isArray(raw.pos) && raw.pos.length === 2 && raw.pos.every(Number.isFinite)) s.pos = raw.pos;
@@ -113,4 +114,18 @@ export function spend(id, n = 1) {
   for (let i = save.bag.length - 1; i >= 0 && n > 0; i--) if (save.bag[i].id === id) n -= takeItems(i, n);
   return true;
 }
+
+/* ---------- 집 보관 상자. 가방에서 칸을 차지하는 물건만 넣어요. max는 집 크기에 따라 다른 칸 수 (data.js의 BOX) ---------- */
+export const inBox = (id) => save.box.reduce((t, b) => t + (b.id === id ? b.n : 0), 0);
+function fillUp(list, max, id, n) {
+  let put = 0; list.forEach((b) => { if (b.id !== id || put >= n) return; const k = Math.min(BAG.stack - b.n, n - put); b.n += k; put += k; });
+  while (put < n && list.length < max) { const k = Math.min(BAG.stack, n - put); list.push({ id, n: k }); put += k; } return put;
+}
+function takeOff(list, id, n) { for (let i = list.length - 1; i >= 0 && n > 0; i--) if (list[i].id === id) { const k = Math.min(n, list[i].n); list[i].n -= k; n -= k; if (!list[i].n) list.splice(i, 1); } }
+/* 넣기와 꺼내기: 실제로 옮긴 개수를 돌려줘요 */
+export function putIn(id, n, max) { if (inStash(id)) return 0; const k = fillUp(save.box, max, id, Math.min(n, countOf(id))); takeOff(save.bag, id, k); touch(); return k; }
+export function takeOut(id, n) { const k = fillUp(save.bag, slots(), id, Math.min(n, inBox(id))); takeOff(save.box, id, k); touch(); return k; }
+/* 만들기에서는 상자에 넣어 둔 재료도 함께 세고, 가방에 있는 것부터 써요 */
+export const stockOf = (id) => countOf(id) + inBox(id);
+export function useUp(id, n = 1) { if (stockOf(id) < n) return false; const k = Math.min(n, countOf(id)); if (k) spend(id, k); if (n > k) { takeOff(save.box, id, n - k); touch(); } return true; }
 

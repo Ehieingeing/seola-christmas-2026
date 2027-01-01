@@ -19,6 +19,10 @@ export const TITLES = {
   explorer: { name: '섬 탐험가', icon: 'explorerhat', need: 5, text: '탐험 섬에 5번 다녀오기', n: (s) => s.met.trips || 0 },
   flyer: { name: '재채기 비행사', icon: 'whalespout', need: 900, text: '고래 재채기로 900 m 넘게 날기', n: (s) => s.met.wb || 0 },
   seaguest: { name: '용궁 손님', icon: 'conchbread', need: 5, text: '용왕님께 요리 5번 드리기', n: (s) => s.met.sv || 0 },
+  birder: { name: '새 박사', icon: 'whiteeye', need: 12, text: '새 12가지 관찰하기', n: (s) => found(s, 'bird') },
+  stargazer: { name: '별지기', icon: 'observatory', need: 10, text: '별자리 10가지 잇기', n: (s) => found(s, 'sign') },
+  snowman: { name: '눈 결정 수집가', icon: 'f-star', need: 12, text: '눈 결정 12가지 모두 모으기', n: (s) => found(s, 'flake') },
+  dj: { name: '섬 디제이', icon: 'recordrack', need: 8, text: '음반 8장 찾기', n: (s) => found(s, 'song') },
   friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length }
 };
 export const titleOf = (id) => (typeof id === 'string' && Object.hasOwn(TITLES, id) ? TITLES[id].name : '');

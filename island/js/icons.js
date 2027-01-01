@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { fishArt } from './fish.js';
 import { relicArt } from './relicart.js';
+import { plentyArt } from './plentyart.js';
+import { treatArt } from './treatart.js';
 
 const INK = '#4A372B', S = 128;
 const P = (d) => new Path2D(d);
@@ -118,7 +120,7 @@ const ART = {
   coin(g) { ink(g, 'M50 8 Q84 26 78 62 Q70 90 50 94 Q30 90 22 62 Q16 26 50 8Z', '#B97B47'); ['M28 34 Q50 48 72 34', 'M22 50 Q50 66 78 50', 'M24 66 Q50 82 76 66', 'M50 12 V92'].forEach((d) => ink(g, d, null, 3.4)); [[38, 28], [62, 28], [34, 46], [64, 46], [38, 64], [62, 64]].forEach(([x, y]) => dot(g, x, y, 2.6, '#EFC48C')); }
 };
 
-Object.assign(ART, fishArt({ P, ink, dot, oval, shine, fish, INK }), relicArt({ P, ink, dot, oval, shine, INK }));
+Object.assign(ART, fishArt({ P, ink, dot, oval, shine, fish, INK }), relicArt({ P, ink, dot, oval, shine, INK }), plentyArt({ P, ink, dot, oval, shine, INK }), treatArt({ P, ink, dot, oval, shine, INK }));
 
 /* 씨앗 봉투와 묘목 화분은 자란 모습을 작게 그려 넣어요 */
 ['carrot', 'strawberry', 'tomato', 'pumpkin'].forEach((c) => { ART[`s-${c}`] = (g) => { ink(g, 'M18 12 L26 18 L34 12 L42 18 L50 12 L58 18 L66 12 L74 18 L82 12 V94 H18Z', '#FFF3D0'); ink(g, 'M18 76 H82 V94 H18Z', '#7CCB6A'); g.save(); g.translate(26, 26); g.scale(.48, .48); ART[c](g); g.restore(); }; });
@@ -169,6 +171,9 @@ ART.honeyhat = (g) => { ink(g, 'M20 80 Q12 44 28 26 H72 Q88 44 80 80 Q50 94 20 8
 ART.bigstamp = (g) => { ink(g, 'M40 8 H60 Q70 22 58 34 L60 56 H40 L42 34 Q30 22 40 8Z', '#C98A4B'); ink(g, 'M22 56 H78 L82 76 H18Z', '#A9764A'); ink(g, 'M16 76 H84 V88 H16Z', '#E8483C'); shine(g, 'M42 16 Q40 24 46 30'); ink(g, 'M50 62 q-9 -5 -9 1 q0 6 9 10 q9 -4 9 -10 q0 -6 -9 -1Z', '#FFE9C9', 2.5); };
 ART.explorerhat = (g) => { ink(g, oval(50, 68, 47, 15), '#C9B27A'); ink(g, 'M22 66 Q20 22 50 20 Q80 22 78 66 Q50 76 22 66Z', '#E3CF9A'); ink(g, 'M22 54 Q50 66 78 54 L78 65 Q50 77 22 65Z', '#7A5238', 3.5); ink(g, 'M50 20 V58 M36 24 Q32 40 33 57 M64 24 Q68 40 67 57', null, 2.5); ink(g, oval(50, 19, 5, 4), '#C9B27A', 3); ink(g, 'M41 62 q-7 -4 0 -10 q8 -2 9 5 q-1 7 -9 5Z', '#A8DCF7', 3); };
 ART.snorkel = (g) => { ink(g, 'M86 62 Q98 60 94 40 L92 8', null, 13); g.strokeStyle = '#FF9F43'; g.lineWidth = 7; g.stroke(P('M86 62 Q98 60 94 40 L92 8')); ink(g, 'M4 46 H16 V60 H4Z M80 46 H92 V60 H80Z', '#5B6070', 3); ink(g, 'M12 38 Q12 30 22 30 H74 Q84 30 84 38 V62 Q84 74 72 74 H62 Q54 74 50 66 H46 Q42 74 34 74 H24 Q12 74 12 62Z', '#FFCF33'); ink(g, 'M20 44 Q20 38 27 38 H69 Q76 38 76 44 V58 Q76 66 68 66 H62 Q56 66 53 58 H43 Q40 66 34 66 H28 Q20 66 20 58Z', '#A8DCF7', 3); shine(g, 'M28 46 L38 46'); shine(g, 'M27 53 L31 53'); };
+ART.starcap = (g) => { ink(g, 'M14 82 L54 6 L86 82Z', '#3E4A8A'); ink(g, 'M6 82 Q50 62 94 82 Q92 96 50 94 Q8 96 6 82Z', '#5B6BB8'); [[46, 52, 9], [62, 70, 7], [34, 72, 6], [55, 32, 5]].forEach(([x, y, r]) => { g.save(); g.translate(x, y); ink(g, 'M0 -10 L3 -3 L10 -3 L4.5 1.5 L6.5 9 L0 4.5 L-6.5 9 L-4.5 1.5 L-10 -3 L-3 -3Z'.replace(/-?\d+(\.\d+)?/g, (n) => (n * r / 10).toFixed(2)), '#FFE27A', 2); g.restore(); }); ink(g, oval(54, 9, 7, 7), '#FFCF33', 3); };
+ART.tangerinehat = (g) => { ink(g, 'M12 78 Q50 62 88 78 L86 92 Q50 78 14 92Z', '#FFFDF6'); g.strokeStyle = '#F39BB8'; g.lineWidth = 4; g.stroke(P('M18 84 Q50 70 82 84')); ink(g, oval(50, 48, 30, 27), '#F9A13B'); ink(g, 'M50 22 Q62 4 78 12 Q72 28 50 22Z', '#5DAF55', 3.5); ink(g, oval(50, 23, 4, 3), '#3F7A3C', 2.5); dot(g, 40, 54, 2.2, '#E08420'); dot(g, 58, 60, 2.2, '#E08420'); dot(g, 62, 44, 2.2, '#E08420'); shine(g, 'M30 44 Q32 34 40 30'); };
+ART.toyhammer = (g) => { g.save(); g.translate(50, 52); g.rotate(.5); ink(g, 'M-6 -14 H6 V44 H-6Z', '#F2B66B'); ink(g, 'M-32 -36 H32 V-8 H-32Z', '#E8685C'); ink(g, 'M-40 -40 H-28 V-4 H-40Z', '#FFCF33'); ink(g, 'M28 -40 H40 V-4 H28Z', '#FFCF33'); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3.5; g.stroke(P('M-18 -34 V-10 M-6 -34 V-10 M6 -34 V-10 M18 -34 V-10')); ink(g, 'M-7 34 H7 V46 H-7Z', '#4F8AC8', 3); g.restore(); };
 ART.teacup = (g) => { ink(g, oval(48, 84, 38, 9), '#C9DDB4'); ink(g, oval(78, 56, 13, 13), null, 10); g.strokeStyle = '#8FB8A0'; g.lineWidth = 5; g.stroke(oval(78, 56, 13, 13)); ink(g, 'M18 40 H78 Q78 80 58 82 H38 Q18 80 18 40Z', '#8FB8A0'); ink(g, oval(48, 40, 30, 8), '#C98A4B', 3.5); petals(g, 5, 48, 62, 6, 5, 4, '#FFFDF6'); dot(g, 48, 62, 3.4, '#FFCF33'); ink(g, 'M36 28 Q30 20 37 13 M50 28 Q44 18 52 9 M63 28 Q58 20 65 13', null, 3.4); };
 ART.bunnyears = (g) => { ink(g, 'M8 88 Q50 60 92 88', null, 11); g.strokeStyle = '#F39BB8'; g.lineWidth = 6; g.stroke(P('M8 88 Q50 60 92 88')); ink(g, 'M36 78 Q14 52 20 16 Q26 2 36 14 Q50 40 48 74Z', '#FFFDF6'); ink(g, 'M38 68 Q24 48 27 24 Q31 18 35 24 Q43 44 42 68Z', '#F9C7D5', 2.5); ink(g, 'M52 74 Q50 40 64 14 Q74 2 80 16 Q84 32 74 40 Q84 44 88 52 Q78 58 66 48 Q66 66 64 78Z', '#FFFDF6'); ink(g, 'M57 66 Q56 44 66 24 Q71 18 73 24 Q74 34 66 42 Q62 54 61 67Z', '#F9C7D5', 2.5); };
 ART.fishflag = (g) => { ink(g, 'M20 6 V96', null, 10); g.strokeStyle = '#D9A15E'; g.lineWidth = 5; g.stroke(P('M20 6 V96')); ink(g, oval(20, 7, 6, 6), '#FFCF33', 3); ink(g, 'M23 14 Q44 4 62 14 Q80 24 96 14 V58 Q80 68 62 58 Q44 48 23 58Z', '#E8483C'); g.save(); g.translate(33, 13); g.scale(.55, .5); fish('#FFFDF6', '#FFE9C9', { fat: 1, fin: '#FFCF33' })(g); g.restore(); };

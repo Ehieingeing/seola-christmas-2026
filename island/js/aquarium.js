@@ -52,7 +52,7 @@ export function buildHall(k, c, { counter, plant, bench }) {
   [[-3, '#F2705E', 1], [-1.4, '#F7B23C', .8], [1.9, '#B07BE0', .95], [3.1, '#F2705E', .85]].forEach(([a, q, s], i) => coral(k, ...at('reef', a, -.55 + (i % 2) * .2), s, q)); [[-2.2, '#F58FB0', .7], [.4, '#8FD88A', .8], [2.6, '#FFCF6B', .6]].forEach(([a, q, s]) => fan(k, ...at('reef', a, -.72), s, q)); anemone(k, ...at('reef', -.5, .15), 1, '#E888B0'); anemone(k, ...at('reef', 1.1, .3), .8, '#9BD88F');
   /* 안내대, 바다를 바라보는 긴 의자, 화분, 바닥의 물결 무늬 */
   counter(k, 4.1, 3.4, 2, '#5E9FDB'); c.box(4.1, 3.4, 1.05, .4); k.cyl(.2, .16, .24, '#E6F4FC', { p: [3.5, 1.13, 3.4], n: 12 }).cyl(.17, .15, .14, '#7CC4EC', { p: [3.5, 1.12, 3.4], n: 12, bucket: 'glow' }).box(.5, .04, .36, SNOW, { p: [4.5, 1.04, 3.4], r: [0, .2, 0] });
-  [-3, 3].forEach((x) => { k.push([x, 0, -.9], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.9, .95, .35); });
+  [-3, 3].forEach((x) => { k.push([x, 0, -.9], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.9, .95, .35); c.seat('bench', x, -.9, Math.PI); });
   [[-16.2, 5.4], [16.2, 5.4], [-5.4, 5.4], [7.2, 5.2]].forEach(([x, z]) => { plant(k, x, z, 1.25); c.round(x, z, .32); });
   [['#A9CCE6', 5.2, 3.1], ['#C3DDF0', 4.5, 2.5]].forEach(([q, a, b], i) => { const p = []; for (let j = 0; j < 48; j++) { const t = j / 48 * 6.283, r = 1 + Math.sin(t * 12) * .03; p.push([Math.cos(t) * a * r, Math.sin(t) * b * r]); } k.sheet(p, q, { t: .02, p: [0, .012 + i * .01, .2], r: [-HALF, 0, 0], wobble: 0 }); });
   [-10, 10].forEach((x) => [[-2.4, 4.6], [0, 5], [2.4, 4.6]].forEach(([a, z], i) => k.sheet(circle(.34 + (i % 2) * .14, 18), '#C3DDF0', { t: .02, p: [x + a, .014, z], r: [-HALF, 0, 0], wobble: 0 })));

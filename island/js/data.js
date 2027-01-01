@@ -2,6 +2,10 @@
 import { FURNITURE, SURFACE, STYLE, SNACK, OLD_GROUP, PAPERS, FLOORS } from './goods.js';
 import { FISH } from './fish.js';
 import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './relics.js';
+import { PLENTY, PLENTY_KINDS, FLAKES } from './plenty.js';
+import { SIGNS } from './signs.js';
+export { BIRDS, FLAKES, MATS, SONGS, WORKS, PAINTS, PAINT_LIST, PLAYERS, SETS, setOf, setsIn } from './plenty.js';
+export { SIGNS, NEXT_SEASON, chart } from './signs.js';
 export { GROUPS } from './goods.js';
 export { CATCH, WATERS } from './fish.js';
 export { WINGS, DINOS, GROW, SPRINKLE, DIG_FOSSIL, MINERALS, FINDS, bonesOf } from './relics.js';
@@ -123,12 +127,15 @@ export const ITEMS = {
   't-pine': { name: '소나무 묘목', kind: 'sapling', tree: 'pine', note: '심으면 3분 만에 쑥쑥 자라요.' }
 };
 Object.entries(OLD_GROUP).forEach(([id, g]) => { ITEMS[id].group = g; });
-Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE);
+Object.values(SIGNS).forEach((s) => { s.when = 'night'; });
+Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE, PLENTY, SIGNS);
 /* 도감에 올라가는 것 (씨앗과 묘목, 벽지와 바닥, 며칠 동안만 받는 물건은 빼요) */
-Object.assign(KINDS, NEW_KINDS);
-export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery'].includes(ITEMS[id].kind) && !ITEMS[id].event);
+Object.assign(KINDS, NEW_KINDS, PLENTY_KINDS);
+export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery', 'mat'].includes(ITEMS[id].kind) && !ITEMS[id].event);
+/* 새와 별자리, 음반은 들고 다니지 않고 도감에만 적어요. 눈 결정과 재료는 가방 칸을 차지하지 않아요 */
+export const SEEN_ONLY = ['bird', 'sign', 'song'];
 export const isKeepsake = (id) => KEEPSAKE.includes(ITEMS[id].kind);
-export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'floor', 'grocery', ...KEEPSAKE].includes(ITEMS[id].kind);
+export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'floor', 'grocery', 'flake', 'mat', ...SEEN_ONLY, ...KEEPSAKE].includes(ITEMS[id].kind);
 
 /* ---------- 마을 꾸미기 ---------- */
 /* 밭: 물을 한 번 주면 남은 시간이 절반이 돼요. sec는 심고 나서 다 자랄 때까지(초) */
@@ -173,7 +180,11 @@ export function sizeOf(kind, data = {}) {
 export const TOWN = {
   museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: Object.values(WINGS).flatMap((w) => w.kinds), note: '화석관, 역사 수집품관, 식물원, 식품관을 함께 채우고, 역사관에서 공부도 해요.' },
   aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.' },
-  cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' }
+  cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' },
+  /* 아래 셋은 design/supabase-plenty.sql을 실행한 다음부터 지을 수 있어요 */
+  workshop: { name: '비버 공방', cost: 4000, steps: [100, 1000], later: 1, w: 6, d: 5, keeper: 'beaver', note: '나뭇가지로 판자를, 꽃으로 물감을 만들어요. 물감으로 집에 놓은 가구의 색을 바꿔요.' },
+  spa: { name: '종이섬 온천', cost: 6000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'capybara', note: '친구들과 따끈한 물에 몸을 담가요. 눈 오는 날에는 더 근사해요.' },
+  observatory: { name: '별빛 천문대', cost: 8000, steps: [100, 1000], later: 1, w: 6, d: 5.5, keeper: 'owl', note: '맑은 밤에 망원경으로 별자리 스무 가지를 이어요. 별 조각도 나와요.' }
 };
 /* 다리 놓기 사업: 동쪽 다리가 놓인 다음, 강 어디에나 더 놓을 수 있어요. 아주 비싸서 다 같이 모아요. cost는 design/supabase-bridge.sql의 island_bridge와 같아야 해요. rise: 가운데가 솟은 높이 */
 export const BRIDGES = {
@@ -184,6 +195,8 @@ export const BRIDGES = {
 };
 /* 섬에 놓을 수 있는 다리 수(동쪽 다리는 빼고)와 한꺼번에 공사할 수 있는 수, 다리 사이의 거리 */
 export const SPANS = { max: 4, works: 2, gap: 4 };
+/* 온천 매점 값과, 몸을 담그면 물고기가 잘 따라오는 시간(분). more: 같이 담근 친구 한 명마다 늘어나는 시간 */
+export const SPA = { menu: { 't-milk': 20, 't-egg': 20, 't-sikhye': 25 }, soak: 15, luck: 15, more: 5 };
 export const TEA = { price: 30, sec: 240 };
 /* 풍차 방앗간 대회. medals: 한 번에 at점을 넘으면 받는 상품(한 번씩) · rank: 하루 1·2·3등 솔방울 · cup: 첫 우승 상품 · paid: 하루에 솔방울을 받는 판 수 */
 export const MILL = {
@@ -273,12 +286,16 @@ export const WILD = {
   bug: { max: 3, every: 150, contest: { max: 5, every: 10 }, pick: BUGS },   /* contest: 곤충 대회 날 */
   ruin: { max: 1, every: 720, pick: [['mound', 1]] },       /* 옛 터: 삽으로 파면 한국사 유물 */
   chest: { max: 1, every: 720, pick: [['oldbox', 1]] },    /* 낡은 궤짝: 근현대사 */
-  sprout: { max: 1, every: 720, pick: [['pouch', 1]] }      /* 모종 주머니: 식물원 꽃과 나무 */
+  sprout: { max: 1, every: 720, pick: [['pouch', 1]] },     /* 모종 주머니: 식물원 꽃과 나무 */
+  flake: { max: 3, every: 120, when: 'snow', pick: Object.entries(FLAKES).map(([id, f]) => [id, f.luck]) },    /* 눈 결정: 눈 오는 날에만 */
+  stardust: { max: 3, every: 90, when: 'meteor', pick: [['stardust', 1]] }      /* 별 조각: 별똥별이 쏟아지는 밤에만 */
 };
 export const REGROW = { tree: 15 * 60, pine: 5 * 60, rock: 15 * 60 };   /* 초 */
 
 /* size: 저장된 값(cap)마다 실제 칸 수. 전에 주머니를 산 사람도 그대로 늘어나요 */
 export const BAG = { start: 16, stack: 10, size: { 16: 40, 24: 60, 36: 80 } };
+/* 집 보관 상자의 칸 수: 텐트, 종이집, 이층집. 집에서 주인만 열 수 있어요 (bag.js의 box) */
+export const BOX = [40, 80, 120];
 /* 곰실 상점: 도구. 나머지 물건은 goods.js에서 cost가 있는 것들이에요 */
 export const SHOP = [
   { id: 'bag1', name: '가방 주머니', price: 250, note: '가방이 40칸에서 60칸으로 늘어나요.', has: (s) => s.cap >= 24, buy: (s) => { s.cap = 24; } },
@@ -314,7 +331,8 @@ export const GOALS = [
 
 /* 건물을 지키는 친구들 (그림은 js/villagers.js) */
 export const KEEPERS = {
-  squirrel: { name: '다람', height: 1.75, pitch: 820 }, turtle: { name: '느루', height: 1.75, pitch: 260 }, turtle2: { name: '바루', height: 1.7, pitch: 480 }, hedgehog: { name: '도치', height: 1.6, pitch: 380 }
+  squirrel: { name: '다람', height: 1.75, pitch: 820 }, turtle: { name: '느루', height: 1.75, pitch: 260 }, turtle2: { name: '바루', height: 1.7, pitch: 480 }, hedgehog: { name: '도치', height: 1.6, pitch: 380 },
+  owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }
 };
 /* 마을사무소에서 처음 만났을 때 */
 export const MOVE_IN = ['종이섬 마을사무소에 오신 걸 환영해요! 저는 다람이에요. 콩!', '입주 신고서에 도장 쾅! 텐트랑 삽, 물뿌리개를 드릴게요.', '텐트는 섬 어디든 마음에 드는 곳에 칠 수 있어요. 바닥이 초록색이면 되고, 빨간색이면 안 돼요!'];
@@ -340,6 +358,12 @@ export const costOf = (id) => (onSale().includes(id) ? Math.ceil(ITEMS[id].cost 
 
 /* 주민: 이름과 목소리는 생일 마을 친구들과 같아요 (js/config.js의 VILLAGERS) */
 export const RESIDENTS = {
+  owl: { room: 'observatory', at: [-2.6, -1.9], first: ['부엉. 어서 오게. 별지기 부엉이라네.', '나는 낮에 졸리고 밤에 또렷하지. 자네는 어느 쪽인가?', '맑은 밤에 저 망원경을 들여다보게. 별과 별을 이으면 하늘에 그림이 나타난다네.'],
+    chat: [['같은 밤이라도 자정이 지나면 다음 계절의 별이 떠오른다네. 부엉.'], ['별빛은 아주 오래전에 떠난 편지라네. 이제야 도착한 게지.'], ['별똥별이 쏟아지는 밤에는 섬에 별 조각이 떨어진다네. 서둘러 줍게나.'], ['북두칠성을 못 찾겠으면 국자를 떠올리게. 배고플 때 더 잘 보인다네.'], ['구름 낀 밤은 별이 이불을 덮은 거라네. 깨우지 말게.']] },
+  capybara: { room: 'spa', at: [-4.55, -2], first: ['...어서 와요오. 온천지기 둥실이에요오.', '머리 위 귤이요오? 안 떨어져요오. 급하게 안 움직이거든요오.', '물이 딱 좋아요오. 들어가서 가만히 있으면 돼요오. 그게 다예요오.'],
+    chat: [['급한 일이요오? 온천에는 그런 거 없어요오.'], ['눈 오는 날 온천이 제일이에요오. 머리는 시원하고 몸은 따끈하고오.'], ['친구랑 같이 들어가면 물이 더 따뜻해지는 것 같아요오.'], ['바나나우유는 목욕하고 나서 마셔야 해요오. 법은 아닌데 법이에요오.'], ['귤은... 계산이 끝나면 먹을 거예요오. 언제 끝날지는 몰라요오.']] },
+  beaver: { room: 'workshop', at: [0, -1.9], first: ['뚝딱뚝딱! 어서 와! 목수 뚝딱이야!', '나뭇가지를 가져오면 판자로 켜 줄게. 꽃을 가져오면 물감으로 갈아 줄게.', '물감이 있으면 집에 있는 가구를 새로 칠할 수 있어. 붓질은 네가 하는 거야!'],
+    chat: [['좋은 판자는 냄새부터 달라. 킁킁. 이건 소나무!'], ['이빨이 연장이라 잃어버릴 일이 없어. 뚝딱!'], ['검정 물감은 오징어 먹물이야. 세 통이나 나와!'], ['숲속 카페 가구 봤어? 판자만 있으면 다 만들 수 있어!'], ['다리 공사할 때 나도 부르지. 댐이라면 자신 있는데!']] },
   bear: { room: 'shop', at: [0, -1.9], first: ['어서 와! 난 상점을 하는 곰실이라고 해.', '섬에서 주운 건 뭐든 가져와. 솔방울로 바꿔 줄게!', '씨앗이랑 묘목도 팔아. 밭을 일궈서 키워 봐!'],
     chat: [['꿀은 안 팔아. 내가 다 먹거든. 히히.'], ['날마다 두 배로 사는 물건이 달라. 매일 들러 봐!'], ['반값 가구는 날마다 세 가지씩 바뀌어. 오늘 건 봤어?'], ['벽지는 한 번 사면 계속 쓸 수 있어. 오늘은 별, 내일은 구름!'], ['친구 밭에 물을 주면 친구가 정말 좋아할걸? 풍작이 될 확률이 확 올라!'], ['풍작이면 다섯 개나 열린대. 금빛 별이 반짝이면 풍작이야!'], ['다 익은 밭은 얼른 거둬. 누가 서리해 갈지도 몰라. 난 아니야!'], ['다리가 놓이면 손님이 더 많아지겠지?']] },
   squirrel: { room: 'office', at: [0, -1.7], chat: [['섬은 다 같이 꾸미는 거예요. 길도 깔고 꽃도 심어 보세요!'], ['집 지을 자리에 나무가 있어도 괜찮아요. 저절로 뽑혀요!'], ['문 옆 빨간 우체통 보셨어요? 친구에게 편지랑 선물을 보낼 수 있어요!'], ['도장을 하도 찍었더니 손목이 튼튼해졌어요. 콩!']] },

@@ -19,7 +19,7 @@ export const SKY = {
 };
 /* 계절마다 비나 눈이 오는 날의 비율 (겨울은 다섯에 넷이 눈) */
 const WET = { spring: .4, summer: .48, autumn: .34, winter: .52 };
-const roll = (n) => { let t = Math.imul(n ^ 0x51ED270B, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+export const roll = (n) => { let t = Math.imul(n ^ 0x51ED270B, 0x85EBCA6B); t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
 const partNo = (ms) => Math.floor((ms + KST) / LONG);
 const dateOf = (n) => new Date(n * LONG).toISOString().slice(0, 10);
 /* n번째 때의 날씨. 비 오는 날에도 때에 따라 그쳤다 와요 */
@@ -44,9 +44,16 @@ export function skyNow(ms = clockNow()) {
   return { sky, night, hour: h, season: seasonOf(dateOf(n)), rainbow: !night && !FORCE && sky !== 'rain' && sky !== 'snow' && skyOf(n - 1) === 'rain' || params.has('rainbow') && here, left: LONG - (ms + KST) % LONG };
 }
 
+/* 별똥별이 쏟아지는 밤: 맑은 밤 셋에 하나쯤. 이름난 유성우가 오는 밤은 구름이 껴도 사이사이로 보여요. 내 컴퓨터에서는 ?meteor 로 미리 볼 수 있어요 */
+const SHOWERS = { '01-03': '사분의자리 유성우', '01-04': '사분의자리 유성우', '08-12': '페르세우스자리 유성우', '08-13': '페르세우스자리 유성우', '12-13': '쌍둥이자리 유성우', '12-14': '쌍둥이자리 유성우' };
+export function meteors(ms = clockNow()) {
+  const s = skyNow(ms); if (!s.night) return null; const eve = new Date(ms + KST - LONG), name = SHOWERS[eve.toISOString().slice(5, 10)];      /* 자정이 지나도 어제저녁과 같은 밤이에요 */
+  if (here && params.has('meteor')) return name || '별똥별'; if (name) return s.sky === 'sunny' || s.sky === 'cloudy' ? name : null; return s.sky === 'sunny' && roll(Math.floor(eve / 864e5) * 11 + 9) < .36 ? '별똥별' : null;
+}
+
 /* ---------- 날씨를 타는 친구들. ITEMS의 when이 맞을 때만 나와요 ---------- */
-export const WHEN = { rain: '비 오는 날', snow: '눈 오는 날', night: '밤' };
-export const fits = (when, s = skyNow()) => !when || (when === 'night' ? s.night : s.sky === when);
+export const WHEN = { rain: '비 오는 날', snow: '눈 오는 날', night: '밤', meteor: '별똥별 밤' };
+export const fits = (when, s = skyNow()) => !when || (when === 'night' ? s.night : when === 'meteor' ? !!meteors() : s.sky === when);
 /* 언제나 나오지만 이런 때 더 자주 만나는 친구들 */
 const MORE = { eel: 'rain', catfish: 'rain', frog: 'rain', loach: 'rain', coelacanth: 'rain', salmon: 'rain', squid: 'night', cutlassfish: 'night', lanternfish: 'night', anglerfish: 'night', jellyfish: 'night', moray: 'night', firefly: 'night', stagbeetle: 'night', rhinobeetle: 'night', mushroom: 'rain', pinemushroom: 'rain' };
 export const liking = (id, s = skyNow()) => (MORE[id] && fits(MORE[id], s) ? 2.2 : 1);
@@ -58,6 +65,9 @@ export const WEATHER_TALK = {
   turtle: { rain: '비 오는 소리는 옛날이나 지금이나 똑같다네. 공룡도 들었을 게야.', snow: '눈길은 천천히. 나는 늘 천천히라 걱정이 없지.', spring: '봄이 온 줄 알았는데, 자네 왔다 간 게 벌써 봄이었나?', summer: '등딱지에 달걀을 깨면 익을 것 같구먼.', autumn: '낙엽 한 장도 백만 년 뒤엔 화석이 될 수 있다네.', winter: '등이 시려울 땐 집 안에 있으면 되지. 난 늘 집 안이라네.' },
   turtle2: { rain: '비 오는 날엔 물고기들이 신나! 이런 날만 나오는 녀석도 있대.', snow: '눈 오는 날 강에 가 봐! 투명한 물고기가 있을지도 몰라!', spring: '물고기들도 봄바람이 났어. 뻐끔뻐끔!', summer: '여름엔 수족관이 최고야! 제일 시원하거든!', autumn: '가을 물고기는 통통해! 물론 난 안 먹어!', winter: '물속은 겨울에도 안 추워. 형은 안 믿지만!' },
   hedgehog: { rain: '...빗소리 들으면서 마시는 차가 제일 맛있어.', snow: '...눈사람 만들었는데 안아 줬더니 구멍 났어.', spring: '...등에 꽃잎이 자꾸 꽂혀. 싫지는 않아.', summer: '...오늘은 얼음 띄운 차야. 특별히.', autumn: '...등에 낙엽이 열 장. 떼어 줄래? 조심해서.', winter: '...추우면 들어와. 난로 켜 뒀어.' },
+  owl: { rain: '비 오는 밤에는 별 대신 빗방울을 센다네. 셋까지 세면 잠들지.', snow: '눈이 내리는구먼. 구름 위에서는 별이 그대로 빛나고 있다네.', spring: '봄밤에는 사자가 하늘을 걷는다네. 물리지는 않으니 안심하게.', summer: '은하수를 보려면 여름밤이 제일이지. 모기만 아니면 말일세.', autumn: '가을 하늘에는 커다란 네모가 뜬다네. 창문처럼 말이지.', winter: '겨울 별이 제일 또렷하다네. 추울수록 반짝이는 건 별도 마찬가지구먼.' },
+  capybara: { rain: '비 오는 날 온천이요오? 위에서도 물, 아래에서도 물이에요오.', snow: '눈이에요오! 머리에 눈 쌓일 때까지 들어가 있어 보세요오.', spring: '꽃잎이 물에 떠요오. 건지지 마세요오. 예쁘잖아요오.', summer: '여름에는 미지근하게 데워 놨어요오. 식혜가 잘 팔려요오.', autumn: '단풍잎이 물에 떨어지면 편지 같아요오.', winter: '밖은 춥지요오? 자, 어서 들어오세요오.' },
+  beaver: { rain: '비 오는 날은 나무가 부풀어서 톱질하기 힘들어. 그래도 뚝딱!', snow: '눈 무게도 견디는 지붕! 그게 내 자랑이지!', spring: '봄 나무는 물이 올라서 냄새가 최고야. 킁킁!', summer: '공방이 찜통이야. 둥실이네 온천이 더 시원할 지경이라니까!', autumn: '가을은 나뭇가지 줍기 제일 좋은 때야. 많이 가져와!', winter: '겨울엔 난로에 대패밥을 넣어. 활활 잘 타!' },
   bunny: { rain: '웅덩이 뛰기 대회 할래? 깡충! 첨벙!', snow: '눈 위에서 나 찾아봐라! ...귀 때문에 들켰지?', spring: '벚꽃 잎을 열 장 잡으면 소원이 이루어진대! 난 아홉 장!', summer: '더워서 깡충 말고 까앙추우웅...', autumn: '낙엽 더미로 뛰어들자! 하나, 둘, 깡충!', winter: '귀마개가 두 개나 필요해. 귀가 기니까!' },
   penguin: { rain: '비 오는 날이 낚시하기 제일 좋은 날이야! 펭!', snow: '펭! 이게 바로 우리 동네 날씨야! 최고야!', spring: '물이 따뜻해졌어. 물고기는 좋아하는데 나는 글쎄... 펭.', summer: '얼음... 얼음 가진 거 있어? 펭...', autumn: '해가 일찍 지네. 밤낚시 하기 딱 좋겠어. 펭!', winter: '나는 이 계절에 태어났어. 추울수록 기운이 나! 펭!' },
   cat: { rain: '젖는 건 질색이다냥. 처마 밑은 내 자리다냥.', snow: '발이 시리다냥. 하지만 첫 발자국은 내 거다냥.', spring: '나비 쫓다가 졸았다냥. 봄이다냥.', summer: '그늘을 따라 하루에 열두 번 이사한다냥.', autumn: '낙엽 위에서 자면 바스락 이불이다냥.', winter: '햇볕 한 줌이면 충분하다냥.' },

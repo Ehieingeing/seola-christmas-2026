@@ -11,6 +11,7 @@ import { bridgeKit, workKit } from './bridges.js';
 import { XMAS } from './season.js';
 import { house, sign, mailbox, facility, kitFor } from './decor.js';
 import { MOVE } from './lux.js';
+import { SEATS, doing } from './plays.js';
 
 const FRUIT = { apple: '#EC5448', orange: '#F9A13B', peach: '#FBB3A6', cherry: '#D9304A' };
 const now = () => Date.now() / 1000;
@@ -55,8 +56,8 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
       if (t.k === 'house') { k.push([0, 0, -.55]); house(k, data); k.pop(); sign(k, -1.45, 1.55, '#FFF8E6'); mailbox(k, 1.8, 1.5, HOME.roof[data.roof]); names.push([`${t.n}네`, 1.3, [-1.45, 1.07, 1.74]]); }
       else {
         const f = TOWN[t.data.f], open = size === 2; facility(k, t.data);
-        if (open) { const cafe = t.data.f === 'cafe', y = { museum: 3.1, aquarium: 2.45, cafe: 2.42 }[t.data.f], z = cafe ? 1.02 : t.data.f === 'museum' ? 1.36 : 1.1; k.sheet(rect(cafe ? 2.6 : 2.3, .54), '#D3A56C', { t: .08, p: [0, y - .27, z], bucket: 'kraft' }).sheet(rect(cafe ? 2.46 : 2.16, .42), '#FFF8E6', { t: .05, p: [0, y - .21, z + .06] }); names.push([f.name, cafe ? 2.2 : 1.9, [0, y, z + .12], { size: 82, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
-        else { k.push([0, 0, .5]); k.cyl(.07, .09, 1.5, PAPER.bark, { p: [-1.1, .75, 0], n: 7, bucket: 'kraft' }).cyl(.07, .09, 1.5, PAPER.bark, { p: [1.1, .75, 0], n: 7, bucket: 'kraft' }).sheet(rect(3.1, 1.15), PAPER.kraft, { t: .08, p: [0, 1.05, .1], bucket: 'kraft' }).sheet(rect(2.92, .98), '#FFF8E6', { t: .05, p: [0, 1.13, .16] }).pop(); names.push([`${f.name} 자리`, 2.4, [0, 1.84, .72], { color: '#B33429' }], [`${t.data.paid} / ${f.cost}`, 2.1, [0, 1.38, .72], { size: 64 }]); }
+        if (open) { const cafe = t.data.f === 'cafe', [y, z] = { museum: [3.1, 1.36], aquarium: [2.45, 1.1], cafe: [2.42, 1.02], observatory: [2.5, 1.06], spa: [2.78, 1.05], workshop: [2.32, 1.05] }[t.data.f]; k.sheet(rect(cafe ? 2.6 : 2.3, .54), '#D3A56C', { t: .08, p: [0, y - .27, z], bucket: 'kraft' }).sheet(rect(cafe ? 2.46 : 2.16, .42), '#FFF8E6', { t: .05, p: [0, y - .21, z + .06] }); names.push([f.name, cafe ? 2.2 : 1.9, [0, y, z + .12], { size: 82, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
+        else { k.push([0, 0, .5]); k.cyl(.07, .09, 1.5, PAPER.bark, { p: [-1.1, .75, 0], n: 7, bucket: 'kraft' }).cyl(.07, .09, 1.5, PAPER.bark, { p: [1.1, .75, 0], n: 7, bucket: 'kraft' }).sheet(rect(3.1, 1.15), PAPER.kraft, { t: .08, p: [0, 1.05, .1], bucket: 'kraft' }).sheet(rect(2.92, .98), '#FFF8E6', { t: .05, p: [0, 1.13, .16] }).pop(); names.push([`${f.name} 자리`, 2.75, [0, 1.84, .72], { w: 512, size: f.name.length > 5 ? 66 : 78, color: '#B33429' }], [`${t.data.paid} / ${f.cost}`, 2.1, [0, 1.38, .72], { size: 64 }]); }
       }
       const g = k.build(); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); names.forEach((n) => text(g, ...n));
       b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : { r: 2.2 } }; if (old) drop(old.group); builds.set(t.id, b);
@@ -95,7 +96,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
   let veiled = new Set(), veilKey = '';
   const look = (a) => {
     const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
-    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.f === 'aquarium' && t.data.paid >= TOWN.aquarium.cost ? 5.4 : 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? ITEMS[t.data.i].tall || 1.2 : 0] : null;
+    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.paid >= TOWN[t.data.f].cost && { aquarium: 5.4, observatory: 4.6, spa: 4.4 }[t.data.f] || 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? ITEMS[t.data.i].tall || 1.2 : 0] : null;
   };
   /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
   function covers(a, p, eye) {
@@ -136,7 +137,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
         if (b.size === 2) { colliders.push({ x: s.l - .55, z: t.z + 1.38, hx: .5, hz: .08, a: 0 }); } else colliders.push({ x: s.l - .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.r + .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: b.side < 0 ? s.r + .52 : s.l - .52, z: t.z - 1.4, hx: 1.2, hz: .08, a: 0 });
         return;
       }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : t.data.f === 'aquarium' ? 3.45 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, ...({ cafe: [2.25, 1.45], aquarium: [3.45, 1.8], observatory: [2.05, 1.8], spa: [3.35, 1.5], workshop: [3, 1.45] }[t.data.f] || [3.15, 1.8]), -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       const add_ = veiled.has(t.id) ? () => {} : add;
@@ -148,8 +149,9 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
       if (t.k === 'fence') { at.y = floorAt(t.x, t.z); solid_(.5 * long, .05); const c = colliders[colliders.length - 1]; c.wall = true; if (jams(c)) { colliders.pop(); if (!editing) return; } add_(`fence:${t.data.s}`, { ...at, sx: long }); return; }
       const y = floorAt(t.x, t.z, terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'); if (l) { solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26)); if (jams(colliders[colliders.length - 1])) { colliders.pop(); if (!editing) return; } } add_(`decor:${t.data.i}`, { ...at, y });
       /* 명품: 움직이는 부분을 그리고, 다가가면 타거나 써 볼 수 있어요 */
-      const it = ITEMS[t.data.i]; if (!it || !it.lux) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
-      if (it.use && !t.temp) spots.push({ x: t.x, z: t.z, h: Math.min(it.tall || 1.4, 2.8), r: .9 + Math.max(w, d) / 2, label: `${it.name} ${it.use[0]}`, run: () => onUse(lux) });
+      const it = ITEMS[t.data.i]; if (!it) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
+      /* 그냥 만져 보는 것(weak)은 다른 할 일이 가까이 있으면 양보해요 */
+      const todo = doing(t.data.i); if (todo && !t.temp) spots.push({ use: t.data.i, x: t.x, z: t.z, y, ry: at.ry, weak: !it.lux, h: SEATS[t.data.i] ? 2 : Math.min(it.tall || 1.4, 2.8), r: (it.lux ? .9 : .65) + Math.max(w, d) / 2, label: `${it.name} ${todo}`, run: () => onUse(lux) });
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
     /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */
@@ -210,7 +212,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
     if (!moving.length && !parts.size) return; const now_ = new Map();
     moving.forEach((q) => {
       if (Math.abs(q.x - view.x) > view.half + 4 || q.z > view.near + 4 || q.z < view.far) return; const c = Math.cos(q.ry), s = Math.sin(q.ry);
-      MOVE[q.i].at(clock, (part, x, y, z, ry = 0, tilt = 0) => { const key = `${q.i}:${part}`; if (!now_.has(key)) now_.set(key, []); now_.get(key).push({ x: q.x + x * c + z * s, y: q.y + y, z: q.z - x * s + z * c, ry: q.ry + ry, tilt }); }, q.id === lift.id ? lift.y : 0);
+      MOVE[q.i].at(clock, (part, x, y, z, ry = 0, tilt = 0, rx = 0) => { const key = `${q.i}:${part}`; if (!now_.has(key)) now_.set(key, []); now_.get(key).push({ x: q.x + x * c + z * s, y: q.y + y, z: q.z - x * s + z * c, ry: q.ry + ry, tilt, rx }); }, q.id === lift.id ? lift.y : 0, q);
     });
     now_.forEach((list, key) => { let f = parts.get(key); if (!f) { const [i, part] = key.split(':'), k = new Kit(); MOVE[i].parts[part](k); f = new Flock(scene, k, []); parts.set(key, f); } f.set(list); });
     parts.forEach((f, key) => { if (!now_.has(key)) { if (!f.count) return; f.set([]); } f.update(WIDE); });

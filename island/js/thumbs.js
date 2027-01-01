@@ -6,11 +6,14 @@ import { bridgeKit } from './bridges.js';
 import { DECOR, house } from './decor.js';
 import { homeShape } from './homes.js';
 import { still } from './lux.js';
+import { tinted } from './dye.js';
 import { paperArt, floorArt } from './surfaces.js';
 
 /* 벽지는 벽 한 조각, 바닥은 바닥 한 조각 */
 function modelOf(id) {
   if (id.startsWith('br') && Object.hasOwn(BRIDGES, id.slice(2))) return { k: bridgeKit(id.slice(2), 4.6), view: [.35, .42, 1] };
+  /* 칠한 가구는 이름 뒤에 물감 번호가 붙어요: chair~3 */
+  if (id.includes('~')) { const [i, c] = id.split('~'), q = modelOf(i); q.k = tinted(new Kit(), DECOR[i], i, Number(c)); still(q.k, i); return q; }
   const k = new Kit(), it = ITEMS[id], [kind, n] = id.split(':'), at = it ? it.at : Number(n);
   if (kind === 'paper' || it && it.kind === 'paper') { const p = HOME.paper[at]; k.sheet(rect(2.2, 2.2), p.c, { t: .1, p: [0, 0, -.05], bucket: 'crayon', wobble: 0 }); paperArt(k, p, 2.2, 2.2); return { k, view: [0, 0, 1] }; }
   if (kind === 'style') { const s = HOME.style[at].look; house(k, { lv: 1, style: at, roof: s[0], wall: s[1], door: s[2] }); return { k, view: [.42, .34, 1] }; }

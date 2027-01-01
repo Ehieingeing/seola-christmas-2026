@@ -191,7 +191,7 @@ function study(q, wing, tools) {
   room.outX = old ? -H.w / 2 + 2.4 : X0 - PLAT.w / 2 - .4; const zf = H.d / 2 - 1.2;
   /* 연표 안내판과 퀴즈 책상, 앉아 쉬는 의자 */
   guide(q, wing, room.outX + 2.6, zf - .2); const xe = old ? end + 3.8 : end - .6; tools.counter(k, xe, zf - .5, 1.9, '#E8857A', SNOW); c.box(xe, zf - .5, 1, .4); k.cyl(.12, .16, .1, '#D9A15E', { p: [xe + .6, 1.06, zf - .4], n: 10 }).ball(.1, PAPER.yellow, { p: [xe + .6, 1.15, zf - .4], n: 8, m: 6 }).cyl(.05, .06, 1.5, WOODY, { p: [xe - .82, 1.2, zf - .75], n: 8 }).cyl(.05, .06, 1.5, WOODY, { p: [xe + .82, 1.2, zf - .75], n: 8 }).sheet(rect(2, .5), '#E8857A', { t: .08, p: [xe, 1.72, zf - .74] }).sheet(rect(1.86, .38), top, { t: .04, p: [xe, 1.78, zf - .68], wobble: 0 }); label(q, '역사 퀴즈', xe, 1.97, zf - .64, 1.5, '#C2453A', 76);
-  room.spots.push({ exam: true, x: xe, z: zf + .15, h: 2.4, r: 1.4, label: '역사 퀴즈 풀기' }); [xOf(1.5), xOf(4)].forEach((x) => { k.push([x, 0, zf]); tools.bench(k); k.pop(); c.box(x, zf, .95, .35); });
+  room.spots.push({ exam: true, x: xe, z: zf + .15, h: 2.4, r: 1.4, label: '역사 퀴즈 풀기' }); [xOf(1.5), xOf(4)].forEach((x) => { k.push([x, 0, zf]); tools.bench(k); k.pop(); c.box(x, zf, .95, .35); c.seat('bench', x, zf); });
 }
 
 const PAINT = {
@@ -205,7 +205,7 @@ const PAINT = {
     tools.counter(k, 3.6, .4, 2.3, '#7E8FC4'); c.box(3.6, .4, 1.2, .4); k.cyl(.12, .16, .1, '#D9A15E', { p: [4.45, 1.06, .5], n: 10 }).ball(.1, PAPER.yellow, { p: [4.45, 1.15, .5], n: 8, m: 6 }); room.at = [1.75, .55];
     k.sheet(rect(1.5, .48), '#C97B3F', { t: .06, p: [3.4, 1.05, .3] }).sheet(rect(1.38, .36), '#FFF8E6', { t: .04, p: [3.4, 1.11, .35], wobble: 0 }); label(q, '안내', 3.4, 1.29, .39, 1, '#4F5F9A', 78);
     k.sheet(rect(1.7, 6.6, 0, -3.3), '#8E3F4E', { t: .02, p: [0, .012, .9], r: [-HALF, 0, 0] }).sheet(rect(1.46, 6.6, 0, -3.3), '#C65B66', { t: .02, p: [0, .022, .9], r: [-HALF, 0, 0] });
-    [-7, 7.4].forEach((x) => { k.push([x, 0, 1.4]); tools.bench(k); k.pop(); c.box(x, 1.4, .95, .35); });
+    [-7, 7.4].forEach((x) => { k.push([x, 0, 1.4]); tools.bench(k); k.pop(); c.box(x, 1.4, .95, .35); c.seat('bench', x, 1.4); });
     const gx = -3.6, gz = .8; k.cyl(.34, .42, .5, '#D8DCE6', { p: [gx, .25, gz], n: 14 }).cyl(.05, .05, .5, KRAFT, { p: [gx, .7, gz], n: 8 }).ball(.48, '#6FB7E8', { p: [gx, 1.35, gz], n: 18, m: 12, bucket: 'crayon' }).ring(.56, .035, KRAFT, { p: [gx, 1.35, gz], r: [0, 0, .4] }); [[-.2, 1.5, .42, .2], [.18, 1.25, .45, .15], [.05, 1.62, .36, .12], [-.12, 1.12, .43, .1]].forEach(([a, b, d, r]) => k.ball(r, '#7CCB6A', { p: [gx + a, b, gz + d - .07], s: [1.2, 1, .4], n: 9, m: 6, bucket: 'crayon' })); c.round(gx, gz, .45);
     tools.plant(k, -11.2, 3.4, 1.4); tools.plant(k, 11.2, 3.4, 1.4); c.round(-11.2, 3.4, .35); c.round(11.2, 3.4, .35);
   },
@@ -273,7 +273,7 @@ const PAINT = {
     });
     /* 허수아비, 건초 더미, 수레 */
     const sx = at(6) + 2.6; k.push([sx, 0, 2.5]); k.stick([0, 0, 0], [0, 1.5, 0], .045, WOODY).stick([-.6, 1.1, 0], [.6, 1.1, 0], .04, WOODY).sheet([[-.3, 0], [.3, 0], [.24, .62], [-.24, .62]], '#5E9FDB', { t: .2, p: [0, .58, 0], bucket: 'crayon' }).ball(.22, '#F2E2C2', { p: [0, 1.46, 0], n: 11, m: 8 }).cyl(.36, .36, .03, '#E0B45A', { p: [0, 1.6, 0], n: 16 }).cone(.2, .28, '#E0B45A', { p: [0, 1.74, 0], n: 12 }); [-.08, .08].forEach((a) => k.ball(.03, INKY, { p: [a, 1.5, .2], n: 6, m: 5 })); [-.6, .6].forEach((a) => k.cone(.09, .2, '#E0B45A', { p: [a, 1.08, 0], r: [0, 0, a > 0 ? HALF : -HALF], n: 7 })); k.pop(); c.round(sx, 2.5, .3);
-    [[-14.6, 5.4], [-13.6, 5.9], [14.4, 5.5]].forEach(([x, z]) => { k.cyl(.45, .45, .8, '#E6BE62', { p: [x, .45, z], r: [0, .3, HALF], n: 16, bucket: 'crayon' }).cyl(.3, .3, .82, '#D4A648', { p: [x, .45, z], r: [0, .3, HALF], n: 14 }); c.round(x, z, .5); }); k.push([13, 0, 5.9], [0, -.4, 0]); tools.bench(k); k.pop(); c.box(13, 5.9, .8, .4); guide(q, 'plant', -2.2, 6);
+    [[-14.6, 5.4], [-13.6, 5.9], [14.4, 5.5]].forEach(([x, z]) => { k.cyl(.45, .45, .8, '#E6BE62', { p: [x, .45, z], r: [0, .3, HALF], n: 16, bucket: 'crayon' }).cyl(.3, .3, .82, '#D4A648', { p: [x, .45, z], r: [0, .3, HALF], n: 14 }); c.round(x, z, .5); }); k.push([13, 0, 5.9], [0, -.4, 0]); tools.bench(k); k.pop(); c.box(13, 5.9, .8, .4); c.seat('bench', 13, 5.9, -.4); guide(q, 'plant', -2.2, 6);
   },
   /* 식품 코너: 유리 진열장마다 종류가 달라요. 왼쪽 안쪽은 부엌 */
   food(q, tools) {

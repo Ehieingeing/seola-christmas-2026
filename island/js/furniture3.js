@@ -6,26 +6,26 @@ import { heart } from './furniture.js';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, SNOW = '#FFFDF6', INK = '#3B2A1E', WOOD = '#D9AC73', OAK = '#C98A4B', DARK = '#8C5E3C', LEAF = '#5DB56B', STONE = '#C8CCDA', ROCK = '#A9AFC2', GLOW = '#FFE27A', GOLD = '#F2C14B';
 const C = { bucket: 'crayon' }, K = { bucket: 'kraft' }, G = { bucket: 'glow' };
-const corners = (x, z) => [[-x, -z], [x, -z], [-x, z], [x, z]];
-const legs = (k, x, z, h, r = .05, c = '#B98A55') => corners(x, z).forEach(([a, b]) => k.cyl(r, r * .85, h, c, { p: [a, h / 2, b], n: 7, ...K }));
-const flat = (k, pts, c, y, o = {}) => k.sheet(pts, c, { t: .02, p: [o.x || 0, y, o.z || 0], r: [-HALF, 0, o.a || 0], wobble: 0, ...(o.glow ? G : C) });
-const bloom = (k, x, y, z, r, c, mid = GLOW) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet(circle(r * .55, 8, Math.cos(a) * r * .62, Math.sin(a) * r * .62), c, { t: .03, p: [x, y, z], wobble: 0 }); } k.ball(r * .36, mid, { p: [x, y, z + .02], n: 7, m: 5 }); };
-const spike = (k, r, h, c, p, a = [0, 0, 0], o = C) => k.push(p, a).solid(new THREE.ConeGeometry(r, h, 7), c, { p: [0, h / 2, 0], ...o }).pop();
-const line = (k, pts, r, c, o) => { for (let i = 1; i < pts.length; i++) k.stick(pts[i - 1], pts[i], r, c, o); };
+export const corners = (x, z) => [[-x, -z], [x, -z], [-x, z], [x, z]];
+export const legs = (k, x, z, h, r = .05, c = '#B98A55') => corners(x, z).forEach(([a, b]) => k.cyl(r, r * .85, h, c, { p: [a, h / 2, b], n: 7, ...K }));
+export const flat = (k, pts, c, y, o = {}) => k.sheet(pts, c, { t: .02, p: [o.x || 0, y, o.z || 0], r: [-HALF, 0, o.a || 0], wobble: 0, ...(o.glow ? G : C) });
+export const bloom = (k, x, y, z, r, c, mid = GLOW) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet(circle(r * .55, 8, Math.cos(a) * r * .62, Math.sin(a) * r * .62), c, { t: .03, p: [x, y, z], wobble: 0 }); } k.ball(r * .36, mid, { p: [x, y, z + .02], n: 7, m: 5 }); };
+export const spike = (k, r, h, c, p, a = [0, 0, 0], o = C) => k.push(p, a).solid(new THREE.ConeGeometry(r, h, 7), c, { p: [0, h / 2, 0], ...o }).pop();
+export const line = (k, pts, r, c, o) => { for (let i = 1; i < pts.length; i++) k.stick(pts[i - 1], pts[i], r, c, o); };
 /* 점점 가늘어지는 굽은 뿔 */
-const horn = (k, pts, r0, r1, c, o = {}) => pts.forEach((p, i) => { const r = r0 + (r1 - r0) * i / (pts.length - 1); k.ball(r, c, { p, n: 9, m: 7, ...o }); if (i) k.stick(pts[i - 1], p, r * .98, c, { n: 9, ...o }); });
-const eyes = (k, x, y, z, s = 1, gap = .13) => [-1, 1].forEach((q) => k.ball(.045 * s, INK, { p: [x + q * gap * s, y, z], n: 8, m: 6 }).ball(.016 * s, SNOW, { p: [x + q * gap * s - .012 * s, y + .018 * s, z + .038 * s], n: 5, m: 4 }));
-const cheeks = (k, x, y, z, s = 1, gap = .23) => [-1, 1].forEach((q) => k.ball(.05 * s, '#F9A9B8', { p: [x + q * gap * s, y, z], s: [1, .7, .5], n: 8, m: 5 }));
-const smile = (k, x, y, z, r = .06, c = INK) => k.ring(r, r * .2, c, { p: [x, y, z], r: [0, 0, Math.PI], arc: Math.PI, n: 9 });
+export const horn = (k, pts, r0, r1, c, o = {}) => pts.forEach((p, i) => { const r = r0 + (r1 - r0) * i / (pts.length - 1); k.ball(r, c, { p, n: 9, m: 7, ...o }); if (i) k.stick(pts[i - 1], p, r * .98, c, { n: 9, ...o }); });
+export const eyes = (k, x, y, z, s = 1, gap = .13) => [-1, 1].forEach((q) => k.ball(.045 * s, INK, { p: [x + q * gap * s, y, z], n: 8, m: 6 }).ball(.016 * s, SNOW, { p: [x + q * gap * s - .012 * s, y + .018 * s, z + .038 * s], n: 5, m: 4 }));
+export const cheeks = (k, x, y, z, s = 1, gap = .23) => [-1, 1].forEach((q) => k.ball(.05 * s, '#F9A9B8', { p: [x + q * gap * s, y, z], s: [1, .7, .5], n: 8, m: 5 }));
+export const smile = (k, x, y, z, r = .06, c = INK) => k.ring(r, r * .2, c, { p: [x, y, z], r: [0, 0, Math.PI], arc: Math.PI, n: 9 });
 /* 나비: 위아래 날개 두 쌍. s 는 한쪽 날개 길이 */
 const UP = [[0, 0], [.1, .42], [.5, .78], [.92, .74], [1, .42], [.72, .1], [.3, -.04]], LOW = [[0, 0], [.42, -.05], [.74, -.26], [.72, -.58], [.5, -.76], [.3, -.62], [.08, -.28]];
-const wings = (k, s, a, b, z = 0, o = {}) => [-1, 1].forEach((q) => k.sheet(LOW.map(([u, v]) => [u * q * s, v * s]), b, { t: .03, p: [0, 0, z - .008], wobble: 0, ...C, ...o }).sheet(UP.map(([u, v]) => [u * q * s, v * s]), a, { t: .03, p: [0, 0, z], wobble: 0, ...C, ...o }));
-const flutter = (k, x, y, z, s, a, b, r = 0) => { k.push([x, y, z], [0, 0, r]); wings(k, s, a, b); wings(k, s * .56, SNOW, SNOW, .024); k.ball(s * .14, INK, { p: [0, 0, .03], s: [.7, 2.4, .8], n: 7, m: 6 }).stick([0, s * .3, .03], [-s * .2, s * .62, .04], s * .03, INK, { n: 4 }).stick([0, s * .3, .03], [s * .2, s * .62, .04], s * .03, INK, { n: 4 }).pop(); };
-const leaf = (k, x, y, z, s, c = LEAF, r = [0, 0, 0]) => k.sheet([[0, 0], [.16, .1], [.2, .3], [0, .56], [-.2, .3], [-.16, .1]].map(([u, v]) => [u * s, v * s]), c, { t: .03, p: [x, y, z], r, wobble: 0, ...C });
-const gem = (k, p, tilt, h, w, c) => k.push(p, tilt).cyl(w, w * .8, h, c, { p: [0, h / 2, 0], n: 6, ...G }).cyl(0, w, w * 1.6, c, { p: [0, h + w * .8, 0], n: 6, ...G }).pop();
-const berry = (k, x, y, z, s) => { k.ball(.1 * s, '#E8485A', { p: [x, y, z], s: [1, 1.2, 1], n: 11, m: 8, ...C }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet([[0, 0], [.03 * s, .05 * s], [0, .1 * s], [-.03 * s, .05 * s]], LEAF, { t: .012, p: [x, y + .115 * s, z], r: [-1.25, 0, a], wobble: 0 }); } [[-.5, .1], [.1, -.2], [.6, .15], [-.1, .45]].forEach(([a, v]) => k.ball(.011 * s, GLOW, { p: [x + Math.sin(a) * .097 * s, y + v * .1 * s, z + Math.cos(a) * .097 * s], n: 4, m: 4 })); };
-const frame = (k, w, h, y, bar, back) => k.sheet(rect(w, h), bar, { t: .1, p: [0, y, .06], ...C }).sheet(rect(w - .18, h - .18, 0, .09), back, { t: .04, p: [0, y, .12], wobble: 0, ...C });
-const disc = (k, r, t, c, x, y, z, o = {}) => k.cyl(r, r, t, c, { p: [x, y, z], r: [HALF, 0, 0], n: 24, ...C, ...o });
+export const wings = (k, s, a, b, z = 0, o = {}) => [-1, 1].forEach((q) => k.sheet(LOW.map(([u, v]) => [u * q * s, v * s]), b, { t: .03, p: [0, 0, z - .008], wobble: 0, ...C, ...o }).sheet(UP.map(([u, v]) => [u * q * s, v * s]), a, { t: .03, p: [0, 0, z], wobble: 0, ...C, ...o }));
+export const flutter = (k, x, y, z, s, a, b, r = 0) => { k.push([x, y, z], [0, 0, r]); wings(k, s, a, b); wings(k, s * .56, SNOW, SNOW, .024); k.ball(s * .14, INK, { p: [0, 0, .03], s: [.7, 2.4, .8], n: 7, m: 6 }).stick([0, s * .3, .03], [-s * .2, s * .62, .04], s * .03, INK, { n: 4 }).stick([0, s * .3, .03], [s * .2, s * .62, .04], s * .03, INK, { n: 4 }).pop(); };
+export const leaf = (k, x, y, z, s, c = LEAF, r = [0, 0, 0]) => k.sheet([[0, 0], [.16, .1], [.2, .3], [0, .56], [-.2, .3], [-.16, .1]].map(([u, v]) => [u * s, v * s]), c, { t: .03, p: [x, y, z], r, wobble: 0, ...C });
+export const gem = (k, p, tilt, h, w, c) => k.push(p, tilt).cyl(w, w * .8, h, c, { p: [0, h / 2, 0], n: 6, ...G }).cyl(0, w, w * 1.6, c, { p: [0, h + w * .8, 0], n: 6, ...G }).pop();
+export const berry = (k, x, y, z, s) => { k.ball(.1 * s, '#E8485A', { p: [x, y, z], s: [1, 1.2, 1], n: 11, m: 8, ...C }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.sheet([[0, 0], [.03 * s, .05 * s], [0, .1 * s], [-.03 * s, .05 * s]], LEAF, { t: .012, p: [x, y + .115 * s, z], r: [-1.25, 0, a], wobble: 0 }); } [[-.5, .1], [.1, -.2], [.6, .15], [-.1, .45]].forEach(([a, v]) => k.ball(.011 * s, GLOW, { p: [x + Math.sin(a) * .097 * s, y + v * .1 * s, z + Math.cos(a) * .097 * s], n: 4, m: 4 })); };
+export const frame = (k, w, h, y, bar, back) => k.sheet(rect(w, h), bar, { t: .1, p: [0, y, .06], ...C }).sheet(rect(w - .18, h - .18, 0, .09), back, { t: .04, p: [0, y, .12], wobble: 0, ...C });
+export const disc = (k, r, t, c, x, y, z, o = {}) => k.cyl(r, r, t, c, { p: [x, y, z], r: [HALF, 0, 0], n: 24, ...C, ...o });
 
 export const MADE = {
   /* ---------- 가구 ---------- */
