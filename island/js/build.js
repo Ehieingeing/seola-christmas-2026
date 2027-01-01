@@ -31,6 +31,8 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   let pan = null, glide = null, settle = 0; const speed = { x: 0, z: 0 };
   /* 메뉴를 누르고 있는 동안에는 단추를 새로 만들지 않아요. 누르는 사이에 단추가 바뀌면 안 눌려요 */
   let pressing = false, stale = false;
+  /* 한 번만 하기: 길게 눌러 고른 물건을 옮기거나 가방에서 고른 것을 다 놓으면 꾸미기가 저절로 닫혀요. done: 끝나면 부르는 일 */
+  let once = null;
   const spotKey = () => `${at.x}|${at.z}|${at.r}`, canTrail = () => !!(tool && TILE.includes(tool.kind) && !tool.from);
 
   /* ---------- 고를 수 있는 것 ---------- */
@@ -46,16 +48,16 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     fence: () => FENCES.map((p, s) => ({ kind: 'fence', data: { s }, cost: p.cost, icon: `fence${s}`, name: p.name })),
     decor: () => has('decor').filter((id) => (place.inside ? !ITEMS[id].out : !ITEMS[id].wall && !ITEMS[id].keep)).map((id) => ({ kind: 'decor', data: { i: id }, item: id, icon: id, name: ITEMS[id].name, n: countOf(id) }))
   };
-  const TABS = { style: '디자인', roof: '지붕 색', tile: '지붕 무늬', wall: '벽 색', door: '문 색', ex: '바깥 장식', paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
+  const TABS = { want: '부탁 물건', furn: '가구', prop: '소품', hang: '벽·깔개', yard: '마당', style: '디자인', roof: '지붕 색', tile: '지붕 무늬', wall: '벽 색', door: '문 색', ex: '바깥 장식', paper: '벽지', floor: '바닥', curtain: '커튼', light: '조명', move: '옮기기', home: '집', tree: '나무', farm: '밭·꽃', path: '길', fence: '울타리', decor: '장식' };
   const EMPTY = { tree: '묘목이 없어요. 곰실 상점에서 살 수 있어요.', decor: '가진 가구와 장식이 없어요. 만들기에서 만들거나 곰실 상점에서 사 보세요!', home: '집을 놓으려면 먼저 마을사무소에 들러 주세요.' };
   function button(cls, ...kids) { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.append(...kids); return b; }
   function draw() {
     if (pressing) { stale = true; drawPad(); return; }
     tabsEl.replaceChildren(...place.tabs.map((t) => { const b = button(`tab${t === tab ? ' on' : ''}`, t === 'decor' && place.inside ? '가구' : TABS[t]); b.setAttribute('aria-pressed', String(t === tab)); b.addEventListener('click', () => { audio.paper(); open(t); }); return b; }));
-    const list = LISTS[tab](), x = listEl.scrollLeft;
+    const list = ((place.lists && place.lists[tab]) || LISTS[tab])(), x = listEl.scrollLeft;
     listEl.replaceChildren(...(list.length ? list.map((t) => { if (t.look) return swatch(t); const act = tool && ((t.mode && t.mode === tool.mode) || (t.kind && t.kind === tool.kind && !tool.from && JSON.stringify(t.data) === JSON.stringify(tool.data)));
       const b = button(`pill${act ? ' on' : ''}`, icon(t.icon, 38), `${t.name}${t.n ? ` ×${t.n}` : ''}`); b.setAttribute('aria-pressed', String(!!act)); if (t.cost) { const c = document.createElement('span'); c.className = 'price'; c.append(icon('coin', 18), String(t.cost)); b.append(c); } b.addEventListener('click', () => { audio.pop(); pick(t); }); return b; }) : [Object.assign(document.createElement('p'), { className: 'hint', textContent: EMPTY[tab] || '' })]));
-    if (tab === shown) listEl.scrollLeft = x; else { shown = tab; listEl.scrollLeft = 0; const now = list[0] && list[0].look && listEl.querySelector('.on'); if (now) listEl.scrollLeft = now.offsetLeft - listEl.offsetLeft - 40; }
+    if (tab === shown) listEl.scrollLeft = x; else { shown = tab; listEl.scrollLeft = 0; const now = listEl.querySelector('.on'); if (now) listEl.scrollLeft = now.offsetLeft - listEl.offsetLeft - 40; }
     drawButtons();
   }
   /* 벽지 · 바닥 · 커튼 · 조명 견본: 누르면 방에 입혀 봐요 */
@@ -76,17 +78,23 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     drawPad(); if (pressing) { stale = true; return; } const act = (label, cls, fn, off) => { const b = button(`btn ${cls}`, label); b.disabled = !!off; b.addEventListener('click', fn); return b; }, out = [];
     if (tool && tool.kind) {
       if (!['house', 'site', 'bridge', 'tree', 'path', 'field', 'flower'].includes(tool.kind) && !hangs()) out.push(act('돌리기', 'plain', turn));
-      if (tool.from && place.canErase(tool.from)) out.push(act('치우기', 'plain', () => { const t = tool && tool.from; if (t) { drop(); erase(t); } }));
-      if (tool.from) out.push(act('그대로 두기', 'plain', () => { audio.paper(); drop(); }));
+      if (tool.from && place.canErase(tool.from)) out.push(act(place.keeps && place.keeps(tool.from) ? '가방에 넣기' : '치우기', 'plain', async () => { const t = tool && tool.from, o = once; if (!t) return; drop(); if (await erase(t) && o && o.done) o.done('erase'); }));
+      if (tool.from) out.push(act('취소', 'plain', () => { audio.paper(); drop(); }));
       out.push(act(tool.from ? '여기로 옮기기' : '여기에 놓기', 'green', put, !res || !res.ok || busy));
     }
     const trial = place.look && place.look.changed && !(tool && tool.kind), sum = trial ? place.look.total : 0;
     if (trial) out.push(act('원래대로', 'plain', () => { audio.paper(); place.look.reset(); draw(); }, busy), act(sum ? `사서 바꾸기 (${sum.toLocaleString('ko-KR')})` : '이대로 바꾸기', 'green', wearLook, busy));
-    else out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', () => { if (place.look && place.look.changed) { audio.paper(); drop(); } else close(); }));
-    btns.replaceChildren(...out);
+    else if (!(tool && tool.from)) out.push(act('끝내기', tool && tool.kind ? 'plain' : 'green', () => { if (place.look && place.look.changed) { audio.paper(); drop(); } else close(); }));      /* 옮기는 중에는 '취소'가 그 일을 해요 */
+    btns.replaceChildren(...out); drawUndo();
     whyEl.textContent = trial ? (sum > save.coins ? `입혀 보는 중이에요. 솔방울이 ${(sum - save.coins).toLocaleString('ko-KR')}개 모자라요.` : place.look.said || '입혀 보는 중이에요. 마음에 드나요?') : place.look && place.look.hint ? place.look.hint(tab) : place.look && TRY.includes(tab) ? '눌러서 방에 먼저 입혀 보세요.' : !tool ? (tab === 'home' && place.homeHint) || '놓을 것을 골라 주세요.' : tool.mode === 'move' ? (place.inside ? '옮길 가구나 벽 장식을 눌러 주세요.' : `옮길 것을 눌러 주세요. 나무, 바위, 의자, 가로등은 누구나 옮길 수 있어요.${touchDevice ? ' 밀면 화면이 움직여요.' : ' 끌면 그쪽으로 화면이 가요.'}`) : tool.mode === 'erase' ? (touchDevice ? '치울 것을 톡 눌러 주세요. 밀면 화면이 움직여요.' : '치울 것을 눌러 주세요. 끌면 그쪽으로 화면이 가요.') : !res ? '' : trail && canTrail() ? '이어 놓기 중! 화살표를 누를 때마다 한 칸씩 놓아요.' : spotKey() === laid ? '놓았어요! 다음 자리로 옮겨 주세요.' : res.ok ? `초록색이에요! ${touchDevice ? (tool.from ? '여기로 옮기기를 눌러 주세요.' : '여기에 놓기를 눌러 주세요.') : canTrail() ? '눌러서 놓아 주세요. Shift를 누르고 끌면 이어서 놓여요.' : '눌러서 놓아 주세요. 끌면 화면이 가요.'}${tool.kind === 'bridge' ? ' 울타리, 장식, 길, 나무와 겹쳐도 괜찮아요.' : res.trees && res.trees.length ? ' 겹치는 나무는 저절로 뽑혀요.' : ''}` : `빨간색이에요. ${res.why}.`;
     whyEl.className = `why${trial && sum > save.coins ? ' bad' : tool && tool.kind && res ? (res.ok || spotKey() === laid || trail && canTrail() ? ' good' : ' bad') : ''}`;
   }
+
+  /* ---------- 되돌리기: 놓거나 옮기거나 치운 것을 하나씩 거꾸로 (places.js의 past) ---------- */
+  const undoEl = $('buildUndo');
+  function drawUndo() { undoEl.hidden = !(on && place.past && place.past.n); }
+  async function undo() { if (!on || busy || !place.past || !place.past.n) return; busy = true; const r = await place.past.undo(); busy = false; if (!on) return; laid = ''; if (r) tip(r, 2600); if (tool && tool.kind) check(); draw(); }
+  undoEl.addEventListener('click', undo);
 
   /* ---------- 미리보기 ---------- */
   function clearGhost() { if (ghost) { place.scene.remove(ghost); ghost.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); ghost = null; } cells.count = 0; }
@@ -120,10 +128,12 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   }
   /* 처음에는 가까운 빈자리에서 시작해요 */
   function findSpot(s) {
+    /* 벽 장식은 벽을 따라 옆으로만 */
+    if (hangs()) { for (let r = 1; r < 24; r++) for (const q of [1, -1]) { const x = snap('decor', s.x) + q * r * .5; if (Math.abs(x) <= place.limit[0] && place.test(tool.kind, tool.data, x, at.z, at.r, tool.from).ok) { moveTo(x, at.z, true); return; } } return; }
     /* 다리는 강을 따라 위아래로만 찾아요 */
     if (tool.kind === 'bridge') { for (let r = 0; r < 60; r++) for (const q of [1, -1]) { const [x, z] = place.snap('bridge', 0, snap('bridge', s.z) + q * r * .5); if (Math.abs(z) <= place.limit[1] && place.test('bridge', tool.data, x, z, 0, tool.from).ok) { moveTo(x, z, true); return; } } return; }
     for (let r = 1; r < 30; r++) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, x = snap(tool.kind, s.x + Math.cos(a) * r), z = snap(tool.kind, s.z + Math.sin(a) * r); if (Math.abs(x) <= place.limit[0] && Math.abs(z) <= place.limit[1] && place.test(tool.kind, tool.data, x, z, at.r, tool.from).ok) { moveTo(x, z, true); return; } } }
-  function drop(quiet) { clearGhost(); raw = pen = null; trail = false; laid = ''; if (place.duck) { place.duck([]); place.veil(null); } if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
+  function drop(quiet) { clearGhost(); raw = pen = null; trail = false; laid = ''; if (place.duck) { place.duck([]); place.veil(null); } if (tool && tool.from && place.hold) place.hold(null); const was = tool; tool = null; res = null; if (!quiet && once) { close(); return; } if (!quiet) { if (was && was.from) { tool = { mode: 'move' }; tab = 'move'; } draw(); } }
   function turn() { if (!tool || !tool.kind || hangs() || ['house', 'site', 'bridge', 'tree', 'path', 'field', 'flower'].includes(tool.kind)) return; at.r = nextTurn(at.r); pen = null; audio.paper(); check(); }
   async function put() {
     if (!tool || !tool.kind || busy || !res) return; if (!res.ok) { audio.nibble(); return; }
@@ -133,10 +143,10 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     if (tile) { laid = spotKey(); if (t.item && !countOf(t.item)) drop(); else { check(); draw(); } wait.then((ok) => { if (!ok && laid === `${spot.x}|${spot.z}|${spot.r}`) laid = ''; if (on && tool === t) check(); }); return; }
     const ok = await wait; busy = false; if (!on) return;
     if (!ok) { if (tool === t) check(); return; }
-    if (t.from) { drop(); return; } if (['house', 'site', 'bridge'].includes(t.kind)) { drop(true); close(); return; }
-    if (t.item && countOf(t.item)) { laid = `${spot.x}|${spot.z}|${spot.r}`; check(); draw(); } else drop();
+    if (t.from) { const o = once; drop(); if (o && o.done) o.done('move'); return; } if (['house', 'site', 'bridge'].includes(t.kind)) { drop(true); close(); return; }
+    if (t.item && countOf(t.item)) { laid = `${spot.x}|${spot.z}|${spot.r}`; check(); draw(); } else { const o = once; drop(); if (o && o.done) o.done('put'); }
   }
-  function erase(t) { if (!t) return; if (!place.canErase(t)) { audio.nibble(); tip(place.whyNot(t)); return; } audio.paper(); place.erase(t); draw(); }
+  function erase(t) { if (!t) return null; if (!place.canErase(t)) { audio.nibble(); tip(place.whyNot(t)); return null; } audio.paper(); const r = place.erase(t); if (on) { draw(); r.then(() => { if (on) drawUndo(); }); } return r; }
   function grab(t) { if (!t) return; if (!place.canMove(t)) { audio.nibble(); tip(place.whyNot(t)); return; } audio.pop(); pick(place.grab(t)); }
 
   /* ---------- 손가락과 마우스 ---------- */
@@ -160,8 +170,9 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     const b = bar.getBoundingClientRect(), dx = x - pointer.x0, dy = y - pointer.y0, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 110);
     pan = x >= b.left && x <= b.right && y >= b.top && y <= b.bottom ? null : { x: dx / d * k, z: dy / d * k };
   }
+  const placeNow = () => place;
   /* 누른 곳에 보이는 것: 나무 꼭대기나 가로등처럼 키가 큰 것은 윗부분을 눌러도 골라요. 앞에 있는 것부터 봐요 */
-  function hit(x, y) {
+  function hit(x, y, place = placeNow()) {
     const g = groundAt(x, y), here = g && place.at(g.x, g.z); if (!place.tall) return here;
     const core = here && ['field', 'path'].includes(here.k) && Math.abs(here.x - g.x) < .3 && Math.abs(here.z - g.z) < .3;      /* 울타리 너머로 보이는 밭 한가운데 */
     for (let dy = 240; dy > 0; dy -= 8) { const q = y + dy < innerHeight && groundAt(x, y + dy), h = q && place.at(q.x, q.z); if (h && !(core && h.k === 'fence') && place.tall(h) && project(h.x, place.tall(h), h.z).y < y) return h; }
@@ -225,7 +236,8 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
   pad.addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { letGo(); if (on) cancel(); });
   pad.querySelector('.mid').addEventListener('click', () => { if (!canTrail()) return; trail = !trail; pen = null; audio.pop(); check(); });
   const KEY = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
-  function key(code, dir) {
+  function key(code, dir, ctrl) {
+    if (ctrl) { if (code !== 'KeyZ') return false; undo(); return true; }
     if (code === 'Escape') { if (tool && tool.kind) { audio.paper(); drop(); } else if (place.look && place.look.changed) { if (!busy) { audio.paper(); place.look.reset(); draw(); } } else close(); return true; } if (code === 'KeyR') { turn(); return true; } if (['Space', 'Enter'].includes(code)) { put(); return true; }
     if (dir) { step(dir); return true; } return false;
   }
@@ -244,10 +256,10 @@ export function createBuild({ audio, tip, groundAt, project, eye, mark, onOpen, 
     cruise(dt);
   }
 
-  function open(t, first) { tab = t || place.tabs[0]; drop(true); draw(); if (tab === 'move') pick({ mode: 'move' }); else if (first) { const g = LISTS[tab]().find(first); if (g) pick(g); } }
-  function start(p, x, z, t, first) { place = p; on = true; pan = glide = null; settle = speed.x = speed.z = 0; pressing = stale = false; focus = { x, z, far: true }; pointer = null; bar.hidden = false; document.body.classList.add('building'); onOpen(); open(t, first); }
-  function close() { if (!on) return; drop(true); shown = ''; if (place.look) place.look.reset(); on = false; cancel(); drawPad(); bar.hidden = true; document.body.classList.remove('building'); if (cells.parent) cells.parent.remove(cells); onClose(); }
+  function open(t, first) { tab = t || place.tabs[0]; drop(true); draw(); if (tab === 'move') pick({ mode: 'move' }); else if (first) { const g = LISTS[tab]().find(first); if (g) { pick(g); const b = listEl.querySelector('.on'); if (b) listEl.scrollLeft = b.offsetLeft - listEl.offsetLeft - 40; } } }
+  function start(p, x, z, t, first, o) { place = p; once = o || null; document.body.classList.toggle('one-move', !!(o && o.move)); on = true; pan = glide = null; settle = speed.x = speed.z = 0; pressing = stale = false; focus = { x, z, far: true }; pointer = null; bar.hidden = false; document.body.classList.add('building'); onOpen(); open(t, first); }
+  function close() { if (!on) return; drop(true); once = null; undoEl.hidden = true; document.body.classList.remove('one-move'); shown = ''; if (place.look) place.look.reset(); on = false; cancel(); drawPad(); bar.hidden = true; document.body.classList.remove('building'); if (cells.parent) cells.parent.remove(cells); onClose(); }
   /* 옮기는 물건의 자리와 크기: 앞을 가린 나무를 비쳐 보이게 할 때 써요 */
   const subject = () => { if (!tool || !tool.kind) return null; const s = footOf(tool.kind, tool.data, at.r); return { x: at.x, z: at.z, front: s[1] / 2 + .55, wide: Math.max(1.75, s[0] / 2 + .7) }; };
-  return { get subject() { return subject(); }, get cover() { return bar.offsetHeight / innerHeight; }, get on() { return on; }, get focus() { return focus; }, get state() { return { tool, at, res, tab, trail, laid }; }, start, grab, close, down, move, up, cancel, key, step, frame, redraw() { if (on) { if (tool && tool.kind) check(); draw(); } }, moveTo, put, turn };
+  return { get subject() { return subject(); }, get cover() { return bar.offsetHeight / innerHeight; }, get on() { return on; }, get focus() { return focus; }, get state() { return { tool, at, res, tab, trail, laid }; }, start, grab, close, down, peek: (p, x, y) => hit(x, y, p), move, up, cancel, key, step, frame, redraw() { if (on) { if (tool && tool.kind) check(); draw(); } }, moveTo, put, turn };
 }

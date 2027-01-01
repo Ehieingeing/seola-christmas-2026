@@ -6,6 +6,7 @@ import { windowPane, bulbLine, wreath } from '../../js/world.js';
 import { XMAS } from './season.js';
 import { ITEMS, HOME, TOWN, setsIn, sizeOf, footOf, angleOf, onSale, today } from './data.js';
 import { world, houseOf } from './net.js';
+import { guestHouse } from './guests.js';
 import { DECOR } from './decor.js';
 import { tinted } from './dye.js';
 import { createSetFx, MOOD } from './setfx.js';
@@ -134,9 +135,11 @@ function glaze(group, list) {
 /* ---------- 방 만들기 ---------- */
 export function createRoom(id) {
   /* 집은 home:주인, 이층집의 2층은 home:주인:2 */
-  const homeOwner = id.startsWith('home:') ? id.split(':')[1] : null, up = !!homeOwner && id.endsWith(':2'), house = () => (homeOwner ? houseOf(homeOwner) : null);
-  const wing = homeOwner ? null : wingOf(id), hall = !homeOwner && id.startsWith('museum'), spec = homeOwner ? null : SPEC[id], lv = () => (house() ? house().data.lv : 0);
-  const room = { id, homeOwner, up, scene: new THREE.Scene(), w: 0, d: 0, colliders: [], spots: [], fish: [], look: null, keeper: homeOwner || wing ? null : TOWN[id] ? TOWN[id].keeper : id === 'office' ? 'squirrel' : 'bear', at: null };
+  const homeOwner = id.startsWith('home:') ? id.split(':')[1] : null, up = !!homeOwner && id.endsWith(':2');
+  /* 꾸며 준 주민 방은 guest:주민:캐릭터. 집 안과 같은 방법으로 그려요 */
+  const guest = id.startsWith('guest:') ? { id: id.split(':')[1], who: id.split(':')[2] } : null, homely = homeOwner || guest, house = () => (guest ? guestHouse(guest.id, guest.who) : homeOwner ? houseOf(homeOwner) : null);
+  const wing = homely ? null : wingOf(id), hall = !homely && id.startsWith('museum'), spec = homely ? null : SPEC[id], lv = () => (house() ? house().data.lv : 0);
+  const room = { id, homeOwner, guest, up, scene: new THREE.Scene(), w: 0, d: 0, colliders: [], spots: [], fish: [], look: null, keeper: homely || wing ? null : TOWN[id] ? TOWN[id].keeper : id === 'office' ? 'squirrel' : 'bear', at: null };
   room.scene.background = new THREE.Color(id === 'aquarium' ? '#27486B' : (spec && spec.out) || '#4B3A4F');
   const hemi = new THREE.HemisphereLight('#FFFFFF', '#E8D2B8', 2.1), sun = new THREE.DirectionalLight('#FFE9CC', 1.7); sun.position.set(-4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 24 }); sun.shadow.bias = -.001; sun.shadow.normalBias = .03; room.scene.add(hemi, sun, sun.target);
   if (id === 'aquarium') { hemi.groundColor.set('#BFDDF5'); sun.color.set('#F2F8FF'); }
@@ -146,10 +149,10 @@ export function createRoom(id) {
   const plate = new THREE.PlaneGeometry(1, 1); plate.translate(0, .42, 0);
   const show = (item, x, y, z, s) => { const m = new THREE.Mesh(plate, iconMaterial(item)); m.userData.shared = true; m.scale.setScalar(s); m.position.set(x, y, z); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
   function refresh() {
-    const h = house(), next = JSON.stringify(homeOwner ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
+    const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
     if (group && next === key) return; key = next; clear(); const k = new Kit(), names = []; room.colliders = []; room.spots = []; room.fish = [];
     const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label) => room.spots.push({ use, x, z, ry, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
-    if (homeOwner) {
+    if (homely) {
       /* look: 인테리어를 바꾸기 전에 입혀 보는 모습 (나한테만 보여요) */
       const d = { lv: 0, paper: 0, floor: 0, curtain: 0, light: 0, items: [], ...(h && h.data), ...(up && h && h.data.up), ...room.look }, L = HOME.light[d.light]; [room.w, room.d] = up ? HOME.upper : HOME.room[d.lv]; const cloth = d.lv === 0;
       /* 벽에 무언가를 걸면 그 자리 창문은 비켜 줘요 */
@@ -171,7 +174,7 @@ export function createRoom(id) {
       if (id === 'aquarium') room.at = [4.1, 2.5];
     }
     if (!up) room.spots.push({ ...(room.back || { exit: true, label: '밖으로 나가기' }), x: room.outX || 0, z: room.d / 2 - .35, h: 1, r: 1.05 }); if (room.board) room.spots.push(room.board);
-    if (homeOwner) fx.set(room.sets, room.w, room.d);
+    if (homely) fx.set(room.sets, room.w, room.d);
     group = k.build(); group.traverse((o) => { o.frustumCulled = false; }); room.scene.add(group);
     icons.forEach((q) => show(...q)); if (glass.length) glaze(group, glass); if (id === 'aquarium') fillTanks(group, world.museum, room, text);
     names.forEach((n) => text(...n));
@@ -184,7 +187,7 @@ export function createRoom(id) {
       list[j - 1].position.set(x, y, z); list[j - 1].rotation.set(rx, ry, tilt);
     }, 0, q); });
   }
-  const fx = homeOwner ? createSetFx(room.scene) : null;
+  const fx = homely ? createSetFx(room.scene) : null;
   refresh(); const sky = id === 'spa' ? skyNow() : null, steam = sky && createSteam(room.scene, sky);
   room.refresh = () => { if (sky) Object.assign(sky, skyNow()); refresh(); };
   room.update = (dt, clock) => { if (movers.length) turn(clock); room.fish.forEach((f) => { /* 끝에 닿으면 종이가 돌듯 천천히 뒤집혀요 */ const a = clock * f.v + f.ph, turn = -Math.max(-1, Math.min(1, Math.cos(a) * 9)); f.m.position.x = f.x + Math.sin(a) * f.amp; f.m.position.y = f.y + Math.sin(clock * 1.3 + f.ph) * f.bob; f.m.scale.x = f.s * (Math.abs(turn) < .12 ? .12 : turn); }); if (room.foam) room.foam(clock); if (steam) steam(dt, clock); if (fx) fx.update(dt, clock); };

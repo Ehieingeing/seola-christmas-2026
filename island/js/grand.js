@@ -1,4 +1,4 @@
-/* 큰 마을 사업 셋: 별빛 천문대, 종이섬 온천, 비버 공방의 겉모습과 안쪽. 값과 지기는 data.js의 TOWN과 RESIDENTS */
+/* 큰 마을 사업 넷: 별빛 천문대, 종이섬 온천, 비버 공방, 햇살 목장의 겉모습과 안쪽. 값과 지기는 data.js의 TOWN과 RESIDENTS */
 import * as THREE from 'three';
 import { Kit, rect, arch, circle, starPts, seeded } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
@@ -57,6 +57,25 @@ export const GRAND = {
     /* 쌓아 둔 통나무와 그루터기 도마 */
     [[2.55, .2], [2.98, .2], [2.77, .55]].forEach(([x, y]) => k.cyl(.21, .21, 1.25, '#A9764A', { p: [x, y, .7], r: [HALF, 0, 0], n: 11, bucket: 'kraft' }).cyl(.17, .17, .02, '#F0D9A8', { p: [x, y, 1.33], r: [HALF, 0, 0], n: 11 }).ring(.09, .012, '#B98A55', { p: [x, y, 1.345], n: 12 }));
     k.cyl(.3, .34, .46, '#B98A55', { p: [-2.55, .23, 1.35], n: 11, bucket: 'kraft' }).cyl(.27, .27, .03, '#F0D9A8', { p: [-2.55, .47, 1.35], n: 11 }).stick([-2.5, .5, 1.35], [-2.2, 1.05, 1.4], .035, '#8C5E3C').sheet([[-.16, -.1], [.16, -.06], [.16, .12], [-.1, .16]], STEEL, { t: .06, p: [-2.47, .56, 1.38], wobble: 0 });
+  },
+  /* 지붕이 두 번 꺾인 빨간 헛간과 사일로. 울타리 앞에 건초와 병아리 */
+  ranch(k) {
+    const z = 1.6, x0 = .45, RED = '#D9534A', W = 2.2, side = [[W, 1.95], [1.62, 3.1], [0, 3.85]], face = [[-W, 0], [W, 0], ...side, [-1.62, 3.1], [-W, 1.95]];
+    k.push([x0, 0, 0]); [z - .07, -z + .07].forEach((q) => k.sheet(face, RED, { t: .14, p: [0, 0, q], bucket: 'crayon' })); [-1, 1].forEach((q) => k.box(.14, 1.95, z * 2 - .2, '#C7463F', { p: [q * (W - .07), .975, 0], bucket: 'crayon' }));
+    for (let i = -4; i <= 4; i++) k.box(.03, 1.9, .02, '#B93C36', { p: [i * .46, .95, z + .01] });
+    /* 지붕: 아래쪽은 가파르게, 위쪽은 완만하게 */
+    [-1, 1].forEach((q) => [[side[0], side[1], .34, 0], [side[1], side[2], .16, .1]].forEach(([a, b, over, lap], i) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), n = l + over + lap, m = (l + lap - over) / 2 / l, t = Math.atan2(dy, dx); k.push([q * (a[0] + dx * m), a[1] + dy * m + .07, 0], [0, 0, q * t]); k.box(n, .13, z * 2 + .5, i ? '#7C86A6' : '#6B7596', { bucket: 'crayon' }); [-1, 1].forEach((e) => k.box(n, .16, .09, SNOW, { p: [0, .01, e * (z + .25)] })); if (ROOF_SNOW && i) k.box(n - .1, .12, z * 2 + .42, SNOW, { p: [0, .1, 0], bucket: 'snow' }); k.pop(); }));
+    /* 두 짝 문과 다락 창 */
+    k.sheet(rect(1.9, 1.72), SNOW, { t: .06, p: [0, .02, z + .01], wobble: 0 }); [-.45, .45].forEach((x) => { k.sheet(rect(.84, 1.58), '#B93C36', { t: .06, p: [x, .04, z + .05], bucket: 'crayon', wobble: 0 }); k.stick([x - .36, .12, z + .1], [x + .36, 1.54, z + .1], .035, SNOW).stick([x + .36, .12, z + .1], [x - .36, 1.54, z + .1], .035, SNOW); }); k.box(.07, .2, .05, GOLD, { p: [.07, .86, z + .12] });
+    k.sheet(circle(.36, 24), SNOW, { t: .08, p: [0, 3.06, z + .02] }).sheet(circle(.28, 22), '#FFE3A8', { t: .06, p: [0, 3.06, z + .06], bucket: 'glow' }); [[-.14, -.06, -.5], [.02, -.02, .1], [.15, -.07, .6]].forEach(([x, y, a]) => k.stick([x, 2.98 + y, z + .12], [x + a * .26, 2.72 + y, z + .17], .035, '#E9C56A'));
+    /* 꼭대기의 닭 풍향계 */
+    k.stick([0, 3.9, z - .3], [0, 4.55, z - .3], .03, '#5B4636').stick([-.34, 4.25, z - .3], [.34, 4.25, z - .3], .022, '#5B4636').sheet([[.34, 4.34], [.2, 4.25], [.34, 4.16]].map(([a, b]) => [a + .1, b - 4.25]), '#5B4636', { t: .04, p: [0, 4.25, z - .3], wobble: 0 }).sheet([[-.3, .02], [-.1, -.1], [.14, -.08], [.2, .1], [.16, .3], [.06, .26], [.06, .12], [-.12, .08], [-.28, .3]], GOLD, { t: .05, p: [0, 4.6, z - .3], wobble: 0 }); k.pop();
+    /* 사일로 */
+    k.cyl(.68, .7, 3.3, '#D8DCE6', { p: [-2.62, 1.65, -.35], n: 22, bucket: 'crayon' }); [.55, 1.3, 2.05, 2.8].forEach((y) => k.cyl(.71, .71, .08, '#A9B0C2', { p: [-2.62, y, -.35], n: 22 })); k.solid(new THREE.SphereGeometry(.74, 20, 8, 0, TAU, 0, HALF), '#E8685C', { p: [-2.62, 3.3, -.35], bucket: 'crayon' }).cyl(.77, .77, .1, SNOW, { p: [-2.62, 3.3, -.35], n: 22 }); if (ROOF_SNOW) k.solid(new THREE.SphereGeometry(.79, 20, 5, 0, TAU, 0, .9), SNOW, { p: [-2.62, 3.31, -.35], bucket: 'snow' }); [-.14, .14].forEach((x) => k.box(.035, 2.9, .035, '#8A90A4', { p: [-2.62 + x, 1.6, .37] })); for (let y = .3; y < 3; y += .3) k.box(.28, .03, .03, '#8A90A4', { p: [-2.62, y, .38] });
+    /* 울타리와 건초, 병아리 두 마리 */
+    [[-3.45, 1.75], [-2.7, 1.75], [-1.95, 1.75]].forEach(([x, q]) => k.box(.11, .66, .11, SNOW, { p: [x, .33, q] })); [.24, .5].forEach((y) => k.box(1.62, .09, .05, SNOW, { p: [-2.7, y, 1.79] }));
+    k.cyl(.4, .4, .62, '#E9C56A', { p: [3.15, .4, .95], r: [0, .35, HALF], n: 20, bucket: 'kraft' }); [-1, 1].forEach((q) => k.ring(.24, .02, '#C99B3A', { p: [3.15 + q * .3, .4, .95 - q * .11], r: [0, HALF + .35, 0], n: 16 }));
+    [[2.72, 1.85, 1], [3.15, 2.02, -1]].forEach(([x, q, s]) => k.ball(.13, '#FFD95C', { p: [x, .15, q], n: 10, m: 8 }).ball(.09, '#FFD95C', { p: [x + s * .06, .3, q + .02], n: 9, m: 7 }).cone(.03, .08, '#F2913C', { p: [x + s * .15, .29, q + .04], r: [0, 0, -s * HALF], n: 6 }).ball(.016, '#2E241E', { p: [x + s * .09, .33, q + .1], n: 5, m: 4 }));
   }
 };
 /* 온천 표시: 김이 세 줄기 */
@@ -72,8 +91,11 @@ function pool(k, x, z, rx, rz, stones, water, seed = 1, snow = false) {
 export const GRAND_SPEC = {
   observatory: { w: 10.4, d: 6.8, paper: '#3E4C90', floor: '#8A6650' },
   spa: { w: 12, d: 7.8, paper: '#DDB985', floor: '#B98F5E', plain: true },
-  workshop: { w: 9.6, d: 6.4, paper: '#F0DDB8', floor: '#C79B66', windows: [[-3.2]], curtain: '#F7D9A0' }
+  workshop: { w: 9.6, d: 6.4, paper: '#F0DDB8', floor: '#C79B66', windows: [[-3.2]], curtain: '#F7D9A0' },
+  ranch: { w: 15, d: 8, paper: '#D98A66', floor: { c: '#A5D67A', e: '#82C25F', f: '#FFFDF6', pat: 'grass', q: .75 }, plain: true }
 };
+/* 목장의 세 자리: 캐릭터 순서대로 가운데 x. 폭은 모두 같아요 */
+export const PENS = { x: [-1.7, 1.95, 5.6], w: 3.5, z: [-2.1, 2.35] };
 export const POOL = { x: 1, z: -.25, rx: 3.1, rz: 1.62 };
 const jar = (k, x, y, z, c, s = 1) => k.cyl(.13 * s, .12 * s, .26 * s, '#E8F2F8', { p: [x, y + .13 * s, z], n: 11 }).cyl(.115 * s, .115 * s, .2 * s, c, { p: [x, y + .13 * s, z + .025], n: 11, bucket: 'crayon' }).cyl(.14 * s, .14 * s, .05 * s, '#C98A4B', { p: [x, y + .28 * s, z], n: 11 });
 /* 바깥 하늘 한 조각: 낮과 밤, 구름과 눈 */
@@ -150,6 +172,32 @@ export const GRAND_BUILD = {
     k.sheet(rect(1.9, 1.5, 0, -.75), '#FFF8E6', { t: .02, p: [3.1, .02, 1.3], r: [-HALF, 0, .1] }); [['#3D8FD6', 2.5, 1.5, .1], ['#F58FB0', 3.75, .95, .12], ['#FFCF33', 3.55, 1.75, .09]].forEach(([q, x, z, r]) => k.sheet(circle(r, 10), q, { t: .015, p: [x, .045, z], r: [-HALF, 0, 0], wobble: .05 })); k.push([3.1, .04, 1.3], [0, -.35, 0]); [[-.24, -.2], [.24, -.2], [-.24, .22], [.24, .22]].forEach(([x, z]) => k.box(.08, .45, .08, x < 0 ? '#3D8FD6' : '#D9AC73', { p: [x, .22, z] })); [-1, 1].forEach((q) => { const a = q < 0 ? '#3D8FD6' : '#D9AC73'; k.box(.29, .08, .58, a, { p: [q * .145, .48, 0], bucket: 'crayon' }).box(.29, .55, .08, a, { p: [q * .145, .78, -.25], bucket: 'crayon' }); }); k.pop(); c.round(3.1, 1.3, .5); jar(k, 2.35, .03, 1.15, '#3D8FD6', 1.1); k.stick([2.35, .3, 1.15], [2.55, .62, 1.2], .025, '#F2B66B');
     room.spots.push({ works: 'plank', x: -3.55, z: .55, h: 1.5, r: 1.5, label: '판자 켜기' }, { works: 'paint', x: 3.3, z: -.6, h: 1.9, r: 1.4, label: '물감 만들기' }, { dye: true, x: 3.1, z: 1.5, h: 1.7, r: 1.35, label: '가구 칠하기' });
     names.push(['비버 공방', 1.9, 0, 3.12, back + .1, { size: 74, font: '"Single Day"', weight: 400, color: '#8A4B22' }]);
+  },
+  ranch({ k, c, names }, { counter, bench, air }) {
+    const d = 8, back = -d / 2, snow = air.sky === 'snow' || air.pile > .5, n = air.night, OW = 11, ox = 1.95, green = n ? ['#35566B', '#2F5A55', '#376A52'] : snow ? ['#DDE8F0', '#EEF4F7', SNOW] : ['#8CC7A0', '#8FCB72', '#A5D67A'];
+    /* 활짝 열린 헛간 벽 너머: 하늘, 언덕, 풍차 */
+    k.push([ox, .05, back + .02]); sky(k, OW, 3.2, air, 23, 0);
+    const hill = (pts, col, z) => k.sheet([[-OW / 2, 0], [OW / 2, 0], ...pts.map(([x, y]) => [x * OW / 2, y]).reverse()], col, { t: .04, p: [0, 0, z], bucket: 'crayon', edge: col, wobble: 0 }), curve = (a, b, f, p) => Array.from({ length: 25 }, (_, i) => { const x = -1 + i / 12; return [x, a + Math.sin(x * f + p) * b]; });
+    hill(curve(1.5, .28, 4.2, .6), green[0], .1); k.push([-1.33, 1.42, .13]); k.sheet([[-.2, 0], [.2, 0], [.13, .75], [-.13, .75]], SNOW, { t: .03, bucket: 'crayon' }).sheet([[-.19, .72], [.19, .72], [0, .95]], '#E8685C', { t: .04 }); [0, 1, 2, 3].forEach((i) => k.push([0, .74, .05], [0, 0, i * HALF + .5]).sheet([[-.03, 0], [.05, .08], [.05, .52], [-.03, .52]], '#FFF1D8', { t: .02, wobble: 0 }).pop()); k.pop();
+    hill(curve(1.1, .2, 5.5, 2.4), green[1], .17); [[-4.6, .95, .9], [-2.5, 1, .75], [.9, .92, .95], [3.2, 1.05, .8], [4.5, .9, 1]].forEach(([x, y, s], i) => { k.box(.08 * s, .3 * s, .03, '#8C5E3C', { p: [x, y + .1, .22] }); [[0, .42, .28], [-.17, .3, .2], [.17, .3, .2]].forEach(([a, b, r]) => k.sheet(circle(r * s, 14), n ? '#2E6650' : ['#5DB56B', '#4FA85A'][i % 2], { t: .04, p: [x + a * s, y + b * s, .23 + r * .1], bucket: 'crayon' })); if (snow) k.sheet(circle(.2 * s, 12), SNOW, { t: .03, p: [x, y + .55 * s, .28] }); });
+    hill(curve(.5, .06, 7, 1), green[2], .3); k.pop();
+    /* 헛간 기둥과 들보, 하얀 울타리 */
+    [ox - OW / 2, .125, 3.775, ox + OW / 2].forEach((x) => k.box(.24, 3.4, .3, '#A8502E', { p: [x, 1.7, back + .2], bucket: 'crayon' })); k.box(OW + .3, .28, .36, '#A8502E', { p: [ox, 3.26, back + .2], bucket: 'crayon' });
+    PENS.x.forEach((x) => { [-1, 1].forEach((q) => k.stick([x + q * 1.62, 2.62, back + .24], [x + q * 1.1, 3.14, back + .24], .06, '#A8502E')); k.box(1.9, .5, .07, '#E3BE88', { p: [x, 2.62, back + .36], bucket: 'kraft' }).box(1.78, .39, .03, '#FFF8E6', { p: [x, 2.62, back + .4] }); [-.7, .7].forEach((q) => k.stick([x + q, 2.86, back + .34], [x + q, 3.14, back + .3], .018, '#8C5E3C')); });
+    for (let x = ox - OW / 2 + .5; x < ox + OW / 2 - .3; x += .78) k.box(.1, .82, .08, SNOW, { p: [x, .41, back + .5] }); [.3, .62].forEach((y) => k.box(OW - .5, .09, .05, SNOW, { p: [ox, y, back + .55] }));
+    /* 자리마다 여물통 */
+    PENS.x.forEach((x, i) => { k.box(1.5, .26, .46, '#B9814B', { p: [x, .25, back + .98], bucket: 'kraft' }).box(1.34, .05, .32, '#8C5E3C', { p: [x, .38, back + .98] }); [-.6, .6].forEach((q) => k.box(.1, .3, .5, '#8C5E3C', { p: [x + q, .15, back + .98] })); const rnd = seeded(i + 3); for (let q = 0; q < 16; q++) k.stick([x - .6 + rnd() * 1.2, .39, back + .86 + rnd() * .24], [x - .7 + rnd() * 1.4, .47 + rnd() * .09, back + .84 + rnd() * .3], .018, rnd() < .5 ? '#F2D583' : '#DDB24F', { n: 4 }); c.box(x, back + .98, .8, .26); });
+    /* 새벽의 자리: 판자 바닥, 달걀 바구니와 우유병이 놓인 계산대 */
+    for (let i = 0; i < 8; i++) k.box(.46, .05, 4.1, i % 2 ? '#C79B66' : '#BC8F5A', { p: [-7.25 + i * .48, .012, -1.95], bucket: 'kraft' });
+    counter(k, -5.6, -1.25, 2.3, '#D9534A'); c.box(-5.6, -1.25, 1.2, .4); k.cyl(.26, .18, .16, '#C98A4B', { p: [-6.3, 1.1, -1.2], n: 14, bucket: 'kraft' }); [[-.1, .02], [.08, .06], [0, -.08], [.14, -.05]].forEach(([x, z], i) => k.ball(.085, ['#FFF6E6', '#E9BE93', '#FFF6E6', '#FFD45E'][i], { p: [-6.3 + x, 1.22, -1.2 + z], s: [.85, 1.12, .85], n: 9, m: 7 })); [-5.15, -4.88].forEach((x) => k.cyl(.085, .1, .24, SNOW, { p: [x, 1.14, -1.2], n: 11 }).cyl(.05, .07, .09, SNOW, { p: [x, 1.3, -1.2], n: 10 }).cyl(.06, .06, .04, '#5E9FDB', { p: [x, 1.36, -1.2], n: 10 })); k.ball(.17, '#FFF8EC', { p: [-5.62, 1.16, -1.25], s: [1.2, .9, 1], n: 10, m: 8, bucket: 'snow' }).ball(.13, '#FFF8EC', { p: [-5.48, 1.13, -1.1], n: 9, m: 7, bucket: 'snow' });
+    /* 벽에 걸린 갈퀴와 말굽, 뒤쪽의 둥지 선반 */
+    for (let i = 0; i < 8; i++) k.box(.035, 3.4, .03, '#C06F4E', { p: [-7.3 + i * .48, 1.7, back + .01] }); k.stick([-7.05, 1.1, back + .1], [-6.75, 2.75, back + .1], .035, '#C98A4B').box(.4, .05, .05, STEEL, { p: [-7.06, 1.1, back + .1], r: [0, 0, -.18] }); [-.16, -.05, .06, .17].forEach((x) => k.stick([-7.06 + x, 1.1, back + .1], [-7.1 + x, .82, back + .12], .014, STEEL)); k.ring(.17, .045, GOLD, { p: [-6.35, 2.55, back + .08], r: [0, 0, -2.55], arc: 4.8, n: 18 });
+    k.box(1.9, .07, .5, '#A9764A', { p: [-4.75, 1.5, back + .28] }); [[-5.25, '#E9C56A'], [-4.62, '#F2D583'], [-4.1, '#E9C56A']].forEach(([x, q], i) => { k.ring(.2, .09, q, { p: [x, 1.62, back + .3], r: [HALF, 0, 0], n: 14 }).cyl(.2, .2, .04, '#C99B3A', { p: [x, 1.58, back + .3], n: 12 }); if (i !== 1) k.ball(.1, '#FFF6E6', { p: [x, 1.68, back + .3], s: [.85, 1.1, .85], n: 9, m: 7 }); });
+    /* 건초 더미와 우유통, 긴 의자 */
+    const bale = (x, y, z, r = 0) => { k.push([x, y + .25, z], [0, r, 0]); k.box(1, .5, .6, '#E9C56A', { bucket: 'kraft' }); [-.25, .25].forEach((q) => k.box(.04, .52, .62, '#D9534A', { p: [q, 0, 0] })); const rnd = seeded(Math.round(x * 9 + y * 5)); for (let i = 0; i < 9; i++) { const a = (rnd() - .5) * .8, b = (rnd() - .5) * .36; k.stick([a, b, .31], [a + .16, b + (rnd() - .5) * .08, .315], .012, '#C99B3A', { n: 4 }); } k.pop(); };
+    bale(-6.75, 0, 1.15, .1); bale(-6.7, .5, 1.1, -.12); bale(-5.72, 0, 1.25, -.18); c.box(-6.3, 1.15, 1.1, .42); [[-4.1, -2.95], [-3.72, -2.6]].forEach(([x, z]) => { k.cyl(.2, .23, .5, STEEL, { p: [x, .25, z], n: 16 }).cyl(.12, .2, .14, STEEL, { p: [x, .56, z], n: 16 }).cyl(.15, .15, .07, '#A9B0C2', { p: [x, .66, z], n: 16 }); }); c.box(-3.95, -2.8, .4, .4);
+    k.push([-6.2, 0, 2.75], [0, .35, 0]); bench(k); k.pop(); c.box(-6.2, 2.75, .8, .35); c.seat('bench', -6.2, 2.75, .35);
+    names.push(['햇살 목장', 1.9, -5.55, 2.98, back + .1, { size: 74, font: '"Single Day"', weight: 400, color: '#FFF3D0' }]);
   }
 };
 const TALL_ = 3.4;

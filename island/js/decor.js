@@ -12,6 +12,7 @@ import { MORE } from './furniture.js';
 import { NEW } from './furniture2.js';
 import { MADE } from './furniture3.js';
 import { MADE4 } from './furniture4.js';
+import { MADE5, RIPE5, mixBed } from './furniture5.js';
 import { SEA } from './seakit.js';
 import { WRECK } from './wreck.js';
 import { LUX, still } from './lux.js';
@@ -43,7 +44,7 @@ export const DECOR = {
   pumpkinlamp(k) { for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.2, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .16, .28, Math.sin(a) * .16], s: [1, 1.35, 1], n: 8, m: 7 }); } k.stick([0, .5, 0], [.05, .7, 0], .05, '#5DAF55'); [-.12, .12].forEach((x) => k.sheet([[-.07, 0], [.07, 0], [0, .12]], '#FFE27A', { t: .04, p: [x, .32, .35], bucket: 'glow', wobble: 0 })); k.sheet([[-.16, .08], [-.06, .04], [0, .07], [.06, .04], [.16, .08], [.08, -.04], [-.08, -.04]], '#FFE27A', { t: .04, p: [0, .2, .36], bucket: 'glow', wobble: 0 }); }
 };
 
-Object.assign(DECOR, MORE, NEW, MADE, MADE4, LUX, SEA, WRECK);
+Object.assign(DECOR, MORE, NEW, MADE, MADE4, MADE5, LUX, SEA, WRECK);
 
 /* ---------- 집: 텐트 → 종이집 → 이층집 (디자인과 바깥 장식은 homes.js) ---------- */
 export function house(k, h) {
@@ -121,6 +122,7 @@ const RIPE = {
   tomato(k) { [-.24, .24].forEach((x, i) => { k.stick([x, .1, 0], [x, .95, 0], .03, PAPER.bark); [[0, .4], [.1, .62], [-.08, .82]].forEach(([a, y]) => k.ball(.17, i ? '#62BC62' : '#4FAE55', { p: [x + a, y, -.04], s: [1, .8, .8], n: 7, m: 6, bucket: 'snow' })); [[-.12, .38], [.13, .5], [-.03, .72]].forEach(([a, y]) => k.ball(.1, '#EC5448', { p: [x + a, y, .13], n: 8, m: 6 })); }); },
   pumpkin(k) { LEAVES(k); k.push([.02, .1, .1]); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.17, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .15, .2, Math.sin(a) * .15], s: [1, 1.25, 1], n: 8, m: 7 }); } k.stick([0, .38, 0], [.05, .54, 0], .04, '#5DAF55').pop(); }
 };
+Object.assign(RIPE, RIPE5);
 /* 아직 덜 자란 묘목 */
 const SAPLING = (k) => { k.stick([0, 0, 0], [0, .5, 0], .05, PAPER.bark); [-1, 1].forEach((q) => k.sheet([[0, 0], [.2 * q, .1], [.3 * q, .32], [.06 * q, .22]], '#7CCB6A', { t: .04, p: [0, .42, 0], wobble: 0 })); k.sheet([[-.07, 0], [.07, 0], [.1, .22], [0, .36], [-.1, .22]], '#62BC62', { t: .04, p: [0, .46, .02], wobble: 0 }); };
 
@@ -138,7 +140,7 @@ const from = (fn) => { const k = new Kit(); fn(k); return k; };
 export function kitFor(key) {
   const [a, b, c] = key.split(':');
   if (a === 'leafy') return leafyKit(LEAF[b]); if (a === 'pine') return pineKit(); if (a === 'sapling') return from(SAPLING);
-  if (a === 'path') return from(PATH[b]); if (a === 'fence') return from(FENCE[b]); if (a === 'flower') return from(flower(BLOOM[b]));
+  if (a === 'path') return from(PATH[b]); if (a === 'fence') return from(FENCE[b]); if (a === 'flower') return from(BLOOM[b] ? flower(BLOOM[b]) : mixBed(b));
   if (a === 'field') return from(b === '1' ? soil('#8A5A3A', '#7A4E31') : soil('#B07B4F', '#9C6A42'));
   if (a === 'crop') return from(c === '2' ? RIPE[b] : c === '1' ? LEAVES : SPROUT);
   /* 풍작인 밭의 금빛 별과, 서리해 간 자리에 꽂아 둔 쪽지 */

@@ -78,5 +78,5 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
   }
   function page(o) { if (o && o.who) { tab = 'friends'; who = o.who; read = o.read ?? -1; } if (tab === 'titles') titles(); else if (who && save.met[who]) friend(who); else friends(); }
   panels.add('notebook', page);
-  return { face, greet, gift, present, tick, gifted, level, talked, canGift: (id) => !gifted(id) && [...save.bag.map((b) => b.id), ...Object.keys(save.stash)].some((i) => ITEMS[i] && spare(i)), open() { tab = 'friends'; who = null; read = -1; } };
+  return { face, warm, greet, gift, present, tick, gifted, level, talked, canGift: (id) => !gifted(id) && [...save.bag.map((b) => b.id), ...Object.keys(save.stash)].some((i) => ITEMS[i] && spare(i)), open() { tab = 'friends'; who = null; read = -1; } };
 }

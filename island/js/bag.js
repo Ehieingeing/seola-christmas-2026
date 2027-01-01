@@ -7,12 +7,13 @@ import { el, btn, head, josa, won } from './panels.js';
 
 /* [탭, 이름, 담는 종류]. 벽지와 바닥은 인테리어에서만 보여요 */
 const GROUPS = [
-  ['food', '먹거리', ['fruit', 'crop', 'food', 'grocery']], ['fish', '물고기', ['river', 'pond', 'sea', 'reef', 'deep', 'etc']], ['nature', '자연', ['forest', 'beach', 'flower']], ['bug', '곤충', ['bug']],
+  ['food', '먹거리', ['fruit', 'crop', 'food', 'grocery']], ['fish', '물고기', ['river', 'pond', 'sea', 'reef', 'deep', 'etc']], ['nature', '자연', ['forest', 'beach', 'flower', 'mix', 'ranch']], ['bug', '곤충', ['bug']],
   ['fossil', '화석·돌', ['fossil', 'rock']], ['relic', '수집품', ['bone', 'relic', 'modern', 'plant', 'arbor']], ['wear', '꾸미개', ['wear']], ['decor', '가구', ['decor']], ['seed', '재료', ['mat', 'flake', 'seed', 'sapling'], '재료와 씨앗']
 ];
 /* 보관 상자에 넣는 탭: 가방에서 칸을 차지하는 종류만 */
 const PACKED = ['food', 'fish', 'nature', 'bug', 'fossil'];
-const groupOf = (id) => GROUPS.findIndex((g) => g[2].includes(ITEMS[id].kind)), kindNo = (id) => { const g = GROUPS[groupOf(id)]; return g[2].indexOf(ITEMS[id].kind); };
+/* 탭을 정하지 않은 새 종류는 자연 탭에 보여요 */
+const groupOf = (id) => { const i = GROUPS.findIndex((g) => g[2].includes(ITEMS[id].kind)); return i < 0 ? 2 : i; }, kindNo = (id) => { const g = GROUPS[groupOf(id)]; return g[2].indexOf(ITEMS[id].kind); };
 const SHOWN = [...TOWN.museum.takes, ...TOWN.aquarium.takes].filter((k) => k !== 'food' && k !== 'dino');
 /* 박물관이나 수족관에 아직 없는 것 */
 const wanted = (id) => SHOWN.includes(ITEMS[id].kind) && !world.museum[ITEMS[id].dino || id];
@@ -45,13 +46,25 @@ export function createBag({ show, bodyEl, on }) {
     draw(...head('가방'), bar, tabs(all, tab, (id) => { tab = id; cur = null; bag(); }),
       ...cells(list, (id, n) => { const worn = ITEMS[id].kind === 'wear' && save.wear[ITEMS[id].slot] === id; return cell(id, n, `${id === cur ? 'on' : ''}${worn ? ' worn' : ''}`, `${ITEMS[id].name} ${n}개${worn ? ', 쓰고 있어요' : ''}`, () => { on.pop(); cur = cur === id ? null : id; bag(); focus(id); }); }),
       list.length ? null : el('p', 'hint', all.length ? '이 종류는 아직 없어요.' : '아직 비어 있어요. 나무를 흔들거나 바닷가를 걸어 보세요!'),
-      tab === 'all' ? on.tools() : null, cur ? detail(cur) : el('p', 'hint', '누르면 설명과 할 수 있는 일이 나와요. 수집품, 꾸미개, 가구, 재료와 씨앗은 가방 칸을 차지하지 않아요. 칸이 모자라면 집에 놓은 보관 상자에 넣어 두세요.'));
+      tab === 'all' ? on.tools() : null, cur ? detail(cur) :  el('p', 'hint', '누르면 설명과 할 수 있는 일이 나와요. 수집품, 꾸미개, 가구, 재료와 씨앗은 가방 칸을 차지하지 않아요. 칸이 모자라면 집에 놓은 보관 상자에 넣어 두세요.'));
+    if (cur) pop(cur, doings(cur));
+  }
+  /* 고른 물건 바로 옆에 뜨는 단추 */
+  function pop(id, acts) {
+    const c = bodyEl.querySelector(`.cell[data-id="${id}"]`), part = c && c.closest('.bag-part'); if (!part || !acts.length) return; const p = el('div', 'cell-pop', el('b', '', ITEMS[id].name), el('div', 'btns', acts)); part.append(p);
+    const a = part.getBoundingClientRect(), q = c.getBoundingClientRect(), z = a.width / part.offsetWidth || 1, mid = (q.left - a.left + q.width / 2) / z, x = Math.max(0, Math.min(part.offsetWidth - p.offsetWidth, mid - p.offsetWidth / 2)); p.style.left = `${x}px`; p.style.setProperty('--tip', `${mid - x}px`); p.style.top = `${(q.bottom - a.top) / z + 10}px`;
+    /* 아래쪽 설명에 가리면 그만큼 올려서 보여요. 더 올릴 수 없으면 물건 위쪽에 떠요 */
+    const foot = bodyEl.querySelector('.bag-foot'), low = () => p.getBoundingClientRect().bottom + 10 - Math.min(innerHeight, foot ? foot.getBoundingClientRect().top + 8 : innerHeight); if (low() > 0) bodyEl.scrollTop += low() / z; if (low() > 2) { p.classList.add('up'); p.style.top = `${(q.top - a.top) / z - p.offsetHeight - 13}px`; }
+  }
+  const act = (name, fn, cls = 'green') => btn(name, cls, fn);
+  /* 그 물건으로 할 수 있는 일. on.spots: 놓을 수 있는 곳 [[단추 이름, 어디]] */
+  function doings(id) {
+    const it = ITEMS[id], k = it.kind, worn = k === 'wear' && save.wear[it.slot] === id;
+    return [k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, ...on.spots(id).map(([name, to], i) => act(name, () => on.place(id, to), i || to === 'hide' ? 'plain' : 'green')), k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null].filter(Boolean);
   }
   function detail(id) {
-    const it = ITEMS[id], k = it.kind, act = (name, fn, cls = 'green') => btn(name, cls, fn), worn = k === 'wear' && save.wear[it.slot] === id;
-    const acts = [k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, k === 'decor' || k === 'sapling' ? act('놓기', () => on.place(id)) : null, k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null,
-      save.bag.some((b) => b.id === id) ? act('하나 버리기', () => { spend(id); on.paper(); bag(); focus(id); }, 'plain') : null];
-    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), el('div', 'btns', acts)));
+    const it = ITEMS[id], k = it.kind, acts = save.bag.some((b) => b.id === id) ? [act('하나 버리기', () => { spend(id); on.paper(); bag(); focus(id); }, 'plain')] : [];
+    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), acts.length ? el('div', 'btns', acts) : null));
   }
 
   /* ---------- 상점에서 팔기 ---------- */

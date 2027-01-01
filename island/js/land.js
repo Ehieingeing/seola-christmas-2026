@@ -58,6 +58,8 @@ export function walkable(x, z) {
   if (onDock(x, z) || onBridge(x, z)) return true;
   return !wet(x, z, .35) && inside(EDGE, x, z);
 }
+/* 다리나 선착장이 아닌 진짜 땅 */
+export const firm = (x, z) => !wet(x, z, .35) && inside(EDGE, x, z) && !onDock(x, z);
 export function groundY(x, z) {
   if (Math.abs(x) < 1.3 && z > 5 && z < 32) return .02;
   const s = onBridge(x, z); if (s) return deckY(s, x);

@@ -99,6 +99,9 @@
   <button class="chip home-btn room-btn" id="roomBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3 H16 V10 H4Z" fill="#E8685C"/><path d="M16 5 H20 V13 H11.5 V15" fill="none" stroke="#5B4636" stroke-width="1.8"/><path d="M9.8 15 H13.2 V22 H9.8Z" fill="#C97B3F"/></svg>인테리어</button>
   <button class="chip chat-btn" id="chatBtn" type="button" aria-expanded="false" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4 H21 V16 H11 L6 21 V16 H3Z" fill="#FFCF33"/><path d="M7 8.5 H17 M7 12 H14" stroke="#5B4636" stroke-width="1.8" stroke-linecap="round"/></svg>말하기</button>
   <div class="stick" id="stick" aria-hidden="true"><i></i></div>
+  <!-- 주민 방의 부탁 쪽지 (js/guestroom.js) -->
+  <div class="room-wish" id="roomWish" hidden></div>
+<div class="heat" id="heat" aria-live="polite" hidden></div>
 </div>
 <!-- 친구들 이름표와 말풍선 -->
 <div class="people" id="people" aria-live="polite"></div>
@@ -116,12 +119,17 @@
     <button type="button" data-dir="r" aria-label="오른쪽으로 한 칸"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12L8 4v16z"/></svg></button>
     <button type="button" data-dir="d" aria-label="아래로 한 칸"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19L4 8h16z"/></svg></button>
   </div>
+  <button class="build-undo" type="button" id="buildUndo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 L3.5 9.5 L9 15 M4 9.5 H14.5 Q20.5 9.5 20.5 15 Q20.5 20 14 20 H9" fill="none" stroke="#5B4636" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>되돌리기</button>
   <div class="tabs" id="buildTabs"></div>
   <div class="build-list" id="buildList"></div>
   <div class="build-foot"><p class="why" id="buildWhy" role="status"></p><div class="btns" id="buildBtns"></div></div>
 </section>
 <div class="shade" id="shade" aria-hidden="true"></div>
 <div class="ask" id="ask" role="group" aria-live="polite" aria-labelledby="askText" hidden><span id="askText"></span><div class="btns" id="askBtns"></div></div>
+<!-- 물건을 길게 눌렀을 때 뜨는 메뉴와 되돌리기 -->
+<div class="hold-ring" id="holdRing" aria-hidden="true" hidden><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32"/><circle class="fill" cx="40" cy="40" r="32" pathLength="100"/></svg></div>
+<div class="hold-menu" id="holdMenu" role="dialog" aria-labelledby="holdName" hidden></div>
+<div class="undo" id="undo" role="status" hidden><span></span><button class="btn plain" type="button">되돌리기</button></div>
 <div class="update" id="update" role="status" hidden><span>섬이 새로워졌어요!</span><div class="btns"><button class="btn green" type="button" id="updateBtn">새로고침</button><button class="btn plain" type="button" id="updateLater">나중에</button></div></div>
 <button class="prompt" id="prompt" type="button" hidden></button>
 <div class="bang" id="bang" aria-hidden="true" hidden>!</div>

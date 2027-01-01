@@ -119,6 +119,6 @@ export const BONDS = {
 /* 그 친구만 주는 물건: 다른 사람에게 줄 수 없어요 */
 const ONLY = new Set(Object.values(BONDS).flatMap((b) => [b.wear[0], b.furn[0]]));
 export const isBond = (id) => ONLY.has(id);
-export const taste = (who, id) => { const b = BONDS[who], hit = (list) => list.includes(id) || list.includes(ITEMS[id].kind); return hit(b.love) ? 0 : hit(b.like) ? 1 : 2; };
+export const taste = (who, id) => { const b = BONDS[who], hit = (list) => list.includes(id) || list.includes(ITEMS[id].kind === 'mix' ? 'flower' : ITEMS[id].kind); return hit(b.love) ? 0 : hit(b.like) ? 1 : 2; };
 /* 섬 친구에게 줄 수 있는 것: 주운 것, 키운 것, 만든 요리, 수집품 */
 export const treat = (id) => !['wear', 'decor', 'paper', 'floor', 'seed', 'sapling', 'grocery', 'bone'].includes(ITEMS[id].kind);

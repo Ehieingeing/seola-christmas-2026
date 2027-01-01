@@ -13,6 +13,7 @@ export const SEATS = {
   blobbag: sit([[0, .56, .08]], { open: 1 }), sturgeonbench: sit([[-.5, .62, 0], [.5, .62, 0]], { open: 1, s: .8 }), cafestool: sit([[0, .5, 0]], { open: 1 }), turtlecushion: sit([[0, .74, -.12]], { open: 1, label: '업히기', bob: .07, s: .8 }),
   parasol: sit([[-.5, .4, .3]], { label: '쉬기', open: 1, s: .8 }), pavilion: sit([[-.58, .48, .12], [.58, .48, .12], [0, .48, .62]], { open: 1, s: .72 }), picnic: sit([[.72, .05, -.3], [-.62, .05, .3], [.15, .05, .52]], { open: 1, s: .8 }), teepee: sit([[0, .1, .12]], { open: 1, label: '들어가기', s: .55 }), dinonest: sit([[0, .36, .02]], { open: 1, label: '알 품기', s: .7 }),
   kotatsu: sit([[0, .06, -.92], [-.98, .06, -.1], [.98, .06, -.1]], { open: 1, label: '들어가기' }), lowtable: sit([[0, .02, -.56], [-.98, .02, .02], [.98, .02, .02]], { open: 1, s: .8 }), vanity: sit([[0, .48, .46]], { open: 1, again: 1, s: .8 }), lionfishmirror: sit([[0, .43, .46]], { open: 1, again: 1, s: .8 }), grandpiano: sit([[0, .53, 1]], { open: 1, again: 1, s: .8 }), bugchess: sit([[0, .22, -.62], [0, .22, .62]], { open: 1, again: 1, s: .8 }),
+  woolsofa: sit([[-.4, .6, .14], [.4, .6, .14]], { s: .8 }), eggchair: sit([[0, .7, .08]], { s: .72, label: '쏙 들어가기' }),
   bed: lie([[0, .6, -.84, 1.62]], '#8FC4EE'), canopybed: lie([[0, .7, -1, 1.9]], '#F9C6DE'), cloudbed: lie([[0, .72, -.5, 1.45]], '#DCEBFA'), suitcasebed: lie([[0, .56, -.52, 1.4]], '#7CC4B4'), whalebed: lie([[0, .75, -1, 2]], '#A9D8F2'), axolotlbed: lie([[0, .63, -.8, 1.75]], '#BFE3F5'), starbed: lie([[0, .62, -.9, 1.9]], '#4B5AA8'), icebed: lie([[0, .61, -.94, 1.95]], '#CFE8F6'),
   bunkbed: lie([[0, 1.55, -.84, 1.65], [0, .62, -.84, 1.65]], '#F2A33C', { s: .8 }), hammock: lie([[-.02, .58, 0, 1.6]], '#FFE9B8', { label: '눕기', side: 1, sway: 1 }), rugbear: lie([[0, .12, -.8, 1.8]], null, { label: '뒹굴기' }),
   capytub: { kind: 'soak', label: '몸 담그기', at: [[-.36, .68, -.02], [.36, .68, -.02]], s: .72 },
@@ -45,5 +46,5 @@ export const USES = {
 /* 가구에 다가갔을 때 할 수 있는 일의 이름. 없으면 null */
 export const doing = (i) => (SEATS[i] ? SEATS[i].label : EATS[i] ? EATS[i][0] : ITEMS[i].use ? ITEMS[i].use[0] : USES[i] ? USES[i][0] : null);
 /* 가방에서 꺼내 먹을 때 베어 무는 요리. 나머지는 그릇째 호로록 마셔요 */
-const SOLID = ['bungeo', 'hotteok', 'gimbap', 'songpyeon', 'hwajeon', 'cottoncandy', 'conchbread', 'strawcake', 'applepie', 'pizza', 'tanghulu', 'grill', 'pajeon', 'jangeo', 'saewoo', 'pumpkinjeon', 'pinegrill', 'jelly'];
+const SOLID = ['bungeo', 'hotteok', 'gimbap', 'songpyeon', 'hwajeon', 'cottoncandy', 'conchbread', 'strawcake', 'applepie', 'pizza', 'tanghulu', 'grill', 'pajeon', 'gamjajeon', 'gungoguma', 'peanutcandy', 'kkakdugi', 'jangeo', 'saewoo', 'pumpkinjeon', 'pinegrill', 'jelly'];
 export const sips = (id) => (TREATS[id] ? !!TREATS[id].sip : !SOLID.includes(id));

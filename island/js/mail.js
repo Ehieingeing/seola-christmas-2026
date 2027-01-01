@@ -21,7 +21,8 @@ const load = async (who) => letters(await within(call('load_island', { p_code: c
 
 /* ---------- 섬 친구가 보내는 편지: 서버에는 쓰지 않고, 캐릭터 기록(save.met)에 받은 때만 적어요. when: 보내도 되는 때 ---------- */
 const PALS = {
-  'daram-box': { from: 'squirrel', n: '다람', c: 0, g: 'storagebox', when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp); }, b: '콩콩! 마을사무소 다람이에요.\n짐이 많아서 가방이 늘 꽉 찬다면서요? 그래서 튼튼한 보관 상자를 짜 봤어요. 집 안에 놓고 열면 물건을 넉넉히 넣어 둘 수 있어요.\n그리고 새 마을 사업이 생겼어요! 비버 공방, 종이섬 온천, 별빛 천문대예요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' }
+  'daram-box': { from: 'squirrel', n: '다람', c: 0, g: 'storagebox', when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp); }, b: '콩콩! 마을사무소 다람이에요.\n짐이 많아서 가방이 늘 꽉 찬다면서요? 그래서 튼튼한 보관 상자를 짜 봤어요. 집 안에 놓고 열면 물건을 넉넉히 넣어 둘 수 있어요.\n그리고 새 마을 사업이 생겼어요! 비버 공방, 종이섬 온천, 별빛 천문대예요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' },
+  'daram-farm': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 다람이에요. 섬에 새로운 일이 네 가지나 생겼어요!\n\n하나, 주민 방 꾸며 주기. 사무소에서 저한테 말을 걸면 주민들 방을 꾸며 줄 수 있어요. 가구는 공짜로 빌려 드려요.\n\n둘, 보물찾기. 가방에서 물건을 골라 땅에 숨기고, 게시판에서 친구가 숨긴 보물을 찾아보세요.\n\n셋, 섞인 꽃. 꽃 두 송이를 나란히 심고 물을 주면 다음 날 처음 보는 꽃이 필지도 몰라요.\n\n넷, 햇살 목장! 다 같이 지으면 닭과 양, 젖소를 키울 수 있어요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' }
 };
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */

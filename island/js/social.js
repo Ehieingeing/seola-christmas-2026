@@ -160,6 +160,7 @@ export function createSocial({ getSeat, onEat, pets, scene, art, cast, pos, vel,
     if (m.t === 'lost') { [...peers.keys()].forEach((id) => leave(id, true)); onCount(0); return; }
     if (m.t === 'world') { clearTimeout(hear.timer); hear.timer = setTimeout(loadWorld, 250); return; }
     if (m.t === 'mail') { if (m.w === save.who) { clearTimeout(hear.post); hear.post = setTimeout(checkMail, 300); } return; }
+    if (m.t === 'show') { if (m.w !== save.who) { clearTimeout(hear.show); hear.show = setTimeout(loadShare, 300); } return; }
     if (m.t === 'bye') { leave(m.id); return; }
     let p = peers.get(m.id);
     if (m.t === 's') {

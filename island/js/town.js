@@ -56,7 +56,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
       if (t.k === 'house') { k.push([0, 0, -.55]); house(k, data); k.pop(); sign(k, -1.45, 1.55, '#FFF8E6'); mailbox(k, 1.8, 1.5, HOME.roof[data.roof]); names.push([`${t.n}네`, 1.3, [-1.45, 1.07, 1.74]]); }
       else {
         const f = TOWN[t.data.f], open = size === 2; facility(k, t.data);
-        if (open) { const cafe = t.data.f === 'cafe', [y, z] = { museum: [3.1, 1.36], aquarium: [2.45, 1.1], cafe: [2.42, 1.02], observatory: [2.5, 1.06], spa: [2.78, 1.05], workshop: [2.32, 1.05] }[t.data.f]; k.sheet(rect(cafe ? 2.6 : 2.3, .54), '#D3A56C', { t: .08, p: [0, y - .27, z], bucket: 'kraft' }).sheet(rect(cafe ? 2.46 : 2.16, .42), '#FFF8E6', { t: .05, p: [0, y - .21, z + .06] }); names.push([f.name, cafe ? 2.2 : 1.9, [0, y, z + .12], { size: 82, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
+        if (open) { const cafe = t.data.f === 'cafe', [y, z] = { museum: [3.1, 1.36], aquarium: [2.45, 1.1], cafe: [2.42, 1.02], observatory: [2.5, 1.06], spa: [2.78, 1.05], workshop: [2.32, 1.05], ranch: [2.5, 1.12] }[t.data.f]; k.sheet(rect(cafe ? 2.6 : 2.3, .54), '#D3A56C', { t: .08, p: [0, y - .27, z], bucket: 'kraft' }).sheet(rect(cafe ? 2.46 : 2.16, .42), '#FFF8E6', { t: .05, p: [0, y - .21, z + .06] }); names.push([f.name, cafe ? 2.2 : 1.9, [0, y, z + .12], { size: 82, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
         else { k.push([0, 0, .5]); k.cyl(.07, .09, 1.5, PAPER.bark, { p: [-1.1, .75, 0], n: 7, bucket: 'kraft' }).cyl(.07, .09, 1.5, PAPER.bark, { p: [1.1, .75, 0], n: 7, bucket: 'kraft' }).sheet(rect(3.1, 1.15), PAPER.kraft, { t: .08, p: [0, 1.05, .1], bucket: 'kraft' }).sheet(rect(2.92, .98), '#FFF8E6', { t: .05, p: [0, 1.13, .16] }).pop(); names.push([`${f.name} 자리`, 2.75, [0, 1.84, .72], { w: 512, size: f.name.length > 5 ? 66 : 78, color: '#B33429' }], [`${t.data.paid} / ${f.cost}`, 2.1, [0, 1.38, .72], { size: 64 }]); }
       }
       const g = k.build(); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); names.forEach((n) => text(g, ...n));
@@ -96,7 +96,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
   let veiled = new Set(), veilKey = '';
   const look = (a) => {
     const t = a.tree || a.t; if (a.tree) return [1.2 * t.s, .6, 1.2, 2.9 * t.s]; if (t.fix) return { rock: [1.1, .9, 1.8, 1.1], lamp: [.3, .3, .6, 3.2], bench: [1, .5, 1, 1.1], parasol: [1.5, 1.2, 2.4, 2.5], castle: [.9, .7, 1.4, 1.1] }[t.fix];
-    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.paid >= TOWN[t.data.f].cost && { aquarium: 5.4, observatory: 4.6, spa: 4.4 }[t.data.f] || 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? ITEMS[t.data.i].tall || 1.2 : 0] : null;
+    return t.k === 'house' ? [[1.5, .8, 2.7, 2.1], [1.95, .7, 2.6, 3], [2.35, .95, 3.1, 4.6]][t.data.lv] : t.k === 'site' ? [a.w / 2 - .3, .9, 3.4, t.data.paid >= TOWN[t.data.f].cost && { aquarium: 5.4, observatory: 4.6, spa: 4.4, ranch: 4.5 }[t.data.f] || 3.1] : t.k === 'flower' ? [.2, .2, .4, .5] : t.k === 'fence' ? [a.w / 2 - .3, a.d / 2 - .3, a.d - .6, 0] : t.k === 'decor' ? [a.w / 2, a.d / 2, a.d, a.l ? ITEMS[t.data.i].tall || 1.2 : 0] : null;
   };
   /* p: 길을 놓을 칸, eye: 카메라. 카메라에서 그 칸을 보는 선이 물건에 걸리는지 봐요 */
   function covers(a, p, eye) {
@@ -137,7 +137,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
         if (b.size === 2) { colliders.push({ x: s.l - .55, z: t.z + 1.38, hx: .5, hz: .08, a: 0 }); } else colliders.push({ x: s.l - .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.r + .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: b.side < 0 ? s.r + .52 : s.l - .52, z: t.z - 1.4, hx: 1.2, hz: .08, a: 0 });
         return;
       }
-      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, ...({ cafe: [2.25, 1.45], aquarium: [3.45, 1.8], observatory: [2.05, 1.8], spa: [3.35, 1.5], workshop: [3, 1.45] }[t.data.f] || [3.15, 1.8]), -.9); else block(t, 1.4, .15, .5); return; }
+      if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, ...({ cafe: [2.25, 1.45], aquarium: [3.45, 1.8], observatory: [2.05, 1.8], spa: [3.35, 1.5], workshop: [3, 1.45], ranch: [3.4, 1.6] }[t.data.f] || [3.15, 1.8]), -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       const add_ = veiled.has(t.id) ? () => {} : add;
