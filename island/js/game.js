@@ -21,7 +21,7 @@ import { pose, startPose, endPose, slip, pickSeat, seatWire, serve, eating } fro
 import { WATER, takeOff, followPlane, openCurtain, liftCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
 import { ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, BOOK, HELLO, today } from './data.js';
 import { save, slots, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
-import { openCharacter, whenMoved, peek, firstVisit, cloud } from './sync.js';
+import { openCharacter, whenMoved, peek, firstVisit, push, cloud } from './sync.js';
 import { world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
 import { minutes } from './museum.js';
 import { HISTORY, eraOfRelic } from './history.js';
@@ -1343,6 +1343,15 @@ async function start() {
   /* 같은 캐릭터가 다른 화면에서 들어오면 여기는 쉬어요. 두 곳에서 한꺼번에 저장하면 기록이 섞여요 */
   whenMoved((reset) => { leaving = true; live.send('bye', {}); panels.close(); if (build.on) build.close(); $('movedText').textContent = reset ? '종이섬이 새로 시작됐어요!' : `다른 화면에서 ${josa(CAST[save.who].name, '으로', '로')} 놀고 있어요`; $('movedNote').hidden = reset; $('movedBtn').textContent = reset ? '새 섬으로 가기' : '여기서 이어하기'; $('moved').hidden = false; $('movedBtn').focus(); });
   $('movedBtn').addEventListener('click', () => location.reload());
+  /* 켜 둔 화면에 새 버전이 나온 걸 알려 줘요. 5분마다, 그리고 화면으로 돌아왔을 때 살펴봐요 */
+  let versionAt = Date.now(), versionWait = 0;
+  async function lookVersion() {
+    if (!window.islandVersion || document.hidden || Date.now() < versionWait || Date.now() - versionAt < 60000) return; versionAt = Date.now();
+    try { const r = await fetch('version.json', { cache: 'no-store' }), q = r.ok ? await r.json() : null; if (q && q.v && q.v !== window.islandVersion && $('update').hidden) { $('update').hidden = false; audio.paper(); } } catch { /* 연결이 끊겼으면 다음에 */ }
+  }
+  setInterval(lookVersion, 5 * 60000); document.addEventListener('visibilitychange', lookVersion);
+  $('updateBtn').addEventListener('click', async () => { $('updateBtn').disabled = true; flush(); await Promise.race([push(), wait(4000)]).catch(() => {}); location.reload(); });
+  $('updateLater').addEventListener('click', () => { $('update').hidden = true; versionWait = Date.now() + 15 * 60000; });
   resize(); restPlane(); applyMood(1); worldChanged(); if (known) sproutAll(); window.villageReady = true;
   requestAnimationFrame((t) => { last = t; frame(t); });
   /* 새로고침해도 비행기가 또 뜨지 않게 주소를 정리해요 */

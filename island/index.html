@@ -122,6 +122,7 @@
 </section>
 <div class="shade" id="shade" aria-hidden="true"></div>
 <div class="ask" id="ask" role="group" aria-live="polite" aria-labelledby="askText" hidden><span id="askText"></span><div class="btns" id="askBtns"></div></div>
+<div class="update" id="update" role="status" hidden><span>섬이 새로워졌어요!</span><div class="btns"><button class="btn green" type="button" id="updateBtn">새로고침</button><button class="btn plain" type="button" id="updateLater">나중에</button></div></div>
 <button class="prompt" id="prompt" type="button" hidden></button>
 <div class="bang" id="bang" aria-hidden="true" hidden>!</div>
 <div class="catch" id="catch" role="status" hidden></div>
@@ -150,8 +151,21 @@
 </div>
 <script>
   window.showFallback = function () { document.getElementById('fallback').hidden = false; };
-  setTimeout(function () { if (!window.villageReady) window.showFallback(); }, 20000);
+  /* 새 파일을 받는 중이면 조금 더 기다려요 */
+  setTimeout(function look() { if (window.villageReady) return; if (window.islandGetting) { setTimeout(look, 5000); return; } window.showFallback(); }, 20000);
 </script>
-<script type="module" src="js/game.js"></script>
+<!-- 브라우저에 남은 옛 파일로 열리지 않게: 버전이 바뀌었으면 새 파일을 모두 받아 두고 한 번 다시 열어요. version.json은 올리기 전에 make-version.sh로 만들어요 -->
+<script type="module">
+const KEY = 'island-version', late = (ms) => new Promise((r) => setTimeout(r, ms, null)), mine = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+const now = await Promise.race([fetch('version.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null), late(4000)]);
+if (now && now.v && Array.isArray(now.files)) {
+  window.islandVersion = now.v;
+  if (mine() !== now.v) {
+    window.islandGetting = true; const ok = await Promise.race([Promise.all(now.files.map((f) => fetch(f, { cache: 'reload' }).then((r) => r.ok && r.blob()))).then((a) => a.every(Boolean)).catch(() => false), late(25000)]); window.islandGetting = false;
+    if (ok) { try { localStorage.setItem(KEY, now.v); } catch { /* 저장이 막힌 브라우저에서는 다시 열지 않아요 */ } if (mine() === now.v) { location.reload(); await new Promise(() => {}); } }
+  }
+}
+import('./js/game.js').catch((e) => { console.error(e); window.showFallback(); });
+</script>
 </body>
 </html>

@@ -24,6 +24,8 @@ const PALS = {
   'daram-box': { from: 'squirrel', n: '다람', c: 0, g: 'storagebox', when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp); }, b: '콩콩! 마을사무소 다람이에요.\n짐이 많아서 가방이 늘 꽉 찬다면서요? 그래서 튼튼한 보관 상자를 짜 봤어요. 집 안에 놓고 열면 물건을 넉넉히 넣어 둘 수 있어요.\n그리고 새 마을 사업이 생겼어요! 비버 공방, 종이섬 온천, 별빛 천문대예요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' }
 };
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
+/* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */
+function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (![...h.data.items, ...h.data.up.items].some((q) => q[0] === 'storagebox')) addItem('storagebox'); }
 function deliver() { Object.entries(PALS).forEach(([id, m]) => { if (!save.met[`mail:${id}`] && m.when()) { save.met[`mail:${id}`] = Date.now(); touch(); } }); }
 
 const boxes = {};      /* 캐릭터마다 보낸 편지 묶음 */
@@ -47,7 +49,7 @@ export function checkMail() {
   busy = (async () => {
     const before = new Set(inbox().map((m) => m.id)), first = !mail.ready;
     try {
-      const got = await Promise.all(WHO.map(load)); WHO.forEach((w, i) => { boxes[w] = got[i]; }); mail.ready = true; mail.off = false; deliver();
+      const got = await Promise.all(WHO.map(load)); WHO.forEach((w, i) => { boxes[w] = got[i]; }); mail.ready = true; mail.off = false; deliver(); if (first) lostBox();
       /* 묶음에서 빠진 옛 편지의 표시는 지워요 */
       const alive = new Set([...Object.keys(PALS), ...got.flat().map((m) => m.id)]), old = Object.keys(save.mail).filter((id) => !alive.has(id)); if (old.length) { old.forEach((id) => { delete save.mail[id]; }); touch(); }
       const fresh = inbox().filter((m) => !m.read && (first || !before.has(m.id))); if (fresh.length) arrived(fresh, first);
