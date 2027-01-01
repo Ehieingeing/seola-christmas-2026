@@ -24,8 +24,8 @@ export function tidyHome(h) {
   /* items: 집 안 가구 [이름, x, z, 방향] · up: 이층집의 2층 (벽지, 바닥, 커튼, 조명, 가구가 1층과 따로예요) */
   const inside = (p) => { const n = (k) => int(p[k], 0, HOME[k].length - 1); return { paper: n('paper'), floor: n('floor'), curtain: n('curtain'), light: n('light'),
     items: (Array.isArray(p.items) ? p.items : []).filter((q) => Array.isArray(q) && decor(q[0]) && num(q[1], 8) !== null && num(q[2], 8) !== null).slice(0, HOME.items).map((q) => { const c = int(q[4], 0, PAINT_LIST.length); return [q[0], q[1], q[2], int(q[3], 0, 7), ...(c ? [c] : [])]; }) }; };
-  /* style: 집 디자인, tile: 지붕 무늬, ex: 바깥 장식 (하나마다 한 자리씩 켜고 꺼요) · box: 보관 상자를 둔 자리 (rooms.js의 chestSpots) */
-  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), style: c('style'), tile: c('tile'), ex: int(o.ex, 0, 2 ** HOME.ex.length - 1), box: int(o.box, 0, 8), song: int(o.song, 0, 99), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
+  /* style: 집 디자인, tile: 지붕 무늬, ex: 바깥 장식 (하나마다 한 자리씩 켜고 꺼요) */
+  return { lv: int(o.lv, 0, HOME.levels.length - 1), roof: c('roof'), wall: c('wall'), door: c('door'), style: c('style'), tile: c('tile'), ex: int(o.ex, 0, 2 ** HOME.ex.length - 1), song: int(o.song, 0, 99), ...inside(o), up: inside(o.up && typeof o.up === 'object' ? o.up : {}) };
 }
 const TIDY = {
   house: tidyHome,

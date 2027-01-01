@@ -176,15 +176,15 @@ export function sizeOf(kind, data = {}) {
   if (kind === 'fence') return [.8, .2, 1];        /* 모서리에서 만날 수 있게 조금 작게 재요 */
   return [1, 1, kind === 'path' ? 0 : kind === 'field' ? 2 : 1];
 }
-/* 마을 사업: 자리를 먼저 정하고, 다 같이 솔방울을 모으면 문을 열어요. cost는 design/supabase-island.sql의 값과 같아야 해요 */
+/* 공동 건물: 마을사무소에서 다람과 상담하고 자리를 먼저 정하고, 다 같이 솔방울을 모으면 문을 열어요. cost는 design/supabase-island.sql의 값과 같아야 해요 */
 export const TOWN = {
-  museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: Object.values(WINGS).flatMap((w) => w.kinds), note: '화석관, 역사 수집품관, 식물원, 식품관을 함께 채우고, 역사관에서 공부도 해요.' },
-  aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.' },
-  cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.' },
+  museum: { name: '박물관', cost: 800, w: 7.5, d: 5.5, keeper: 'turtle', takes: Object.values(WINGS).flatMap((w) => w.kinds), note: '화석관, 역사 수집품관, 식물원, 식품관을 함께 채우고, 역사관에서 공부도 해요.', does: ['찾아낸 화석과 유물, 곤충을 기증해서 전시해요', '역사관에서 한국사와 근현대사를 배워요', '식물원에 꽃과 나무를 심고 키워요'] },
+  aquarium: { name: '수족관', cost: 1000, stars: 2, w: 7.5, d: 5.5, keeper: 'turtle2', takes: ['river', 'pond', 'sea', 'reef', 'deep'], note: '낚은 물고기를 기증하면 아주 커다란 수조에서 헤엄쳐요.', does: ['낚은 물고기를 기증하면 커다란 수조에서 헤엄쳐요', '친구들이 기증한 물고기도 함께 구경해요'] },
+  cafe: { name: '솔방울 찻집', cost: 600, stars: 3, w: 5.5, d: 5, keeper: 'hedgehog', note: '따뜻한 차를 마시면 오래오래 빨리 걸어요.', does: ['솔방울 차를 마시면 한동안 걸음이 빨라져요', '친구와 마주 앉아서 쿠키를 먹어요'] },
   /* 아래 셋은 design/supabase-plenty.sql을 실행한 다음부터 지을 수 있어요 */
-  workshop: { name: '비버 공방', cost: 4000, steps: [100, 1000], later: 1, w: 6, d: 5, keeper: 'beaver', note: '나뭇가지로 판자를, 꽃으로 물감을 만들어요. 물감으로 집에 놓은 가구의 색을 바꿔요.' },
-  spa: { name: '종이섬 온천', cost: 6000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'capybara', note: '친구들과 따끈한 물에 몸을 담가요. 눈 오는 날에는 더 근사해요.' },
-  observatory: { name: '별빛 천문대', cost: 8000, steps: [100, 1000], later: 1, w: 6, d: 5.5, keeper: 'owl', note: '맑은 밤에 망원경으로 별자리 스무 가지를 이어요. 별 조각도 나와요.' }
+  workshop: { name: '비버 공방', cost: 4000, steps: [100, 1000], later: 1, w: 6, d: 5, keeper: 'beaver', note: '나뭇가지로 판자를, 꽃으로 물감을 만들어요. 물감으로 집에 놓은 가구의 색을 바꿔요.', does: ['나뭇가지를 켜서 판자를 만들어요', '꽃과 조개로 물감을 만들어요', '우리 집 가구를 열 가지 색으로 칠해요'] },
+  spa: { name: '종이섬 온천', cost: 6000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'capybara', note: '친구들과 따끈한 물에 몸을 담가요. 눈 오는 날에는 더 근사해요.', does: ['친구들과 나란히 따끈한 물에 몸을 담가요', '온천을 하고 나면 한동안 귀한 물고기가 잘 낚여요', '매점에서 바나나 우유와 살얼음 식혜를 사 먹어요'] },
+  observatory: { name: '별빛 천문대', cost: 8000, steps: [100, 1000], later: 1, w: 6, d: 5.5, keeper: 'owl', note: '맑은 밤에 망원경으로 별자리 스무 가지를 이어요. 별 조각도 나와요.', does: ['맑은 밤에 망원경으로 별자리 스무 가지를 이어요', '새 별자리를 이으면 별 조각을 받아요', '별 조각으로 별빛 가구를 만들어요'] }
 };
 /* 다리 놓기 사업: 동쪽 다리가 놓인 다음, 강 어디에나 더 놓을 수 있어요. 아주 비싸서 다 같이 모아요. cost는 design/supabase-bridge.sql의 island_bridge와 같아야 해요. rise: 가운데가 솟은 높이 */
 export const BRIDGES = {

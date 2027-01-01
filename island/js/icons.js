@@ -197,6 +197,8 @@ ART['sky-snow'] = (g) => { cloudy(g, '#DCE6F2', -12); [[26, 76], [50, 84], [74, 
 
 /* ---------- 새 가구와 벽지·바닥은 3D 모양을 그대로 찍어서 스티커로 만들어요 (thumbs.js가 넘겨줘요) ---------- */
 let shoot = null; export const useCamera = (fn) => { shoot = fn; };
+/* 테두리 없는 큰 사진 (마을 사업 설계도) */
+const photos = {}; export function photo(id, size) { const i = new Image(size, size); i.alt = ''; i.draggable = false; if (shoot) i.src = photos[id] = photos[id] || shoot(id, 256).toDataURL(); return i; }
 const drawn = (id) => Object.hasOwn(ART, id);
 const cache = {};
 export function iconCanvas(id) {

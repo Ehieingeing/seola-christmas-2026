@@ -4,7 +4,7 @@
 import { CAST } from '../../js/config.js';
 import { ITEMS, NOTE_COLORS, TEXT } from './data.js';
 import { save, here, touch, addItem, spend, roomFor } from './save.js';
-import { live, line, houses, myName } from './net.js';
+import { live, line, houses, myHouse, myName } from './net.js';
 import { call } from './sync.js';
 
 export const WHO = ['bird', 'puppy', 'seola'];
@@ -19,11 +19,18 @@ const letters = (raw) => (raw && typeof raw === 'object' && Array.isArray(raw.li
 export const paragraph = (v) => (typeof v === 'string' ? [...v.replace(/\r/g, '').split('\n').slice(0, 12).map((s) => line(s, TEXT.letter)).join('\n').trim()].slice(0, TEXT.letter).join('') : '');
 const load = async (who) => letters(await within(call('load_island', { p_code: codeOf(who) }), 7000));
 
+/* ---------- 섬 친구가 보내는 편지: 서버에는 쓰지 않고, 캐릭터 기록(save.met)에 받은 때만 적어요. when: 보내도 되는 때 ---------- */
+const PALS = {
+  'daram-box': { from: 'squirrel', n: '다람', c: 0, g: 'storagebox', when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp); }, b: '콩콩! 마을사무소 다람이에요.\n짐이 많아서 가방이 늘 꽉 찬다면서요? 그래서 튼튼한 보관 상자를 짜 봤어요. 집 안에 놓고 열면 물건을 넉넉히 넣어 둘 수 있어요.\n그리고 새 마을 사업이 생겼어요! 비버 공방, 종이섬 온천, 별빛 천문대예요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' }
+};
+const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
+function deliver() { Object.entries(PALS).forEach(([id, m]) => { if (!save.met[`mail:${id}`] && m.when()) { save.met[`mail:${id}`] = Date.now(); touch(); } }); }
+
 const boxes = {};      /* 캐릭터마다 보낸 편지 묶음 */
 export const mail = { ready: false, off: false };
 const bits = (m) => save.mail[m.id] || 0;
 const mark = (m, bit) => { if ((bits(m) & bit) === bit) return; save.mail[m.id] = bits(m) | bit; touch(); changed(); };
-export const inbox = () => WHO.filter((w) => w !== save.who).flatMap((w) => (boxes[w] || []).filter((m) => m.to === save.who && !(bits(m) & GONE)).map((m) => ({ ...m, from: w, read: !!(bits(m) & READ), took: !!(bits(m) & TOOK) }))).sort((a, b) => b.at - a.at);
+export const inbox = () => [...WHO.filter((w) => w !== save.who).flatMap((w) => (boxes[w] || []).filter((m) => m.to === save.who).map((m) => ({ ...m, from: w }))), ...fromPals()].filter((m) => !(bits(m) & GONE)).map((m) => ({ ...m, read: !!(bits(m) & READ), took: !!(bits(m) & TOOK) })).sort((a, b) => b.at - a.at);
 export const outbox = () => (boxes[save.who] || []).slice().reverse();
 export const unread = () => inbox().filter((m) => !m.read).length;
 /* 집 문패에 적힌 이름을 먼저 불러요 */
@@ -40,9 +47,9 @@ export function checkMail() {
   busy = (async () => {
     const before = new Set(inbox().map((m) => m.id)), first = !mail.ready;
     try {
-      const got = await Promise.all(WHO.map(load)); WHO.forEach((w, i) => { boxes[w] = got[i]; }); mail.ready = true; mail.off = false;
+      const got = await Promise.all(WHO.map(load)); WHO.forEach((w, i) => { boxes[w] = got[i]; }); mail.ready = true; mail.off = false; deliver();
       /* 묶음에서 빠진 옛 편지의 표시는 지워요 */
-      const alive = new Set(got.flat().map((m) => m.id)), old = Object.keys(save.mail).filter((id) => !alive.has(id)); if (old.length) { old.forEach((id) => { delete save.mail[id]; }); touch(); }
+      const alive = new Set([...Object.keys(PALS), ...got.flat().map((m) => m.id)]), old = Object.keys(save.mail).filter((id) => !alive.has(id)); if (old.length) { old.forEach((id) => { delete save.mail[id]; }); touch(); }
       const fresh = inbox().filter((m) => !m.read && (first || !before.has(m.id))); if (fresh.length) arrived(fresh, first);
     } catch (e) { console.warn('island mail', e); mail.off = true; }
     changed();

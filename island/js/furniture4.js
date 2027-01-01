@@ -19,6 +19,14 @@ const jar = (k, x, y, z, c, h = .2) => k.cyl(.075, .075, h, '#DDF1F8', { p: [x, 
 const rings = (k, r, x, y, z, up) => { const a = up ? [-HALF, 0, 0] : [0, 0, 0]; [[1, '#E9CC96'], [.74, '#D9B277'], [.68, '#E9CC96'], [.42, '#D9B277'], [.36, '#E9CC96'], [.13, '#C99A5C']].forEach(([q, c], i) => k.sheet(circle(r * q, 22), c, { t: .01, p: up ? [x, y + i * .004, z] : [x, y, z + i * .004], r: a, wobble: 0, ...C })); };
 
 export const MADE4 = {
+  /* 다람이 편지로 보낸 선물. 안에 든 물건은 캐릭터 기록(save.box)에 있어요 */
+  storagebox(k) {
+    const c = '#B9764A', dark = '#8F5B39', band = '#8C5E3C', round = (r, w, x, q, t) => k.solid(new THREE.CylinderGeometry(r, r, w, 18, 1, false, 0, Math.PI), q, { p: [x, .55, 0], r: [0, 0, HALF], s: [t, 1, 1], ...(q === c ? C : K) });
+    k.box(1.06, .5, .68, c, { p: [0, .29, 0], ...C }); [.14, .3, .46].forEach((y) => k.box(1.08, .02, .7, dark, { p: [0, y, 0] })); [-.42, .42].forEach((x) => k.box(.12, .54, .72, band, { p: [x, .28, 0], ...K })); legs(k, .44, .26, .1, .06, band);
+    round(.35, 1.06, 0, c, .72); [-.42, .42].forEach((x) => round(.37, .12, x, band, .73));
+    k.box(1.1, .05, .72, GOLD, { p: [0, .55, 0], ...C }).box(.24, .26, .05, GOLD, { p: [0, .5, .36], ...C }).ball(.035, INK, { p: [0, .52, .39], n: 7, m: 5 }).box(.03, .09, .02, INK, { p: [0, .47, .385] });
+    k.sheet(rect(.42, .2), '#FFF8E6', { t: .025, p: [0, .2, .36], wobble: 0 }).ball(.05, '#B98A55', { p: [0, .18, .385], s: [1, 1.15, .5], n: 10, m: 7 }).ball(.056, '#7A5233', { p: [0, .222, .385], s: [1, .6, .5], n: 10, m: 6 });
+  },
   /* ---------- 물고기와 곤충 ---------- */
   clownsofa(k) {
     const P = '#E58FB5', Q = '#F4B6CF', O = '#F7894A'; k.ball(.9, P, { p: [0, .2, -.02], s: [1.04, .34, .5], n: 24, m: 12, ...C }).box(1.5, .2, .56, Q, { p: [0, .4, .1], ...C });

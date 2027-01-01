@@ -45,7 +45,7 @@ export function createBag({ show, bodyEl, on }) {
     draw(...head('가방'), bar, tabs(all, tab, (id) => { tab = id; cur = null; bag(); }),
       ...cells(list, (id, n) => { const worn = ITEMS[id].kind === 'wear' && save.wear[ITEMS[id].slot] === id; return cell(id, n, `${id === cur ? 'on' : ''}${worn ? ' worn' : ''}`, `${ITEMS[id].name} ${n}개${worn ? ', 쓰고 있어요' : ''}`, () => { on.pop(); cur = cur === id ? null : id; bag(); focus(id); }); }),
       list.length ? null : el('p', 'hint', all.length ? '이 종류는 아직 없어요.' : '아직 비어 있어요. 나무를 흔들거나 바닷가를 걸어 보세요!'),
-      tab === 'all' ? on.tools() : null, cur ? detail(cur) : el('p', 'hint', '누르면 설명과 할 수 있는 일이 나와요. 수집품, 꾸미개, 가구, 재료와 씨앗은 가방 칸을 차지하지 않아요. 칸이 모자라면 집에 있는 보관 상자에 넣어 두세요.'));
+      tab === 'all' ? on.tools() : null, cur ? detail(cur) : el('p', 'hint', '누르면 설명과 할 수 있는 일이 나와요. 수집품, 꾸미개, 가구, 재료와 씨앗은 가방 칸을 차지하지 않아요. 칸이 모자라면 집에 놓은 보관 상자에 넣어 두세요.'));
   }
   function detail(id) {
     const it = ITEMS[id], k = it.kind, act = (name, fn, cls = 'green') => btn(name, cls, fn), worn = k === 'wear' && save.wear[it.slot] === id;

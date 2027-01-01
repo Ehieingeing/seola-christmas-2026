@@ -14,7 +14,10 @@ export const canFound = (f) => stars().stars >= (TOWN[f].stars || 1);
 
 export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, onSite, onSpan, onWork, getRoom }) {
   const pay = (t, sign) => { if (t.cost) coins(sign * t.cost); if (t.item) { if (sign < 0) spend(t.item); else addItem(t.item); } };
+  /* 공동 건물과 다리는 마을사무소에서 상담한 것만 새로 지어요 (ask에 적어 둔 것). 내가 잡은 자리를 옮기는 건 꾸미기에서도 돼요 */
+  let asked = '';
   const townPlace = {
+    ask(v) { asked = v || ''; }, homeHint: '공동 건물과 다리는 마을사무소 다람에게 상담하고 지어요.',
     inside: false, scene, limit: [38, 25], tabs: ['move', 'tree', 'farm', 'path', 'fence', 'decor', 'home'], test: town.test, snap: (kind, x, z) => (kind === 'bridge' ? [Math.round(riverX(z) * 100) / 100, z] : [x, z]), hold: (h) => town.hold(h), duck: (list) => town.duck(list), veil: (p, eye) => town.veil(p, eye),
     at(x, z) { const a = town.at(x, z); return a ? a.tree || a.t : null; },
     /* 눈에 보이는 키. 윗부분을 눌러도 고를 수 있게 (납작한 것은 0) */
@@ -26,8 +29,8 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     grab: (h) => (h.fix ? { kind: 'decor', data: { i: h.id }, from: h, start: { x: h.x, z: h.z }, r: h.r } : h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.k === 'bridge' ? 0 : h.r }),
     houseTools() {
       const mine = myHouse(), out = []; if (save.kit || !mine) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
-      Object.keys(TOWN).forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f)) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); });
-      if (save.kit && canSpan()) Object.entries(BRIDGES).forEach(([f, b]) => out.push({ kind: 'bridge', data: { f, paid: 0, by: [] }, icon: `br${f}`, name: `${b.name} 자리` }));
+      Object.keys(TOWN).forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f) && asked === `site:${f}`) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); });
+      if (save.kit && canSpan()) Object.entries(BRIDGES).filter(([f]) => asked === `bridge:${f}`).forEach(([f, b]) => out.push({ kind: 'bridge', data: { f, paid: 0, by: [] }, icon: `br${f}`, name: `${b.name} 자리` }));
       bridges().filter((t) => t.o === me.id && !t.temp && !spanDone(t)).forEach((t) => out.push({ kind: 'bridge', data: t.data, from: t, icon: `br${t.data.f}`, name: '다리 자리 옮기기', start: { x: t.x, z: t.z } })); return out;
     },
     async put(t, x, z, r) {
@@ -74,6 +77,8 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
   };
   const homePlace = {
     inside: true, get scene() { return getRoom().scene; }, get limit() { const r = getRoom(); return [r.w / 2, r.d / 2]; }, tabs: ['paper', 'floor', 'curtain', 'light', 'decor', 'move'], look: interior, test: (...a) => getRoom().test(...a), hold(h) { const r = getRoom(); if (r) { r.held = h ? h.id : ''; r.refresh(); } },
+    /* 지금 있는 층에 놓인 이 가구 (보관 상자 옮기기) */
+    find: (i) => items().map(handle).find((h) => h.data.i === i) || null,
     at(x, z) {
       /* 벽을 눌렀으면 벽에 건 것부터 찾아요 */
       const wall = z < .3 - getRoom().d / 2, hung = items().map(handle).find((h) => ITEMS[h.data.i].wall && Math.abs(h.x - x) < (ITEMS[h.data.i].w || 1) / 2 + .1); if (wall && hung) return hung;
@@ -82,7 +87,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     canMove: () => true, canErase: () => true, whyNot: () => FAIL.no, houseTools: () => [],
     grab: (h) => ({ kind: 'decor', data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
     async put(t, x, z, r) { const next = row(t.data.i, x, z, r, t.data.c); pay(t, -1); const res = await store([...items().filter((q) => !t.from || q.join() !== t.from.id), next]); if (res !== 'ok') { pay(t, 1); tip(failText(res)); return false; } audio.pick(); return true; },
-    erase(h) { addItem(h.data.i); if (h.data.c) tip('가방에 넣으면 칠한 색이 지워져서 원래 색으로 돌아가요'); store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); } }); }
+    erase(h) { addItem(h.data.i); if (h.data.i === 'storagebox') tip('보관 상자를 가방에 넣었어요. 안에 든 물건은 그대로 있어요'); else if (h.data.c) tip('가방에 넣으면 칠한 색이 지워져서 원래 색으로 돌아가요'); store(items().filter((q) => q.join() !== h.id)).then((r) => { if (r !== 'ok') { spend(h.data.i); tip(failText(r)); } }); }
   };
   /* 집 외관 바꾸기: 밖에서 우리 집에 먼저 입혀 보고, 마음에 들면 값을 내고 바꿔요. 가진 디자인과 장식, 첫 무료 이용권은 save.met에 적어요 */
   let face = null; const FACE = { style: 'hs', tile: 'ht', ex: 'hx' }, COLORS = ['roof', 'wall', 'door'];

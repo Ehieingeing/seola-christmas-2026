@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Kit, SEE, rect } from '../../js/paper.js';
 import { ITEMS, HOME, BRIDGES } from './data.js';
 import { bridgeKit } from './bridges.js';
-import { DECOR, house } from './decor.js';
+import { DECOR, house, facility } from './decor.js';
 import { homeShape } from './homes.js';
 import { still } from './lux.js';
 import { tinted } from './dye.js';
@@ -16,6 +16,7 @@ function modelOf(id) {
   if (id.includes('~')) { const [i, c] = id.split('~'), q = modelOf(i); q.k = tinted(new Kit(), DECOR[i], i, Number(c)); still(q.k, i); return q; }
   const k = new Kit(), it = ITEMS[id], [kind, n] = id.split(':'), at = it ? it.at : Number(n);
   if (kind === 'paper' || it && it.kind === 'paper') { const p = HOME.paper[at]; k.sheet(rect(2.2, 2.2), p.c, { t: .1, p: [0, 0, -.05], bucket: 'crayon', wobble: 0 }); paperArt(k, p, 2.2, 2.2); return { k, view: [0, 0, 1] }; }
+  if (kind === 'plan') { facility(k, { f: n, paid: 1e9 }); return { k, view: [.42, .36, 1] }; }
   if (kind === 'style') { const s = HOME.style[at].look; house(k, { lv: 1, style: at, roof: s[0], wall: s[1], door: s[2] }); return { k, view: [.42, .34, 1] }; }
   if (kind === 'tile') { homeShape(k, { lv: 1, tile: at }, HOME.roof[2], HOME.wall[0], HOME.door[0]); return { k, view: [0, .8, .7] }; }
   if (kind === 'ex') { homeShape(k, { lv: 1, ex: 1 << at }, at === 6 ? '#8FD6C4' : '#A5D8F0', HOME.wall[0], '#D9AC73'); return { k, view: [.1, .3, 1] }; }
