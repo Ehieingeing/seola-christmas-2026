@@ -15,7 +15,8 @@ import { SEATS, doing } from './plays.js';
 import { paperArt, floorArt } from './surfaces.js';
 import { stars } from './town.js';
 import { iconMaterial } from './icons.js';
-import { HALL, buildHall, fillTanks, gaze } from './aquarium.js';
+import { AQUA, buildHall, fillTanks, gaze } from './aquarium.js';
+import { sideGaze } from './aquahalls.js';
 import { HALLS, buildMuseum, hallKey, wingOf } from './museum.js';
 import { GRAND_SPEC, GRAND_BUILD, createSteam } from './grand.js';
 import { skyNow, snowCover } from './weather.js';
@@ -80,7 +81,7 @@ const SPEC = {
   office: { w: 8, d: 6.4, paper: '#FBE9D2', floor: '#D9AC73', windows: [[-2.7], [2.7]] },
   shop: { w: 13.4, d: 6.4, paper: '#E3F1D6', floor: '#E0B983' },
   ...HALLS,
-  aquarium: HALL, ...GRAND_SPEC,
+  ...AQUA, ...GRAND_SPEC,
   cafe: { w: 8, d: 6.4, paper: '#F1DCBD', floor: '#A8764E', windows: [[-2.6], [2.7]] }
 };
 const BUILD = {
@@ -118,9 +119,7 @@ const BUILD = {
     shelf(k, 0, -2.85, 2.6, (x, y, z, w, j) => { for (let i = 0; i < 6; i++) k.cyl(.11, .08, .18, ['#FFFDF6', '#F9C6DE', '#CFE8F6'][(i + j) % 3], { p: [x + .15 + i * (w - .3) / 5, y + .1, z], n: 9 }); }); c.box(0, -2.85, 1.35, .4);
     [[-2.4, .7], [2.5, .5]].forEach(([x, z], i) => { k.cyl(.72, .72, .09, '#D9AC73', { p: [x, .78, z], n: 18, bucket: 'crayon' }).cyl(.08, .28, .76, PAPER.bark, { p: [x, .38, z], n: 9 }).cyl(.12, .08, .16, i ? PAPER.sky : PAPER.pink, { p: [x + .2, .9, z + .1], n: 9 }).cyl(.2, .2, .03, SNOW, { p: [x - .25, .84, z], n: 10 }).ball(.1, '#C98A4B', { p: [x - .25, .9, z], s: [1.3, .6, 1], n: 8, m: 5 }); c.round(x, z, .7); [-1, 1].forEach((q) => { k.push([x + q * 1.05, 0, z]); DECOR[i ? 'mushstool' : 'logstool'](k); k.pop(); c.round(x + q * 1.05, z, .25); c.seat(i ? 'mushstool' : 'logstool', x + q * 1.05, z); }); c.seat('roundtable', x, z, 0, '쿠키 먹기'); });
     plant(k, -3.5, -2.5, 1.2); c.round(-3.5, -2.5, .3); k.sheet(circle(1.2, 26), '#C97B6B', { t: .02, p: [0, .015, .9], r: [-HALF, 0, 0], wobble: 0 });
-  },
-
-  aquarium: (k, c) => buildHall(k, c, { counter, plant, bench: DECOR.bench })
+  }
 };
 
 /* 상점에 견본으로 걸어 두는 벽지와 바닥재 */
@@ -138,18 +137,18 @@ export function createRoom(id) {
   const homeOwner = id.startsWith('home:') ? id.split(':')[1] : null, up = !!homeOwner && id.endsWith(':2');
   /* 꾸며 준 주민 방은 guest:주민:캐릭터. 집 안과 같은 방법으로 그려요 */
   const guest = id.startsWith('guest:') ? { id: id.split(':')[1], who: id.split(':')[2] } : null, homely = homeOwner || guest, house = () => (guest ? guestHouse(guest.id, guest.who) : homeOwner ? houseOf(homeOwner) : null);
-  const wing = homely ? null : wingOf(id), hall = !homely && id.startsWith('museum'), spec = homely ? null : SPEC[id], lv = () => (house() ? house().data.lv : 0);
-  const room = { id, homeOwner, guest, up, scene: new THREE.Scene(), w: 0, d: 0, colliders: [], spots: [], look: null, keeper: homely || wing ? null : TOWN[id] ? TOWN[id].keeper : id === 'office' ? 'squirrel' : 'bear', at: null };
+  const wing = homely ? null : wingOf(id), hall = !homely && id.startsWith('museum'), aqua = !homely && !!AQUA[id], spec = homely ? null : SPEC[id], lv = () => (house() ? house().data.lv : 0);
+  const room = { id, homeOwner, guest, up, scene: new THREE.Scene(), w: 0, d: 0, colliders: [], spots: [], look: null, keeper: homely || wing || aqua && id !== 'aquarium' ? null : TOWN[id] ? TOWN[id].keeper : id === 'office' ? 'squirrel' : 'bear', at: null };
   room.scene.background = new THREE.Color((spec && spec.out) || '#4B3A4F');
   const hemi = new THREE.HemisphereLight('#FFFFFF', '#E8D2B8', 2.1), sun = new THREE.DirectionalLight('#FFE9CC', 1.7); sun.position.set(-4, 9, 7); sun.castShadow = true; sun.shadow.mapSize.setScalar(1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 24 }); sun.shadow.bias = -.001; sun.shadow.normalBias = .03; room.scene.add(hemi, sun, sun.target);
-  if (id === 'aquarium') { hemi.color.set('#BBD6FF'); hemi.groundColor.set('#2A4F86'); hemi.intensity = 1.5; sun.color.set('#D6E8FF'); sun.intensity = 1.05; room.gaze = gaze; }      /* 불을 낮춘 전시관 */
+  if (aqua) { hemi.color.set('#BBD6FF'); hemi.groundColor.set('#2A4F86'); hemi.intensity = 1.5; sun.color.set('#D6E8FF'); sun.intensity = 1.05; room.gaze = id === 'aquarium' ? gaze : sideGaze(id); }      /* 불을 낮춘 전시관 */
   let group = null, key = '', movers = [];
   const clear = () => { if (!group) return; room.scene.remove(group); group.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.userData.own) { o.material.map.dispose(); o.material.dispose(); } }); };
   const text = (t, w, x, y, z, o = {}, rx = 0, done) => { const f = { w: 384, h: 96, size: 60, font: 'Gaegu', weight: 700, color: '#3B2A1E', ...o }, g = group; document.fonts.load(`${f.weight} 60px ${f.font}`, t).catch(() => {}).then(() => { if (g !== group) return; const m = textPlane(t, w, f); m.position.set(x, y, z); m.rotation.x = rx; m.userData.own = true; if (f.glow) { const t_ = m.material.map; m.material.dispose(); m.material = new THREE.MeshBasicMaterial({ map: t_, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); } g.add(m); if (done) done(m); }); };
   const plate = new THREE.PlaneGeometry(1, 1); plate.translate(0, .42, 0);
   const show = (item, x, y, z, s) => { const m = new THREE.Mesh(plate, iconMaterial(item)); m.userData.shared = true; m.scale.setScalar(s); m.position.set(x, y, z); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
   function refresh() {
-    const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
+    const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing || aqua ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
     if (group && next === key) return; key = next; clear(); const k = new Kit(), names = []; room.colliders = []; room.spots = []; room.tide = null;
     const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label) => room.spots.push({ use, x, z, ry, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
     if (homely) {
@@ -166,7 +165,7 @@ export function createRoom(id) {
       d.items.forEach((q) => { if (room.held && q.join() === room.held) return; const [i, x, z, r, tone] = q, [w, dd, l] = sizeOf('decor', { i }), it = ITEMS[i]; if (it.wall) { k.push([x, 0, -room.d / 2 + .03]); tinted(k, DECOR[i], i, tone); k.pop(); return; }
         if (MOVE[i]) moving.push({ m: MOVE[i], x, z, ry: -angleOf(r) }); k.push([x, 0, z], [0, -angleOf(r), 0]); tinted(k, DECOR[i], i, tone); k.pop(); if (l) room.colliders.push({ x, z, hx: w / 2 - .12, hz: dd / 2 - .12, a: -angleOf(r) }); if (i === 'storagebox') { room.spots.push({ box: true, x, z, h: 1.5, r: 1.45, label: '보관 상자 열기' }); return; } const todo = doing(i); if (todo) room.spots.push({ use: i, x, z, ry: -angleOf(r), h: SEATS[i] ? 2 : 1.7, r: .85 + Math.max(w, dd) / 2, label: `${it.name} ${todo}` }); });
     } else {
-      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: Math.max(9, spec.d / 2), bottom: -Math.max(9, spec.d / 2), far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else if (GRAND_BUILD[id]) GRAND_BUILD[id]({ k, c, names, room, moving }, { counter, bench: DECOR.bench, chair: DECOR.armchair, air: { ...skyNow(), pile: snowCover() } }); else BUILD[id](k, c);
+      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: Math.max(9, spec.d / 2), bottom: -Math.max(9, spec.d / 2), far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else if (GRAND_BUILD[id]) GRAND_BUILD[id]({ k, c, names, room, moving }, { counter, bench: DECOR.bench, chair: DECOR.armchair, air: { ...skyNow(), pile: snowCover() } }); else if (aqua) buildHall(id, k, c, { counter, bench: DECOR.bench }, room); else BUILD[id](k, c);
       if (id === 'office') { const s = stars(); names.push(['종이섬 별점', 1.9, 0, 2.55, -2.97, { size: 58, color: '#2F6FB0' }], ['★'.repeat(s.stars) + '☆'.repeat(5 - s.stars), 2, 0, 2.13, -2.97, { size: 74, color: '#F2A33C' }]); room.board = { x: -2.6, z: -1.5, h: 2.1, r: 1.5, label: '마을 사업 설계도 보기' }; }
       if (id === 'shop') { names.push(['곰실 상점', 2.5, 0, 2.7, -2.96, { size: 76, font: '"Single Day"', weight: 400, color: '#B33429' }], ['벽지 · 바닥재', 1.95, -5.08, 2.54, -3.03, { size: 70, font: '"Single Day"', weight: 400, color: '#2F6FB0' }], ['오늘의 반값', 1.85, 5.35, 2.54, -3.03, { size: 74, font: '"Single Day"', weight: 400, color: '#B33429' }]);
         room.spots.push({ aisle: 'all', x: 2.5, z: -2, h: 2, r: 1.3, label: '물건 구경하기' }, { aisle: 'prop', x: -2.5, z: -2, h: 2, r: 1.3, label: '소품 구경하기' }, { aisle: 'paper', x: -4.9, z: -1.7, h: 2, r: 1.35, label: '벽지 고르기' }, { aisle: 'floor', x: -4.6, z: .5, h: 1.1, r: 1.4, label: '바닥재 고르기' });
@@ -176,7 +175,7 @@ export function createRoom(id) {
     if (!up) room.spots.push({ ...(room.back || { exit: true, label: '밖으로 나가기' }), x: room.outX || 0, z: room.d / 2 - .35, h: 1, r: 1.05 }); if (room.board) room.spots.push(room.board);
     if (homely) fx.set(room.sets, room.w, room.d);
     group = k.build(); group.traverse((o) => { o.frustumCulled = false; }); room.scene.add(group);
-    icons.forEach((q) => show(...q)); if (glass.length) glaze(group, glass); if (id === 'aquarium') fillTanks(group, world.museum, room, text);
+    icons.forEach((q) => show(...q)); if (glass.length) glaze(group, glass); if (aqua) fillTanks(id, group, world.museum, room, text);
     names.forEach((n) => text(...n));
     movers = moving.map((q) => { const root = new THREE.Group(); root.position.set(q.x, q.y || 0, q.z); root.rotation.y = q.ry; group.add(root); return { m: q.m, root, pool: {}, x: q.x, z: q.z }; });
   }

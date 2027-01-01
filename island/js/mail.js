@@ -26,7 +26,8 @@ const PALS = {
 };
 Object.assign(PALS, {
   'bear-limited': { from: 'bear', n: '곰실', c: 3, g: null, when: () => !!save.kit, b: '안녕, 곰실이야!\n상점을 새로 정리했어. 위쪽 탭을 누르면 씨앗, 가구, 벽지, 명품을 바로 골라 볼 수 있어.\n\n그리고 비밀인데... 온 섬에 딱 하나뿐인 리미티드 명품이 들어왔어! 타고 하늘을 나는 황금 용이랑 밤하늘 고래도 있어. 누가 먼저 사 가면 다시는 안 들어와.\n구경이라도 하러 와!' },
-  'baru-aqua': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium'), b: '나 바루야! 수족관을 싹 고쳤어!\n\n벽 한쪽이 통째로 바다야. 가운데 아치문으로 들어가면 바닷속 유리 길을 걸을 수 있어. 연못 수조는 하늘까지 닿을 만큼 높은 원통이고, 깊은 바다는 커다란 유리 구슬이야.\n\n그리고 섬 물가에 처음 보는 물고기가 마흔 가지나 나타났대. 낚으면 꼭 데려와 줘. 형보다 0.1초 빨리 기다릴게!' }
+  'baru-aqua': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium'), b: '나 바루야! 수족관을 싹 고쳤어!\n\n벽 한쪽이 통째로 바다야. 가운데 아치문으로 들어가면 바닷속 유리 길을 걸을 수 있어.\n\n그리고 섬 물가에 처음 보는 물고기가 마흔 가지나 나타났대. 낚으면 꼭 데려와 줘. 형보다 0.1초 빨리 기다릴게!' },
+  'baru-halls': { from: 'turtle2', n: '바루', c: 3, g: null, when: () => isOpen('aquarium') && !!save.met['mail:baru-aqua'] && Date.now() - save.met['mail:baru-aqua'] > 6e4, b: '또 나야, 바루!\n\n수조끼리 가려서 뒤에 있는 친구들이 안 보인다길래, 관을 넷으로 나눴어!\n\n· 바다관: 들어오자마자 보이는 바다 벽\n· 민물관: 왼쪽 빛의 문. 폭포가 떨어지는 강이랑 키 큰 연못 수조\n· 산호관: 오른쪽 빛의 문. 커다란 유리 돔\n· 심해관: 바닷속 길 끝, 유리 방 바닥의 둥근 문\n\n이제 아무도 안 가려. 구경하러 와!' }
 });
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */

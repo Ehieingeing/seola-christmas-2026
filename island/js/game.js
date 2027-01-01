@@ -454,6 +454,7 @@ async function start() {
     if (!inSea()) [...rooms].forEach(([k, r]) => { if (r.sea) { rooms.delete(k); r.dispose(); } });
     vel.x = vel.z = 0; footY = floorY(pos.x, pos.z); (room ? room.scene : scene).add(player.root, bits.mesh); player.root.position.set(pos.x, footY, pos.z); document.body.classList.toggle('indoors', !!room); guestroom.draw(); $('roomBtn').hidden = !(room && (room.homeOwner === me.id || guestroom.own)); $('roomBtn').lastChild.textContent = guestroom.own ? '방 꾸미기' : '인테리어'; if (social) { social.moved(); social.refresh(); }
     if (room && room.keeper && !keepers[room.keeper]) { const key = room.keeper, s = keepers[key] = new Sticker(key, guestArt[key]), [x, z] = room.at || RESIDENTS[key].at; cast.push(s); room.scene.add(s.root); s.root.position.set(x, key === 'turtle' ? 0 : .5, z);     /* 계산대 뒤에서는 발판 위에 서요 */ if (HAT) dress(s, guestArt[key], { head: HAT }); s.spot = { x, z: z + 1.3, h: s.info.height + .5, r: 1.5, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) }; }
+    if (room && room.hello && !room.told) { const r = room; r.told = true; setTimeout(() => { if (room === r) tip(r.hello, 5600); }, 900); }
     ranch.enter(); moveCamera(0); eye.copy(wantEye); look.copy(wantLook); moveCamera(0); renderer.render(room ? room.scene : scene, camera); radio = null; tuneIn();
   }
   const leaveRoom = (then) => goRoom(null, then);

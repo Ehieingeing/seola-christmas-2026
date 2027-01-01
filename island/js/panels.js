@@ -1,6 +1,6 @@
 /* 창: 가방, 상점, 도감, 지도, 이어하기 */
 import { CAST, VILLAGERS } from '../../js/config.js';
-import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
+import { ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, GOALS, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, FISH_HALL, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon, photo } from './icons.js';
 import { save, touch, addItem, countOf, spend, stockOf, useUp } from './save.js';
 import { cloud, push, switchCharacter } from './sync.js';
@@ -289,7 +289,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     if (r === 'ok') { onCoins(DONATE_REWARD); onGoal('donate'); if (ITEMS[id].kind === 'food') onGoal('kitchen'); } else addItem(id); return r;
   }
   function givingList(can, again) {
-    const each = can.map((id) => el('div', 'good', icon(id, 56), el('div', '', el('b', '', ITEMS[id].name), el('p', '', ITEMS[id].note)), btn('기증하기', 'green', async () => { const r = await offer(id); if (r === 'no') return; if (r === 'ok') audio.fanfare(); else audio.nibble(); again(r === 'ok' ? `${josa(ITEMS[id].name, '을', '를')} 기증했어요! 이름표에 내 이름이 적혀요.` : r === 'taken' ? '방금 다른 친구가 먼저 기증했어요.' : FAIL.offline); })));
+    const each = can.map((id) => el('div', 'good', icon(id, 56), el('div', '', el('b', '', ITEMS[id].name), el('p', '', ITEMS[id].note)), btn('기증하기', 'green', async () => { const r = await offer(id); if (r === 'no') return; if (r === 'ok') audio.fanfare(); else audio.nibble(); again(r === 'ok' ? `${josa(ITEMS[id].name, '을', '를')} 기증했어요! ${FISH_HALL[ITEMS[id].kind] ? `수족관 ${FISH_HALL[ITEMS[id].kind]}에서 헤엄치고, ` : ''}이름표에 내 이름이 적혀요.` : r === 'taken' ? '방금 다른 친구가 먼저 기증했어요.' : FAIL.offline); })));
     const many = can.length > 1 && el('div', 'foot', btn(`${can.length}가지 모두 기증하기`, '', async (e) => {
       const b = e.currentTarget; if (working) return; b.disabled = true; let n = 0, r = 'ok'; for (const id of can) { b.textContent = `기증하는 중 ${n + 1} / ${can.length}`; r = await offer(id); if (r === 'ok') n++; else if (r !== 'taken') break; }
       if (n) audio.fanfare(); else audio.nibble(); again(n ? `${n}가지를 기증하고 ${ISLAND.coin} ${won(n * DONATE_REWARD)}개를 받았어요!` : r === 'taken' ? '방금 다른 친구가 먼저 기증했어요.' : FAIL.offline);
