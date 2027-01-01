@@ -4,7 +4,7 @@
 import { CAST } from '../../js/config.js';
 import { ITEMS, NOTE_COLORS, TEXT } from './data.js';
 import { save, here, touch, addItem, spend, roomFor } from './save.js';
-import { live, line, houses, myHouse, myName } from './net.js';
+import { live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
 
 export const WHO = ['bird', 'puppy', 'seola'];
@@ -24,6 +24,10 @@ const PALS = {
   'daram-box': { from: 'squirrel', n: '다람', c: 0, g: 'storagebox', when: () => { const h = myHouse(); return !!(save.kit && h && !h.temp); }, b: '콩콩! 마을사무소 다람이에요.\n짐이 많아서 가방이 늘 꽉 찬다면서요? 그래서 튼튼한 보관 상자를 짜 봤어요. 집 안에 놓고 열면 물건을 넉넉히 넣어 둘 수 있어요.\n그리고 새 마을 사업이 생겼어요! 비버 공방, 종이섬 온천, 별빛 천문대예요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' },
   'daram-farm': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 다람이에요. 섬에 새로운 일이 네 가지나 생겼어요!\n\n하나, 주민 방 꾸며 주기. 사무소에서 저한테 말을 걸면 주민들 방을 꾸며 줄 수 있어요. 가구는 공짜로 빌려 드려요.\n\n둘, 보물찾기. 가방에서 물건을 골라 땅에 숨기고, 게시판에서 친구가 숨긴 보물을 찾아보세요.\n\n셋, 섞인 꽃. 꽃 두 송이를 나란히 심고 물을 주면 다음 날 처음 보는 꽃이 필지도 몰라요.\n\n넷, 햇살 목장! 다 같이 지으면 닭과 양, 젖소를 키울 수 있어요. 사무소에 놀러 오시면 설계도를 보여 드릴게요!' }
 };
+Object.assign(PALS, {
+  'bear-limited': { from: 'bear', n: '곰실', c: 3, g: null, when: () => !!save.kit, b: '안녕, 곰실이야!\n상점을 새로 정리했어. 위쪽 탭을 누르면 씨앗, 가구, 벽지, 명품을 바로 골라 볼 수 있어.\n\n그리고 비밀인데... 온 섬에 딱 하나뿐인 리미티드 명품이 들어왔어! 타고 하늘을 나는 황금 용이랑 밤하늘 고래도 있어. 누가 먼저 사 가면 다시는 안 들어와.\n구경이라도 하러 와!' },
+  'baru-aqua': { from: 'turtle2', n: '바루', c: 1, g: null, when: () => isOpen('aquarium'), b: '나 바루야! 수족관을 싹 고쳤어!\n\n벽 한쪽이 통째로 바다야. 가운데 아치문으로 들어가면 바닷속 유리 길을 걸을 수 있어. 연못 수조는 하늘까지 닿을 만큼 높은 원통이고, 깊은 바다는 커다란 유리 구슬이야.\n\n그리고 섬 물가에 처음 보는 물고기가 마흔 가지나 나타났대. 낚으면 꼭 데려와 줘. 형보다 0.1초 빨리 기다릴게!' }
+});
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */
 function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (![...h.data.items, ...h.data.up.items].some((q) => q[0] === 'storagebox')) addItem('storagebox'); }

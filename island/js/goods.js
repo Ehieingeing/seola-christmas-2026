@@ -111,6 +111,14 @@ export const FURNITURE = {
     ferriswheel: { name: '대관람차', w: 5, d: 2.5, out: 1, tall: 5.9, ride: 1, cost: 15000, use: ['타기', '꼭대기에서 섬이 한눈에 보였어요!', 'ride'], note: '섬 어디서나 보이는 가장 큰 놀이 기구예요.' },
     goldcone: { name: '황금 솔방울 동상', w: 2, d: 2, tall: 2.9, cost: 20000, use: ['만져 보기', '번쩍번쩍! 부자가 될 것 같아요', 'gold'], note: '종이섬 최고 부자만 세울 수 있어요.' }
   }),
+  /* ---------- 리미티드: 온 섬에 하나씩만 있어요. 먼저 산 사람이 주인이고, 팔리면 상점에서 사라져요 (limited.js, 모양은 lux2.js) ---------- */
+  ...G('lux', {
+    moonbed: { name: '초승달 침대', w: 2, d: 2.5, tall: 2.4, cost: 23000, limited: 1, use: ['눕기', '달님이 밤새 지켜 줬어요', 'sleep'], note: '달이 이불을 덮어 줘요. 꿈에서도 별이 보인대요.' },
+    crystaltree: { name: '무지개 수정 나무', w: 2.5, d: 2.5, out: 1, tall: 3.5, cost: 26000, limited: 1, use: ['소원 빌기', '짤랑짤랑! 수정 잎이 소원을 들었어요', 'wish'], note: '천 년에 한 그루 자라요. 바람이 불면 종소리가 나요.' },
+    galaxypiano: { name: '은하수 피아노', w: 2, d: 2.5, tall: 2.2, cost: 30000, limited: 1, use: ['연주하기', '반짝반짝~ 별들이 음악에 맞춰 춤췄어요!', 'concert'], note: '건반을 누르면 별이 하나씩 떠올라요.' },
+    skywhale: { name: '밤하늘 고래', w: 3, d: 3, out: 1, tall: 3.4, ride: 1, cost: 38000, limited: 1, use: ['타기', '뿌우~ 밤하늘을 한 바퀴 헤엄쳤어요!', 'ride'], note: '몸에 별자리가 반짝이는 고래예요. 등에 타면 하늘을 날아요.' },
+    golddragon: { name: '황금 용', w: 3, d: 3, out: 1, tall: 3.2, ride: 1, cost: 45000, limited: 1, use: ['타기', '크르릉! 용을 타고 구름까지 다녀왔어요!', 'ride'], note: '여의주를 지키는 전설의 용이에요. 마음에 든 사람만 태워 줘요.' }
+  }),
   /* ---------- 섬 친구와 아주 친해지면(하트 다섯 개) 주는 가구. 팔지도 만들지도 않아요 (friends.js) ---------- */
   ...G('prop', {
     honeyhive: { name: '곰실네 꿀벌집', w: 1.5, event: 1, use: ['꿀 맛보기', '달콤해! 벌들도 인사했어요. 붕붕~', 'love'], note: '곰실이 하트를 가득 채운 친구에게만 줘요. 꿀은 셋이서 나눠 먹기!' },
@@ -267,6 +275,7 @@ export const STYLE = {
   chefhat: { name: '요리사 모자', kind: 'wear', slot: 'head', size: 1.1, dy: .16, cost: 170, note: '쓰기만 해도 요리가 맛있어져요.' },
   wizardhat: { name: '마법사 모자', kind: 'wear', slot: 'head', size: 1.4, dy: .14, cost: 260, note: '수리수리 마수리!' },
   kingcrown: { name: '임금님 왕관', kind: 'wear', slot: 'head', size: 1.25, dy: .1, cost: 5000, lux: 1, note: '황금과 보석으로 만들었어요. 목에 힘이 들어가요.' },
+  zodiaccrown: { name: '별자리 왕관', kind: 'wear', slot: 'head', size: 1.28, dy: .1, cost: 21000, lux: 1, limited: 1, note: '밤하늘을 오려서 만든 왕관이에요. 별자리 열두 개가 반짝여요.' },
   umbrella: { name: '노란 우산', kind: 'wear', slot: 'hand', size: 1.35, cost: 150, note: '맑은 날에도 들고 싶어요.' },
   /* 섬 친구와 친해지면(하트 세 개) 주는 꾸미개 (friends.js) */
   honeyhat: { name: '꿀단지 모자', kind: 'wear', slot: 'head', size: 1.2, dy: .06, event: 1, note: '곰실이 비운 꿀단지예요. 아직도 달콤한 냄새가 나요.' },

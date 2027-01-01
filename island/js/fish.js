@@ -2,7 +2,9 @@
    이름표(id)는 영어 소문자만 써야 해요 (서버의 기증 규칙이 그래요). kind: 사는 곳 = 수조
    size: 크기(cm) · big: 수조에서 보이는 크기 (없으면 .72) · low: 바닥에 붙어 살아요 · crowd: 떼 지어 다니는 수
    when: rain 비 오는 날 · snow 눈 오는 날 · night 밤에만 나와요 (weather.js) */
-const F = (kind, list) => Object.fromEntries(Object.entries(list).map(([id, o]) => [id, { kind, ...o }]));
+import { MORE, MORE_CATCH, moreArt } from './fish2.js';
+
+const F = (kind, list) => Object.fromEntries(Object.entries({ ...list, ...MORE[kind] }).map(([id, o]) => [id, { kind, ...o }]));
 export const FISH = {
   ...F('river', {
     sweetfish: { name: '은어', price: 90, size: [12, 26], note: '몸에서 수박 냄새가 난대요.' },
@@ -79,6 +81,7 @@ export const CATCH = {
   reef: [['damselfish', 24], ['clownfish', 16], ['butterflyfish', 14], ['bluetang', 12], ['mackerel', 9], ['seahorse', 7], ['parrotfish', 7], ['crab', 6], ['moray', 4, 1], ['lionfish', 4, 1], ['flashfish', 9], ['boot', 3]],
   deep: [['lanternfish', 24], ['squid', 14], ['mackerel', 10], ['cutlassfish', 9], ['octopus', 8], ['nautilus', 6], ['blobfish', 6], ['anglerfish', 5, 1], ['coelacanth', 1.5, 1], ['oarfish', 1.5, 1], ['vampiresquid', 5, 1], ['greenshark', 2.5, 1], ['boot', 3]]
 };
+Object.entries(MORE_CATCH).forEach(([w, list]) => CATCH[w].splice(-1, 0, ...list));
 export const WATERS = { river: '강', pond: '연못', sea: '바다', reef: '산호 바다', deep: '깊은 바다' };
 
 /* 그림: icons.js의 붓을 빌려 써요. 모두 왼쪽을 보고 있어요 */
@@ -94,6 +97,7 @@ export function fishArt({ P, ink, dot, oval, shine, fish, INK }) {
   };
   const spines = (c) => (g) => ink(g, 'M30 30 L32 12 L40 22 L46 8 L53 21 L61 12 L64 28 L72 24 L70 40 Z', c, 3.5);
   return {
+    ...moreArt({ P, ink, dot, oval, shine, fish, INK, lines, dots, eye, both, long, spines }),
     sweetfish: fish('#A9C78C', '#F8F4DC', { fat: .62, fin: '#EBCB62', extra: (g) => { g.fillStyle = '#F2D04E'; g.fill(oval(43, 50, 6, 4)); } }),
     loach(g) { long('#B0915F', '#EFDDB0', { w: 13 })(g); dots('#7E6238', 2, [[34, 36], [44, 43], [58, 55], [70, 60], [80, 58]])(g); eye(g, 14, 43, 3.4); ink(g, 'M8 50 l-6 7 M12 53 l-3 9 M17 54 l1 9', null, 3); },
     bitterling: fish('#F3A9BC', '#D6ECF8', { fat: 1.12, fin: '#E8685C', extra: lines('#5E9FDB', 5, 'M46 52 L78 52') }),

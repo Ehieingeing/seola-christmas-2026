@@ -31,7 +31,7 @@ const TIDY = {
   house: tidyHome,
   site: (d) => (pick(d.f, TOWN) ? { f: d.f, paid: int(d.paid, 0, TOWN[d.f].cost) } : null),
   /* by: 솔방울을 보탠 친구들 { o, n: 이름, v: 캐릭터, s: 보탠 만큼 } */
-  bridge: (d) => (pick(d.f, BRIDGES) ? { f: d.f, paid: int(d.paid, 0, BRIDGES[d.f].cost), by: (Array.isArray(d.by) ? d.by : []).filter((q) => q && typeof q === 'object').slice(0, 100).map((q) => ({ o: line(q.o, 16), n: line(q.n, TEXT.name) || '친구', v: who(q.v), s: int(q.s, 0, 1e6) })) } : null),
+  bridge: (d) => (pick(d.f, BRIDGES) ? { f: d.f, paid: Math.min(int(d.paid, 0, 1e6), BRIDGES[d.f].cost), by: (Array.isArray(d.by) ? d.by : []).filter((q) => q && typeof q === 'object').slice(0, 100).map((q) => ({ o: line(q.o, 16), n: line(q.n, TEXT.name) || '친구', v: who(q.v), s: int(q.s, 0, 1e6) })) } : null),
   tree: (d) => (TREES.includes(d.k) ? { k: d.k, at: num(d.at, 1e11) || 0 } : null),
   decor: (d) => (decor(d.i) || fixtureOf(d.i) ? { i: d.i } : null), flower: (d) => (FLOWERS.includes(d.i) ? { i: d.i } : null),
   path: (d) => ({ s: int(d.s, 0, PATHS.length - 1) }), fence: (d) => ({ s: int(d.s, 0, FENCES.length - 1) }),
@@ -48,7 +48,8 @@ function takeWorld(w) {
   world.bridge = int(o.bridge, 0, BRIDGE_COST); world.rev = num(o.rev, 1e15) || 0; if (num(o.now, 1e11)) world.skew = o.now - Date.now() / 1000;
   if (o.full) world.things = new Map([...world.things].filter(([, t]) => t.temp));
   list(o.things).forEach((t) => { const q = t.gone ? null : tidyThing(t); if (q) world.things.set(q.id, q); else world.things.delete(t.id); });
-  world.museum = {}; list(o.museum).forEach((m) => { if (pick(m.i, ITEMS)) world.museum[m.i] = { n: line(m.n, TEXT.name) || '친구', v: who(m.v), at: Number.isFinite(m.at) ? m.at : 0, w: Number.isFinite(m.w) ? m.w : 0 }; });
+  /* 리미티드 명품은 같은 장부에 적히지만, 전시품이 아니라 팔린 표시예요 (limited.js) */
+  world.museum = {}; world.sold = {}; list(o.museum).forEach((m) => { if (pick(m.i, ITEMS)) (ITEMS[m.i].limited ? world.sold : world.museum)[m.i] = { n: line(m.n, TEXT.name) || '친구', v: who(m.v), at: Number.isFinite(m.at) ? m.at : 0, w: Number.isFinite(m.w) ? m.w : 0 }; });
   world.posts = list(o.posts).map((p) => ({ id: p.id, owner: line(p.owner, 16), who: who(p.who), name: line(p.name, TEXT.name) || '친구', body: line(p.body, TEXT.post), color: int(p.color, 0, NOTE_COLORS.length - 1), at: Date.parse(p.at) || 0 }));
 }
 
@@ -116,7 +117,7 @@ const device = {
   }
 };
 /* mode: 'shared' 모두 함께 · 'device' 이 기기에서만 · 'offline' 연결이 끊김 */
-export const world = { mode: local ? 'device' : 'offline', bridge: 0, rev: 0, skew: 0, things: new Map(), museum: {}, posts: [] };
+export const world = { mode: local ? 'device' : 'offline', bridge: 0, rev: 0, skew: 0, things: new Map(), museum: {}, sold: {}, posts: [] };
 /* 밭과 나무가 자란 시간은 서버 시계로 재요 */
 export const serverNow = () => Date.now() / 1000 + world.skew;
 /* 밭이 얼마나 자랐는지. 물을 주면 남은 시간이 절반이 돼요. 서버의 island_crop(design/supabase-farm.sql)과 같은 규칙이에요

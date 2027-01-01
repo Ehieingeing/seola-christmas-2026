@@ -6,7 +6,7 @@ import { plentyArt } from './plentyart.js';
 import { treatArt } from './treatart.js';
 import { farmArt } from './farmart.js';
 
-const INK = '#4A372B', S = 128;
+const INK = '#4A372B', BASE = 128;
 const P = (d) => new Path2D(d);
 const ink = (g, d, fill, w = 4) => { const p = typeof d === 'string' ? P(d) : d; if (fill) { g.fillStyle = fill; g.fill(p); } if (w) { g.strokeStyle = INK; g.lineWidth = w; g.stroke(p); } };
 const dot = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
@@ -153,6 +153,11 @@ ART.wizardhat = (g) => { ink(g, 'M26 74 Q38 34 62 6 Q70 14 66 24 Q72 50 78 74Z',
 ART.kingcrown = (g) => { ink(g, 'M20 58 Q18 20 50 18 Q82 20 80 58Z', '#D9434F'); ink(g, 'M6 82 L2 26 L26 46 L36 14 L50 38 L64 14 L74 46 L98 26 L94 82 Q50 96 6 82Z', '#F9C93C'); ink(g, 'M6 66 Q50 80 94 66 L94 86 Q50 100 6 86Z', '#FFE27A', 3.5); [[2, 25, '#7FB6EC'], [36, 12, '#F58FB0'], [64, 12, '#F58FB0'], [98, 25, '#7FB6EC']].forEach(([x, y, c]) => ink(g, oval(x, y, 6, 6), c, 3)); ink(g, 'M50 44 L59 56 L50 70 L41 56Z', '#E8485A', 3.5); [[22, 79, '#7CC25A'], [50, 85, '#5E9FDB'], [78, 79, '#7CC25A']].forEach(([x, y, c]) => ink(g, oval(x, y, 6, 5), c, 3)); shine(g, 'M14 44 L15 60 M44 52 L47 47'); };
 ART.umbrella = (g) => { ink(g, 'M50 12 V84 Q50 96 38 94 Q30 92 32 82', null, 10); g.strokeStyle = '#D9A15E'; g.lineWidth = 4.5; g.stroke(P('M50 12 V84 Q50 96 38 94 Q30 92 32 82')); ink(g, 'M4 54 Q6 10 50 10 Q94 10 96 54 Q88 44 77 54 Q66 44 50 54 Q34 44 23 54 Q12 44 4 54Z', '#FFCF33'); ink(g, 'M50 10 Q32 26 23 54 M50 10 Q68 26 77 54', null, 3); };
 ART.icecream = (g) => { ink(g, 'M28 50 H72 L50 97Z', '#E3B26E'); ink(g, 'M36 52 L56 84 M62 52 L44 84', null, 2.5); ink(g, oval(36, 40, 18, 17), '#F9A9BE'); ink(g, oval(64, 40, 18, 17), '#BFE8D9'); ink(g, oval(50, 24, 19, 18), '#FFF1D8'); ink(g, oval(52, 6, 6, 6), '#E8483C', 3); };
+ART.zodiaccrown = (g) => {
+  ink(g, 'M14 62 Q12 24 50 20 Q88 24 86 62Z', '#4B3F8F'); ink(g, 'M4 84 L0 34 L20 50 L30 18 L42 44 L50 4 L58 44 L70 18 L80 50 L100 34 L96 84 Q50 98 4 84Z', '#2E3A78'); ink(g, 'M5 70 Q50 84 95 70 L95 88 Q50 102 5 88Z', '#F9C93C', 3.5);
+  g.strokeStyle = '#BFD4FF'; g.lineWidth = 2; g.stroke(P('M14 62 L26 50 L32 34 M40 62 L50 50 L60 62 L50 70Z M72 60 L68 36 M72 60 L86 54')); [[14, 62, 3], [26, 50, 2.6], [32, 34, 3], [40, 62, 2.6], [60, 62, 2.6], [50, 70, 2.4], [72, 60, 3], [68, 36, 2.8], [86, 54, 2.8]].forEach(([x, y, r]) => dot(g, x, y, r, '#FFF6C9'));
+  [[0, 32, '#9FE3F5', 5], [30, 15, '#F5B5DC', 5.5], [70, 15, '#F5B5DC', 5.5], [100, 32, '#9FE3F5', 5]].forEach(([x, y, c, r]) => ink(g, oval(x, y, r, r), c, 3)); ink(g, 'M50 -10 L55 1 L67 2 L58 10 L61 22 L50 15 L39 22 L42 10 L33 2 L45 1Z', '#FFE27A', 3.2); ink(g, 'M50 42 L58 52 L50 64 L42 52Z', '#E8FAFF', 3); [[20, 84], [35, 88], [50, 90], [65, 88], [80, 84]].forEach(([x, y], i) => dot(g, x, y, 3.4, i % 2 ? '#4E8FD9' : '#E0524C'));
+};
 ART.magicwand = (g) => { ink(g, 'M50 40 V96', null, 11); g.strokeStyle = '#F58FB0'; g.lineWidth = 5; g.stroke(P('M50 40 V96')); ink(g, 'M50 2 L61 24 L86 27 L68 44 L73 69 L50 57 L27 69 L32 44 L14 27 L39 24Z', '#FFD84D'); shine(g, 'M36 32 L44 30'); [[90, 12, 4], [10, 54, 4], [90, 62, 3.5]].forEach(([x, y, r]) => dot(g, x, y, r, '#FFE27A')); };
 /* 섬 친구가 주는 꾸미개 */
 /* 만들기로만 얻는 꾸미개 */
@@ -202,25 +207,27 @@ let shoot = null; export const useCamera = (fn) => { shoot = fn; };
 const photos = {}; export function photo(id, size) { const i = new Image(size, size); i.alt = ''; i.draggable = false; if (shoot) i.src = photos[id] = photos[id] || shoot(id, 256).toDataURL(); return i; }
 const drawn = (id) => Object.hasOwn(ART, id);
 const cache = {};
-export function iconCanvas(id) {
-  if (cache[id]) return cache[id];
+export const iconCanvas = (id) => cache[id] || (cache[id] = paint(id));
+/* q: 몇 배로 크게 그릴지 (수족관의 커다란 물고기) */
+function paint(id, q = 1) {
+  const S = BASE * q;
   /* 벽지와 바닥 견본(paper:3, floor:7)은 테두리 없이 무늬만 */
-  if (shoot && id.includes(':')) { const c = document.createElement('canvas'), photo = shoot(id, S), m = S * .1; c.width = c.height = S; c.getContext('2d').drawImage(photo, m, m, S - m * 2, S - m * 2, 0, 0, S, S); return (cache[id] = c); }
+  if (shoot && id.includes(':')) { const c = document.createElement('canvas'), photo = shoot(id, S), m = S * .1; c.width = c.height = S; c.getContext('2d').drawImage(photo, m, m, S - m * 2, S - m * 2, 0, 0, S, S); return c; }
   const make = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
   const art = make(), g = art.getContext('2d');
-  g.translate(13, 11); g.scale(1.02, 1.02); g.lineJoin = 'round'; g.lineCap = 'round';
+  g.translate(13 * q, 11 * q); g.scale(1.02 * q, 1.02 * q); g.lineJoin = 'round'; g.lineCap = 'round';
   if (drawn(id)) ART[id](g); else if (shoot) {
     /* 다른 그림처럼 잉크 선을 두른 다음 사진을 얹어요 */
-    const photo = shoot(id, S), line = make(), q = line.getContext('2d'); q.drawImage(photo, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = INK; q.fillRect(0, 0, S, S); g.setTransform(1, 0, 0, 1, 0, 0);
-    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.drawImage(line, Math.cos(a) * 2.6, Math.sin(a) * 2.6); } g.drawImage(photo, 0, 0);
+    const photo = shoot(id, S), line = make(), l = line.getContext('2d'); l.drawImage(photo, 0, 0); l.globalCompositeOperation = 'source-in'; l.fillStyle = INK; l.fillRect(0, 0, S, S); g.setTransform(1, 0, 0, 1, 0, 0);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; g.drawImage(line, Math.cos(a) * 2.6 * q, Math.sin(a) * 2.6 * q); } g.drawImage(photo, 0, 0);
   }
   /* 스티커 테두리: 실루엣을 사방으로 밀어 흰 종이를 만들어요 */
-  const flat = (color) => { const c = make(), q = c.getContext('2d'); q.drawImage(art, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = color; q.fillRect(0, 0, S, S); return c; };
+  const flat = (color) => { const c = make(), l = c.getContext('2d'); l.drawImage(art, 0, 0); l.globalCompositeOperation = 'source-in'; l.fillStyle = color; l.fillRect(0, 0, S, S); return c; };
   const out = make(), o = out.getContext('2d'), kraft = flat('#C9965D'), paper = flat('#FFFDF6');
-  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; o.drawImage(kraft, Math.cos(a) * 6 + 1.5, Math.sin(a) * 6 + 3.5); }
-  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; o.drawImage(paper, Math.cos(a) * 6, Math.sin(a) * 6); }
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; o.drawImage(kraft, (Math.cos(a) * 6 + 1.5) * q, (Math.sin(a) * 6 + 3.5) * q); }
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; o.drawImage(paper, Math.cos(a) * 6 * q, Math.sin(a) * 6 * q); }
   o.drawImage(art, 0, 0);
-  return (cache[id] = out);
+  return out;
 }
 const urls = {}, mats = {};
 export const iconURL = (id) => (urls[id] = urls[id] || iconCanvas(id).toDataURL());
@@ -232,10 +239,6 @@ export function icon(id, size = 48) {
   if (urls[id] || drawn(id)) i.src = iconURL(id); else { i.src = EMPTY; wanted.push([i, id]); if (!working) { working = true; setTimeout(develop, 12); } } return i;
 }
 export const iconMats = mats;
-export function iconMaterial(id) {
-  if (!mats[id]) {
-    const t = new THREE.CanvasTexture(iconCanvas(id)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    mats[id] = new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }); mats[id].defines = { NO_FADE: '' };
-  }
-  return mats[id];
-}
+const sticker = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }); m.defines = { NO_FADE: '' }; return m; };
+export const iconMaterial = (id) => mats[id] || (mats[id] = sticker(iconCanvas(id)));
+const large = {}; export const bigMaterial = (id) => large[id] || (large[id] = sticker(paint(id, 2)));

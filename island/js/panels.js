@@ -14,6 +14,7 @@ import { SKY, WHEN, forecast, snowCover } from './weather.js';
 import { LEAF } from './decor.js';
 import { createStudy } from './study.js';
 import { createBag } from './bag.js';
+import { createShop } from './shop.js';
 import { isBond } from './bonds.js';
 import { titleOf } from './titles.js';
 
@@ -33,7 +34,7 @@ export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00
 
 const nameOf = (key) => (KEEPERS[key] || VILLAGERS[key]).name;
 
-export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onSpan, onGive, onRescue, onDecor, onFace, onShift, hunt, treesOf, friends, faceOf, tip, where }) {
+export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onSpan, onGive, onRescue, onDecor, onFace, onShift, onClaim, hunt, treesOf, friends, faceOf, tip, where }) {
   const modal = $('modal'), bodyEl = $('modalBody'), letter = modal.querySelector('.letter');
   let lastFocus = null;
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
@@ -85,48 +86,14 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   }
   const many = (key) => counts[key] || 1;
 
-  /* ---------- 상점: 사기 ---------- */
-  const AISLES = { furn: GROUPS.furn, prop: GROUPS.prop, wall: GROUPS.wall, paper: '벽지', floor: '바닥재', yard: GROUPS.yard, lux: GROUPS.lux, wear: '멋·간식', grocery: '요리 재료', seed: '씨앗', tool: '도구' }, forSale = Object.keys(ITEMS).filter((id) => ITEMS[id].cost); let aisle = 'furn', sure = null;
-  const SIGN = { furn: '집에 놓을 큰 가구예요.', prop: '집 안을 아기자기하게 꾸며요.', wall: '벽 장식은 집 안 벽에 걸고, 깔개는 밟고 다녀요.', yard: '마당과 섬 어디에나 놓아요.', lux: '오래오래 모아서 사는 꿈의 물건이에요. 탈 수 있는 것도 있어요!', paper: '한 번 사면 언제든 다시 바를 수 있어요.', floor: '한 번 사면 언제든 다시 깔 수 있어요.', wear: '쓰고 들고 먹는 것들이에요.', grocery: '만들기의 요리에 써요. 식품관 부엌에서도 요리할 수 있어요.', seed: `밭과 마당에 심어요. 봄, 여름, 가을, 겨울마다 다른 씨앗이 두 가지씩 들어와요. 지금은 ${SEASON_NAME[NOW]} 씨앗이에요!`, tool: '섬살이에 도움이 되는 물건이에요.' };
-  function buy(said) {
-    const y = said ? bodyEl.scrollTop : 0, tabs = el('div', 'tabs many', Object.entries(AISLES).map(([k, t]) => { const b = el('button', `tab${aisle === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(aisle === k)); b.addEventListener('click', () => { aisle = k; sure = null; audio.paper(); buy(); bodyEl.scrollTop = 0; }); return b; }));
-    const top = [...head('곰실 상점', said || SIGN[aisle]), purse(), tabs], short = (n) => { audio.nibble(); buy(`${ISLAND.coin}이 ${won(n - save.coins)}개 모자라요.`); };
-    if (aisle === 'tool') show(top, tools_()); else if (aisle === 'seed') show(top, seeds()); else {
-      const list = forSale.filter((id) => { const it = ITEMS[id]; return aisle === 'lux' ? it.lux : aisle === 'wear' ? ['wear', 'food'].includes(it.kind) : isSurface(id) || it.kind === 'grocery' ? it.kind === aisle : it.group === aisle; }), sale = onSale(), mine = myHouse();
-      const card = (id) => {
-        const it = ITEMS[id], cost = costOf(id), has = countOf(id), once = isSurface(id), lay = it.kind === 'paper' ? '바르기' : '깔기', used = once && mine && mine.data[it.kind] === it.at;
-        /* 이미 산 벽지와 바닥재는 여기서 바로 우리 집에 발라요 */
-        const done = once && has && (used || !mine); if (once && has && !done) { const b = btn(lay, '', () => layOn(it)); b.setAttribute('aria-label', `${it.name} 우리 집에 ${lay}`); return el('div', 'good has', icon(id, 60), el('div', '', el('b', '', it.name), el('p', '', it.note), el('span', 'cost', '샀어요')), b); }
-        const b = btn(done ? (used ? '쓰는 중' : '샀어요') : sure === id ? '정말 살래요' : '사기', done || save.coins < cost ? 'plain' : 'green', () => {
-          if (save.coins < cost) { short(cost); return; }
-          /* 명품은 비싸니까 한 번 더 물어봐요 */
-          if (it.lux && sure !== id) { sure = id; audio.pop(); buy(`${josa(it.name, '은', '는')} ${ISLAND.coin} ${won(cost)}개예요. 한 번 더 누르면 사요.`); return; } sure = null; const want = many(id); let n = 0; while (n < want && addItem(id)) { onGot(id); n++; } if (!n) { audio.nibble(); buy('가방이 꽉 차서 담을 수 없어요. 먼저 물건을 팔아 주세요.'); return; }
-          onCoins(-cost * n); audio.pick(); if (n > 1) { counts[id] = 1; buy(`${josa(it.name, '을', '를')} ${n}개 샀어요!${n < want ? ' 가방이 꽉 차서 더 담지 못했어요.' : ''}`); return; } let more = it.ride ? '꾸미기에서 섬에 놓고 다가가면 탈 수 있어요!' : it.out ? '꾸미기에서 섬에 놓아 보세요.' : it.wall ? '집에 들어가 꾸미기에서 벽에 걸어 보세요.' : once ? (mine ? `${lay}를 누르면 우리 집에 바로 ${it.kind === 'paper' ? '발라요' : '깔아요'}.` : '집을 지으면 쓸 수 있어요.') : it.kind === 'food' ? '가방에서 먹을 수 있어요.' : it.kind === 'grocery' ? '만들기에서 요리해 보세요.' : '꾸미기에서 놓아 보세요.';
-          if (it.kind === 'wear') { if (!save.wear[it.slot]) { save.wear[it.slot] = id; touch(); onLook(); more = '바로 써 봤어요!'; } else more = '가방의 꾸미개 탭에서 바꿔 쓸 수 있어요.'; } buy(`${josa(it.name, '을', '를')} 샀어요! ${more}`);
-        }); b.disabled = !!done; b.setAttribute('aria-label', `${it.name} ${done ? '샀어요' : '사기'}`);
-        return el('div', `good${done ? ' has' : ''}`, icon(id, 60), el('div', '', el('b', '', it.name, has && !once ? el('small', '', ` ${has}개 있음`) : null), el('p', '', it.note), el('span', 'cost', price(cost), cost < it.cost ? el('s', '', won(it.cost)) : null, cost < it.cost ? el('em', '', '반값') : null)), ['grocery', 'food'].includes(it.kind) ? amount(id, Math.floor(save.coins / cost), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }) : b);
-      };
-      const cheap = aisle === 'furn' && el('section', 'sale', el('span', 'lbl', '오늘의 반값'), el('div', 'shop-list two', sale.map(card)));
-      const rest = list.filter((id) => !(aisle === 'furn' && sale.includes(id)));
-      const go = mine && ['furn', 'prop', 'wall', 'paper', 'floor'].includes(aisle) && el('div', 'good go', icon(aisle === 'paper' || aisle === 'floor' ? `${aisle}:${mine.data[aisle]}` : 'tent', 48), el('div', '', el('b', '', '우리 집 인테리어'), el('p', '', '집에 가서 방에 입혀 보고 골라요.')), btn('바꾸러 가기', 'green', () => { const t = ['paper', 'floor'].includes(aisle) ? aisle : Object.keys(save.stash).some((id) => ITEMS[id] && ITEMS[id].kind === 'decor') ? 'decor' : 'paper'; close(); onDecor(t); }));
-      show(top, go, cheap, el('div', 'shop-list two', rest.map(card)), el('p', 'hint', '여기에 없는 가구와 꾸미개는 만들기에서 직접 만들 수 있어요!'));
-    }
-    if (said) bodyEl.scrollTop = y;
-  }
+  /* ---------- 상점: 사기 (shop.js) ---------- */
+  /* 서버 답을 기다리는 동안 다른 단추를 못 누르게 해요 */
+  const wait = async (fn) => { if (working) return 'busy'; working = true; letter.classList.add('waiting'); try { return await fn(); } finally { working = false; letter.classList.remove('waiting'); } };
   async function layOn(it) {
-    const h = myHouse(); if (!h || working) return; working = true; letter.classList.add('waiting'); const r = await setHome({ ...h.data, [it.kind]: it.at }); working = false; letter.classList.remove('waiting');
-    if (r === 'ok') audio.fanfare(); else audio.nibble(); if (page === 'buy') buy(r === 'ok' ? `우리 집에 ${josa(it.name, '을', '를')} ${it.kind === 'paper' ? '발랐어요' : '깔았어요'}!` : FAIL[r] || FAIL.offline);
+    const h = myHouse(); if (!h || working) return; const r = await wait(() => setHome({ ...h.data, [it.kind]: it.at }));
+    if (r === 'ok') audio.fanfare(); else audio.nibble(); if (page === 'buy') shop.say(r === 'ok' ? `우리 집에 ${josa(it.name, '을', '를')} ${it.kind === 'paper' ? '발랐어요' : '깔았어요'}!` : FAIL[r] || FAIL.offline);
   }
-  const tools_ = () => el('div', 'shop-list', SHOP.map((g) => {
-      const has = g.has(save), locked = !has && g.need && !g.need(save), poor = save.coins < g.price;
-      const b = btn(has ? '샀어요' : locked ? '아직' : '사기', has || locked || poor ? 'plain' : 'green', () => { if (save.coins < g.price) { audio.nibble(); buy(`${ISLAND.coin}이 ${won(g.price - save.coins)}개 모자라요.`); return; } onCoins(-g.price); g.buy(save); touch(); audio.fanfare(); buy(`${josa(g.name, '을', '를')} 샀어요!`); });
-      b.disabled = !!(has || locked);
-      return el('div', `good${has ? ' has' : ''}`, icon(g.id, 60), el('div', '', el('b', '', g.name), el('p', '', locked ? (g.id === 'rod2' ? '먼저 뒤뚱에게 낚싯대를 받아야 해요.' : '먼저 가방 주머니를 사야 해요.') : g.note), price(g.price)), b);
-    }));
-  const seeds = () => el('div', 'shop-list two', Object.entries(SEEDS).filter(([id]) => inSale(id)).map(([id, cost]) => {
-      const has = countOf(id), b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { if (save.coins < cost) { audio.nibble(); buy(`${ISLAND.coin}이 ${won(cost - save.coins)}개 모자라요.`); return; } const n = Math.min(many(id), Math.floor(save.coins / cost)); onCoins(-cost * n); for (let i = 0; i < n; i++) addItem(id); counts[id] = 1; audio.pick(); buy(`${josa(ITEMS[id].name, '을', '를')}${n > 1 ? ` ${n}개` : ''} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); });
-      b.setAttribute('aria-label', `${ITEMS[id].name} 사기`); return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), price(cost)), amount(id, Math.floor(save.coins / cost), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }));
-    }));
+  const shop = createShop({ show, bodyEl, purse, amount, many, reset: (key) => { counts[key] = 1; }, layOn, claim: onClaim, onGot, onCoins, onLook, onDecor: (t) => onDecor(t), close, audio, tip, is: () => page === 'buy' && !modal.hidden, wait });
 
   /* ---------- 만들기 ---------- */
   let tab = 'wear', shelf = 'all';
@@ -408,8 +375,8 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     return el('div', 'cloud', el('span', 'lbl', `${name}의 섬 기록`), note, el('div', 'btns', btn('다른 캐릭터로 바꾸기', 'plain', (e) => { e.currentTarget.disabled = true; note.textContent = '저장하고 있어요...'; switchCharacter(); })));
   }
 
-  const pages = { mail: mailBox, bag, sell, box, buy: (a) => { if (AISLES[a]) aisle = a; buy(); }, book, map, craft, home, board, people, gift, town, errand, donate, tank, dino, wing, lesson: study.lesson, timeline: study.timeline, exam: study.exam };
+  const pages = { mail: mailBox, bag, sell, box, buy: (a) => shop.draw(a), book, map, craft, home, board, people, gift, town, errand, donate, tank, dino, wing, lesson: study.lesson, timeline: study.timeline, exam: study.exam };
   /* 열려 있는 창의 내용이 서버에서 바뀌면 다시 그려요 (글을 쓰는 중이면 그대로 둬요) */
-  function refresh() { if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
+  function refresh() { shop.sync(); if ((page === 'mail' && ['in', 'out'].includes(note.view)) || (page === 'board' && !draft) || (['home', 'town'].includes(page) && !working)) { const y = bodyEl.scrollTop; pages[page](); bodyEl.scrollTop = y; } }
   return { offer, fromWhere, canGive, get open() { return !modal.hidden; }, is: (name) => page === name && !modal.hidden, close, refresh, fill: show, add(name, fn) { pages[name] = fn; }, redraw(name, arg) { if (page === name) { const y = bodyEl.scrollTop; pages[name](arg); bodyEl.scrollTop = y; } }, show: (name, arg) => open(() => pages[name](arg), name) };
 }

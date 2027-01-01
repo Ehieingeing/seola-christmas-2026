@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { rect, arch, circle, starPts } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
 import { heart } from './furniture.js';
+import { LIMITED_SHAPE, LIMITED_MOVE } from './lux2.js';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, SNOW = '#FFFDF6', CREAM = '#FFF4E2', INK = '#3B2A1E', WOOD = '#D9AC73', OAK = '#C98A4B', DARK = '#8C5E3C', STONE = '#D5D9E3';
 const GOLD = '#F9C93C', DEEP = '#E3A21F', SHINE = '#FFE27A', ROSE = '#E8685C', SKY = '#5E9FDB', WATER = '#8ACBF1';
@@ -42,6 +43,7 @@ const drops = (n, from, to, y0, y1, rise, speed, shift = 0) => (t, put) => { for
 const SPRAY = [drops(12, .06, .6, 2.42, 1.5, .5, .85), drops(16, .66, 1.05, 1.45, .56, .22, .8, .2)];
 
 export const LUX = {
+  ...LIMITED_SHAPE,
   grandfountain(k) {
     k.cyl(1.45, 1.49, .1, '#E9DCC4', { p: [0, .05, 0], n: 30, ...C }); round(16, (a, i) => k.push([0, 0, 0], [0, a, 0]).box(.48, .4, .16, i % 2 ? STONE : '#C3C8D6', { p: [0, .3, 1.2] }).pop());
     k.cyl(1.15, 1.15, .06, '#6FB7E8', { p: [0, .46, 0], n: 28, ...C }); ringAt(k, 1.22, .09, SNOW, .53); [.55, .85].forEach((r) => ringAt(k, r, .014, '#CFEBFA', .495));
@@ -126,6 +128,7 @@ export const LUX = {
 /* parts: 조각의 모양 · at(때, put, 띄운 높이): put(조각, x, y, z, 옆으로 돌리기, 기울이기) 로 자리를 정해요
    seat(때, 띄운 높이, 몇 번째 칸): 탄 사람이 있는 자리 · sec: 타는 시간 · lift: 떠오르는 높이 · size: 탄 동안의 크기 · view: 카메라가 따라 올라가는 정도 */
 export const MOVE = {
+  ...LIMITED_MOVE,
   grandfountain: { parts: { drop: (k) => k.ball(.045, '#EAF7FF', { n: 7, m: 6 }) }, at: (t, put) => SPRAY.forEach((f) => f(t, put)) },
   airballoon: {
     parts: {
