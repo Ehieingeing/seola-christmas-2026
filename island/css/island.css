@@ -318,6 +318,12 @@ button.page { border: 0; font: inherit; cursor: pointer; } button.page:focus-vis
 @keyframes gaze-in { from { opacity: 0; transform: translate(-50%, 40px) rotate(2deg); } }
 .gaze-done em { position: absolute; left: 12px; top: -15px; padding: 3px 13px 5px; border-radius: 10px; background: #4B5AA8; color: #fff; font: 400 18px/1.2 "Single Day"; transform: rotate(-5deg); }
 .gaze-done b { display: block; font: 400 28px/1.2 "Single Day"; } .gaze-done p { margin: 2px 0 6px; font-size: 18px; line-height: 1.32; word-break: keep-all; } .gaze-gift { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 9px; font: 400 19px/1.2 "Single Day"; color: #A8632E; }
+/* 수족관 의자: 수조를 화면 가득 */
+.watch { position: fixed; inset: 0; z-index: 4; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; } .watch:active { cursor: grabbing; } .watch[hidden] { display: none; }
+.watch > .btn { position: absolute; right: var(--safe-r); top: calc(var(--safe-t) + 2px); width: auto; font-size: 18px; padding: 5px 14px 7px; zoom: var(--ui2); transition: opacity .6s; } .watch.calm > .btn:not(:focus-visible) { opacity: .42; }
+.watch-hint { position: absolute; left: 50%; bottom: calc(var(--safe-b) + 14px); transform: translateX(-50%); width: max-content; max-width: calc((100vw - 32px) / var(--ui2)); margin: 0; padding: 6px 18px 8px; border-radius: 99px; background: rgba(8, 22, 52, .62); color: #EAF7FF; font: 700 19px/1.25 Gaegu; text-align: center; word-break: keep-all; pointer-events: none; zoom: var(--ui2); transition: opacity .9s; } .watch.told .watch-hint { opacity: 0; }
+.watch-dip { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .55s ease-in; } .watch-dip.on { opacity: 1; transition: opacity .3s ease-out; }
+.watching .hud, .watching .people, .watching .prompt { visibility: hidden !important; } .watching.pals .chat-btn { visibility: visible; } .watching.chatting .watch-hint { display: none; }
 .gaze-done .btns { justify-content: center; } .gaze-done .btn { width: auto; font-size: 19px; padding: 5px 16px 7px; }
 @media (max-width: 560px) { .gaze-card { width: 92px; height: 92px; border-width: 5px; } .gaze-top { left: 10px; transform: none; max-width: calc((100vw - 112px) / var(--ui2)); padding: 5px 16px 7px; } .gaze-top b { font-size: 24px; } .gaze-top span { font-size: 16px; line-height: 1.2; } }
 @media (max-height: 480px) { .gaze-top { left: 12px; transform: none; } }

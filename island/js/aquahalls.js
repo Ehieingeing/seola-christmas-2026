@@ -2,7 +2,7 @@
    수조끼리 겹치지 않게 나란히 두고, 앞에는 낮은 것만 놓아요 */
 import * as THREE from 'three';
 import { Kit, circle, starPts } from '../../js/paper.js';
-import { HALF, TAU, GOLD, NAVY, DARK, GLOW, C, AU, G, N, K, mix, frac, T, GREENS, TONE, PLATE, water, glass, ripple, fall, mat, wave, weed, rock, coral, fan, anemone, tube, slab, jellyLamp, plate, drum, buildWet, surface } from './aquakit.js';
+import { HALF, TAU, GOLD, NAVY, DARK, GLOW, C, AU, G, N, K, mix, frac, T, GREENS, TONE, PLATE, water, glass, ripple, fall, ceiling, mat, wave, weed, rock, coral, fan, anemone, tube, slab, jellyLamp, plate, drum, buildWet, surface } from './aquakit.js';
 
 /* cam: [보는 높이, 눈이 그보다 위로, 뒤로, 앞쪽으로 나올 수 있는 끝] */
 export const SIDE = {
@@ -14,13 +14,23 @@ export const sideGaze = (id) => { const [ly, rise, back, cap] = SIDE[id].cam; re
 const BED = (x) => T.river.y0 + .55 + Math.max(0, -11.5 - x) * .22 + Math.sin(x * .55) * .18 + Math.sin(x * 1.3 + 1) * .07;      /* 강바닥 높이 */
 const CLIFF = { x: -16.1, z: -8.35 };
 
+/* 의자에 앉아서 화면 가득 볼 때 (watch.js) */
+/* 강바닥 한 덩어리 (t: 두께, z: 가운데) */
+function riverbed(k, t, z) { const { x, w, y0 } = T.river, L = x - w / 2, pts = [[L + w, y0], [L, y0]]; for (let i = 0; i <= 60; i++) { const q = L + w * i / 60; pts.push([q, BED(q)]); } k.sheet(pts, '#CDB487', { t, p: [0, 0, z], edge: '#B79D70', wobble: 0, ...N }); }
+const VIEW = {
+  river: { flat: true, x0: T.river.x - T.river.w / 2 + .15, x1: T.river.x + T.river.w / 2 - .15, z: T.river.z + T.river.d / 2, y0: T.river.y0 + .55, y1: T.river.y1 - .15, dip: '#4FB6BC' },
+  /* 둥근 수조는 물을 조금 더 넓혀서(r) 한 발 물러나 봐요 */
+  pond: { ...T.pond, r: 4.9, wide: 1.5, sweep: .4, mid: 3.72, half: 3.25, lead: 3.1, dip: '#57BBA4' }, reef: { ...T.reef, r: 8.8, cy: T.reef.y0 + .05, sweep: .45, mid: 3.5, half: 2.95, lead: 4.3, dip: '#6FD3EA' },
+  deep: { ...T.deep, r: 7.6, cy: T.deep.y, y0: T.deep.y - 2.58, sweep: .45, mid: 6.1, half: 3, lead: 2.5, dip: '#1C2B74' }
+};
+
 /* ---------- 전시실 ---------- */
 export function buildSide(id, k, c, { bench }, room) {
   const H = SIDE[id], zb = -H.d / 2; if (H.hello) room.hello = H.hello; room.back = { to: 'aquarium', label: '바다관으로 돌아가기' };
   for (let x = -H.w / 2 + 3; x < H.w / 2; x += 4) k.box(.045, .012, H.d, H.line, { p: [x, .006, 0] }); for (let z = zb + 2.4; z < H.d / 2; z += 3.3) k.box(H.w, .012, .045, H.line, { p: [0, .006, z] });
   /* 천장 처마와 작은 불빛 */
   k.box(H.w, .55, .4, H.run, { p: [0, H.tall - .3, zb + .2], ...C }).box(H.w, .08, .48, GOLD, { p: [0, H.tall - .6, zb + .2], ...C }); for (let x = -H.w / 2 + 1; x < H.w / 2; x += 1.9) k.ball(.085, GLOW, { p: [x, H.tall - .3, zb + .44], n: 8, m: 6, ...G });
-  const sit = (x, z, ry = Math.PI) => { k.push([x, 0, z], [0, ry, 0]); bench(k); k.pop(); if (ry === Math.PI) c.box(x, z, .95, .35); else c.round(x, z, .6); c.seat('bench', x, z, ry); };
+  const sit = (x, z, ry = Math.PI) => { k.push([x, 0, z], [0, ry, 0]); bench(k); k.pop(); if (ry === Math.PI) c.box(x, z, .95, .35); else c.round(x, z, .6); c.seat('bench', x, z, ry, '앉아서 수조 보기', id === 'aquarium:fresh' ? (ry === Math.PI ? VIEW.river : VIEW.pond) : id === 'aquarium:reef' ? VIEW.reef : VIEW.deep); };
   if (id === 'aquarium:fresh') {
     const { x, z, w, d, y0, y1 } = T.river, zf = z + d / 2; k.box(w + .3, y0, d + .2, NAVY, { p: [x, y0 / 2, z], ...C }); [[y0, .1], [.08, .07]].forEach(([y, h]) => k.box(w + .46, h, d + .36, GOLD, { p: [x, y, z], ...AU })); [-1, 1].forEach((q) => k.box(.13, y1 - y0 + .1, .13, GOLD, { p: [x + q * (w / 2 + .06), (y0 + y1) / 2, zf], ...AU })); k.box(w + .3, .12, .15, GOLD, { p: [x, y1 + .04, zf], ...AU }); [-5.4, 5.4].forEach((q) => plate(k, x + q, y0 / 2 + .01, zf + .17, 3)); c.box(x, z - .2, w / 2 + .2, d / 2 + .4);
     /* 입구에서 두 수조 사이로 이어지는 징검돌과 연잎 무늬 */
@@ -49,7 +59,7 @@ function lotus(k, x, z, col, s) {
 const WET = {
   'aquarium:fresh'(k) {
     /* 강: 겹겹이 선 산, 물속 언덕, 폭포가 떨어지는 벼랑, 자갈 바닥 */
-    const { x, z, w, d, y0, y1 } = T.river, zb = z - d / 2, L = x - w / 2, R = x + w / 2, bed = [[R, y0]]; bed.push([L, y0]); for (let i = 0; i <= 60; i++) { const q = L + w * i / 60; bed.push([q, BED(q)]); } k.sheet(bed, '#CDB487', { t: d - .12, p: [0, 0, z], edge: '#B79D70', wobble: 0, ...N });
+    const { x, z, w, d, y0, y1 } = T.river, zb = z - d / 2, L = x - w / 2, R = x + w / 2; riverbed(k, d - .12, z);
     /* 뒷벽 전체를 덮는 산 그림 */
     [['#1F6573', 3.2, .36, .5], ['#1C585F', 2.3, .55, .42], ['#1D5F50', 1.3, .85, .32]].forEach(([c, h, n, a], i) => k.sheet(wave(38, y1 + h, n, a, i * 2 + 1), c, { t: .04, p: [0, 0, -9.96 + i * .06], edge: c, wobble: 0, ...G })); k.sheet(circle(.85, 34), '#FFF1BF', { t: .03, p: [5, 7.5, -9.985], wobble: 0, ...G });
     [[4.2, 1.7], [5.5, 2.2], [6.4, 1.5], [16.7, 2], [18, 1.6]].forEach(([a, s]) => { k.cyl(.09 * s, .12 * s, .5 * s, '#8C5E3C', { p: [a, .25 * s, -9.35], n: 8, ...K }); [0, .5, .95].forEach((h, i) => k.cone((.5 - i * .12) * s, .8 * s, i % 2 ? '#3F8F5E' : '#2F7C53', { p: [a, (.4 + h) * s, -9.35], n: 10 })); }); [['#2C97A3', 2.9, .42, .5], ['#267F8E', 1.9, .7, .36]].forEach(([c, h, n, a], i) => k.sheet(wave(w, h, n, a, i * 3), c, { t: .04, p: [x, y0, zb + .08 + i * .08], edge: c, wobble: 0, ...G }));
@@ -67,7 +77,7 @@ const WET = {
     [[-1.3, -.7, .66], [.2, -1.35, .74], [1.45, -.45, .56], [-.45, .5, .46], [1, 1.05, .4], [-1.45, .9, .42], [.35, 1.65, .3], [-.5, -.5, .34], [.65, -.1, .32], [-.5, 1.6, .26], [1.85, .5, .28]].forEach(([a, b, s], i) => {
       const at = (t) => [a * (.45 + t * .55) + Math.sin(t * 4 + i) * .1, .1 + (H - .15) * t, b * (.45 + t * .55)]; for (let j = 0; j < 8; j++) k.stick(at(j / 8), at((j + 1) / 8), .024, i % 2 ? '#6BAF5C' : '#548F4E', { n: 6, ...C }); k.cyl(s, s * .94, .06, i % 2 ? '#74CB68' : '#5DB862', { p: [a, H + .02, b], n: 22, ...C }); for (let j = 0; j < 7; j++) { const v = j / 7 * TAU; k.stick([a, H - .03, b], [a + Math.cos(v) * s * .86, H - .03, b + Math.sin(v) * s * .86], .01, '#3F8A4C', { n: 4 }); }
       if (i % 3 === 0) { for (let j = 0; j < 9; j++) { const v = j / 9 * TAU, e = j % 2 ? .12 : .19; k.ball(.11, j % 2 ? '#FBC9DA' : '#F79FC0', { p: [a + Math.cos(v) * e, H + .26, b + Math.sin(v) * e], s: [.8, 2.4, .8], n: 8, m: 6, ...C }); } k.ball(.07, '#FFE27A', { p: [a, H + .36, b], s: [1, 1.7, 1], n: 8, m: 6, ...G }); } });
-    [[-1.75, .3, 2.4], [1.8, .2, 3], [.5, 1.7, 1.2], [-1, -1.6, 3.6], [1.2, -1.5, 4], [-.2, -1.9, 2.8]].forEach(([a, b, h], i) => { weed(k, a, .16, b, h, GREENS[i % 4], 1); weed(k, a * .9, .16, b * .92, h * .66, GREENS[(i + 2) % 4], .9); }); k.pop();
+    [[-1.75, .3, 2.4], [1.8, .2, 3], [2, -.8, 2], [-1, -1.6, 3.6], [1.2, -1.5, 4], [-.2, -1.9, 2.8]].forEach(([a, b, h], i) => { weed(k, a, .16, b, h, GREENS[i % 4], 1); weed(k, a * .9, .16, b * .92, h * .66, GREENS[(i + 2) % 4], .9); }); k.pop();
   },
   'aquarium:reef'(k) {
     const { x, z, r, y0 } = T.reef, S = r / 3.35; k.push([x, y0, z], [0, 0, 0], [S, S, S]); k.cyl(3.3, 3.3, .2, '#FBEBC4', { p: [0, .04, 0], n: 56, ...N }); [[0, 0, .1, 1.5], [-.7, .2, .2, 1], [.75, -.1, .2, 1.1], [.1, 0, .95, 1.05], [-.2, .1, 1.5, .7]].forEach(([a, b, h, s], i) => k.ball(.72 * s, i % 2 ? '#9FB0C8' : '#B3C1D4', { p: [a, h, b], s: [1.15, .85, 1], n: 12, m: 9, ...N }));
@@ -89,26 +99,28 @@ const WET = {
 
 /* ---------- 물, 유리, 물고기 ---------- */
 export function fillSide(id, stage, group, room, text) {
-  const { put, lanes, floor, count, up, spot, finish } = stage, H = SIDE[id], plane = (w, h) => new THREE.PlaneGeometry(w, h), wet = new Kit(); WET[id](wet); group.add(buildWet(wet));
-  put(plane(H.w, H.d).rotateX(-HALF), mat(`ripple:${id}`, () => ripple(H.pools, ...(H.edge || []))), 0, .034, 0, 1);
+  const { put, keep, dry, full, bed, craft, lanes, floor, count, up, spot, finish } = stage, H = SIDE[id], plane = (w, h) => new THREE.PlaneGeometry(w, h), wet = new Kit(); WET[id](wet); keep(buildWet(wet));
+  dry(put(plane(H.w, H.d).rotateX(-HALF), mat(`ripple:${id}`, () => ripple(H.pools, ...(H.edge || []))), 0, .034, 0, 1));
   const around = (kind, r, list) => list.forEach((a) => spot(kind, T[kind].x + Math.cos(HALF + a) * r, T[kind].z + Math.sin(HALF + a) * r, 1.9));
 
   if (id === 'aquarium:fresh') {
-    const { x, z, w, d, y0, y1 } = T.river, h = y1 - y0, zf = z + d / 2, zb = z - d / 2; put(plane(w, h), mat('rback', () => water('#7BDDE0', '#1B6F8C', y0, y1, { rays: .5 })), x, (y0 + y1) / 2, zb + .02, 0); put(plane(w, h), mat('rfront', () => glass('#BFE9FB', .06, .2)), x, (y0 + y1) / 2, zf - .02, 6); put(plane(w, d - .1).rotateX(-HALF), mat('rtop', () => surface('#8FDDE8', .5)), x, y1 - .12, z, 3);
-    put(plane(2.1, 2.75), mat('fall', fall), CLIFF.x + .1, y1 + 1.2, CLIFF.z + 1.42, 4); put(plane(1.7, .9).rotateX(-1.2), mat('fall', fall), CLIFF.x + .1, y1 + 2.66, CLIFF.z + 1.05, 4); [-5.4, 5.4].forEach((q) => text(count('river'), 2.9, x + q, y0 / 2 + .01, zf + .24, PLATE));
-    const size = (it) => Math.min((it.big || .72) * 1.4, 2.4), L = x - w / 2 + .25, R = x + w / 2 - .25; lanes('river', size, [{ y: 2.35, z: zf - .75, x0: L, x1: R, amp: 1.5, v: .45, max: 1.5 }, { y: 3.45, z: zb + 1.6, x0: -13.9, x1: R, amp: 1.7, v: .5 }, { y: 4.5, z: zf - .95, x0: L, x1: R, amp: 1.9, v: .55, max: 1.9 }]);
+    const { x, z, w, d, y0, y1 } = T.river, h = y1 - y0, zf = z + d / 2, zb = z - d / 2; put(plane(w, h), mat('rback', () => water('#7BDDE0', '#1B6F8C', y0, y1, { rays: .5 })), x, (y0 + y1) / 2, zb + .02, 0); dry(put(plane(w, h), mat('rfront', () => glass('#BFE9FB', .06, .2)), x, (y0 + y1) / 2, zf - .02, 6)); put(plane(w, d - .1).rotateX(-HALF), mat('rtop', () => surface('#8FDDE8', .5)), x, y1 - .12, z, 3);
+    full(plane(w, d - .1).rotateX(HALF), mat('rtop2', () => ceiling('#7BDDE0', '#F0FFFC', zb, zf)), x, y1 - .15, z, 0); [-1, 1].forEach((q) => full(plane(d, h).rotateY(-q * HALF), mat('rback'), x + q * (w / 2 - .02), (y0 + y1) / 2, z, 0));
+    craft((q) => riverbed(q, 1.8, zf + .84));      /* 앉아서 볼 때 잘린 앞면이 안 보이게 강바닥을 앞으로 이어요 */
+    dry(put(plane(2.1, 2.75), mat('fall', fall), CLIFF.x + .1, y1 + 1.2, CLIFF.z + 1.42, 4)); dry(put(plane(1.7, .9).rotateX(-1.2), mat('fall', fall), CLIFF.x + .1, y1 + 2.66, CLIFF.z + 1.05, 4)); [-5.4, 5.4].forEach((q) => text(count('river'), 2.9, x + q, y0 / 2 + .01, zf + .24, PLATE));
+    const size = (it) => Math.min((it.big || .72) * 1.4, 2.4), L = x - w / 2 + .25, R = x + w / 2 - .25; lanes('river', size, [{ y: 2.35, z: zf - .75, x0: L, x1: R, amp: 1.5, v: .45, max: 1.5, low: BED }, { y: 3.45, z: zb + 1.6, x0: -13.9, x1: R, amp: 1.7, v: .5 }, { y: 4.5, z: zf - .95, x0: L, x1: R, amp: 1.9, v: .55, max: 1.9 }]);
     floor('river', size, [[-15, R]], (q) => BED(q) + .03, (i) => zf - .4 - (i % 2) * .25);
-    const P = T.pond, ph = P.y1 - P.y0, tall = (R) => new THREE.CylinderGeometry(R, R, ph, 60, 1, true), y = (P.y0 + P.y1) / 2; put(tall(P.r - .05), mat('pback', () => water('#8BE3CB', '#1F7F78', P.y0, P.y1, { rays: .35, alpha: .88, side: THREE.BackSide })), P.x, y, P.z, 2); put(tall(P.r), mat('pfront', () => glass('#C9F5E6', .05, .55)), P.x, y, P.z, 5); put(new THREE.CircleGeometry(P.r - .06, 48).rotateX(-HALF), mat('ptop', () => surface('#A6ECD8', .45)), P.x, P.y1, P.z, 3); text(count('pond'), 3.3, P.x, P.y0 / 2 + .01, P.z + P.r + .16 + .2, PLATE);
+    const P = T.pond, ph = P.y1 - P.y0, tall = (R) => new THREE.CylinderGeometry(R, R, ph, 60, 1, true), y = (P.y0 + P.y1) / 2; dry(put(tall(P.r - .05), mat('pback', () => water('#8BE3CB', '#1F7F78', P.y0, P.y1, { rays: .35, alpha: .88, side: THREE.BackSide })), P.x, y, P.z, 2)); dry(put(tall(P.r), mat('pfront', () => glass('#C9F5E6', .05, .55)), P.x, y, P.z, 5)); dry(put(new THREE.CircleGeometry(P.r - .06, 48).rotateX(-HALF), mat('ptop', () => surface('#A6ECD8', .45)), P.x, P.y1, P.z, 3)); full(new THREE.CylinderGeometry(VIEW.pond.r, VIEW.pond.r, ph + .2, 60, 1, true).scale(VIEW.pond.wide, 1, 1), mat('pback2', () => water('#8BE3CB', '#1F7F78', P.y0, P.y1, { rays: .35, side: THREE.BackSide })), P.x, y, P.z, 0); full(new THREE.CircleGeometry(VIEW.pond.r, 48).rotateX(HALF).scale(VIEW.pond.wide, 1, 1), mat('ptop2', () => ceiling('#8BE3CB', '#F4FFE9', P.z - P.r, P.z + P.r)), P.x, P.y1 + .05, P.z, 0); bed(P.x, P.y0 + .2, P.z, VIEW.pond.r, '#B7A46C', VIEW.pond.wide); text(count('pond'), 3.3, P.x, P.y0 / 2 + .01, P.z + P.r + .16 + .2, PLATE);
     { const s2 = (it) => (it.big || .72) * 1.4, A = [P.x, P.z, 3.7], row = (y_, amp, v, max) => ({ y: y_, arc: A, x0: P.x - 3.55, x1: P.x + 3.55, amp, v, max }), loop = (y_, r, v, room_) => ({ y: y_, arc: [P.x, P.z, r], ring: room_, v });
       lanes('pond', s2, [row(2.15, .7, .32), loop(3.05, 2.9, .26, 3.4), row(3.95, .8, .36), loop(4.85, 2.7, .3, 3.4), row(5.75, .7, .32), loop(6.6, 2.9, .24, 2.6)]); floor('pond', s2, [[-3.6, 3.6]], () => P.y0 + .2, null, [P.x, P.z, 3.15]); }
     up(P.x + 1, P.y0 + .2, P.z + 1.6, 6.3, 14, .3, .9); up(P.x - 2, P.y0 + .2, P.z - .4, 6.3, 10, .25, .9); up(-3.6, BED(-3.6), zf - .8, 3.2, 9, .3); up(-9.8, BED(-9.8), zf - 1, 3.2, 9, .3); up(CLIFF.x + .1, y1 - .7, CLIFF.z + 1.55, .8, 30, 1.05, .9);
     [-15, -11.6, -7.6, -3.4, .6].forEach((q) => spot('river', q, zf + .95, 2)); around('pond', P.r + .95, [-1.25, -.5, .5, 1.25]);
   } else if (id === 'aquarium:reef') {
-    const { x, z, r, y0 } = T.reef, dome = (R) => new THREE.SphereGeometry(R, 56, 22, 0, TAU, 0, HALF); put(dome(r - .05), mat('fback', () => water('#8FE9F5', '#2FA3CF', y0, y0 + r, { rays: .3, alpha: .85, side: THREE.BackSide })), x, y0 + .05, z, 2); put(dome(r), mat('ffront', () => glass('#D6F7FF', .04, .6)), x, y0 + .05, z, 5); text(count('reef'), 3.3, x, y0 / 2 + .01, z + r + .14 + .2, PLATE);
+    const { x, z, r, y0 } = T.reef, dome = (R) => new THREE.SphereGeometry(R, 56, 22, 0, TAU, 0, HALF); dry(put(dome(r - .05), mat('fback', () => water('#8FE9F5', '#2FA3CF', y0, y0 + r, { rays: .3, alpha: .85, side: THREE.BackSide })), x, y0 + .05, z, 2)); dry(put(dome(r), mat('ffront', () => glass('#D6F7FF', .04, .6)), x, y0 + .05, z, 5)); full(dome(VIEW.reef.r), mat('fback2', () => water('#8FE9F5', '#2FA3CF', y0, y0 + r, { rays: .3, side: THREE.BackSide })), x, y0 + .05, z, 0); bed(x, y0 + .265, z, VIEW.reef.r, '#FBEBC4'); text(count('reef'), 3.3, x, y0 / 2 + .01, z + r + .14 + .2, PLATE);
     { const s2 = (it) => Math.min((it.big || .72) * 1.35, 2.4), row = (h, r_, amp, v, max) => ({ y: y0 + h, arc: [x, z, r_], x0: x - r_ + .15, x1: x + r_ - .15, amp, v, max }); lanes('reef', s2, [row(1.45, 5.35, .9, .42, 1.2), row(2.45, 4.95, 1, .48, 1.3), row(3.6, 4.2, .9, .55), row(4.75, 2.8, .7, .4, 1.1)]); floor('reef', s2, [[-4.9, 4.9]], () => y0 + .18, null, [x, z, 5.15]); }
     [[-3, 2.3], [2.7, 2.6], [-4.4, .4], [4.5, .2], [0, 4.2]].forEach(([a, b]) => up(x + a, y0 + .2, z + b, 3, 9, .22)); around('reef', r + .95, [-1.3, -.85, -.42, 0, .42, .85, 1.3]);
   } else {
-    const { x, z, r, y } = T.deep, ball = (R) => new THREE.SphereGeometry(R, 48, 32); put(ball(r - .04), mat('dback', () => water('#3148AE', '#0A1030', y - r, y + r, { side: THREE.BackSide })), x, y, z, 0); put(ball(r), mat('dfront', () => glass('#9FB4FF', .04, .7)), x, y, z, 5); text(count('deep'), 3.4, x, .56, z + 2.95 + .2, { ...PLATE, w: 620 });
+    const { x, z, r, y } = T.deep, ball = (R) => new THREE.SphereGeometry(R, 48, 32); dry(put(ball(r - .04), mat('dback', () => water('#3148AE', '#0A1030', y - r, y + r, { side: THREE.BackSide })), x, y, z, 0)); dry(put(ball(r), mat('dfront', () => glass('#9FB4FF', .04, .7)), x, y, z, 5)); full(ball(VIEW.deep.r), mat('dback'), x, y, z, 0); bed(x, y - 2.57, z, Math.sqrt(VIEW.deep.r ** 2 - 2.57 ** 2), '#56639A'); text(count('deep'), 3.4, x, .56, z + 2.95 + .2, { ...PLATE, w: 620 });
     { const s2 = (it) => Math.min((it.big || .72) * 1.05, 2.3), row = (h, r_, amp, v, max) => ({ y: y + h, arc: [x, z - .4, r_], x0: x - r_ + .1, x1: x + r_ - .1, amp, v, max }); lanes('deep', s2, [row(-1.05, 3.7, .65, .3, 1.3), row(.25, 3.85, .8, .36), row(1.6, 3.45, .7, .32), row(2.8, 2.5, .5, .28, 1)]); floor('deep', s2, [[-3, 3]], () => y - 1.5 * r / 2.6, null, [x, z, 2.6]); }
     up(x - .3, y - 2.2, z + .9, 4.6, 12, .35); [[-8, -7], [8, -7], [-12, 0], [12, 0], [-9, 5], [9, 5]].forEach(([a, b]) => up(a, .2, b, 7.5, 8, 2.2, .45)); around('deep', 4.15, [-1.2, -.6, 0, .6, 1.2]);
   }

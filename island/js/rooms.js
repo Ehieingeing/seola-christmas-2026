@@ -150,7 +150,7 @@ export function createRoom(id) {
   function refresh() {
     const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, up ? h.data.up : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], room.held, room.look] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [skyNow().sky, skyNow().night, snowCover() > .5] : TOWN[id] || wing || aqua ? [Object.keys(world.museum).sort(), hallKey(id)] : id === 'office' ? [stars().stars] : 0);
     if (group && next === key) return; key = next; clear(); const k = new Kit(), names = []; room.colliders = []; room.spots = []; room.tide = null;
-    const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label) => room.spots.push({ use, x, z, ry, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
+    const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label, watch) => room.spots.push({ use, x, z, ry, watch, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
     if (homely) {
       /* look: 인테리어를 바꾸기 전에 입혀 보는 모습 (나한테만 보여요) */
       const d = { lv: 0, paper: 0, floor: 0, curtain: 0, light: 0, items: [], ...(h && h.data), ...(up && h && h.data.up), ...room.look }, L = HOME.light[d.light]; [room.w, room.d] = up ? HOME.upper : HOME.room[d.lv]; const cloth = d.lv === 0;

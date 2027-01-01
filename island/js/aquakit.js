@@ -35,6 +35,9 @@ export const ripple = (pools, edge = -99, amt = 0) => shader(`uniform vec4 pool[
 { pool: [0, 1, 2].map((i) => (pools[i] ? new THREE.Vector4(pools[i][0], pools[i][1], pools[i][2], .55) : new THREE.Vector4(0, 0, -999, .55))), hue: [0, 1, 2].map((i) => new THREE.Vector3(...(pools[i] ? pools[i][3] : [0, 0, 0]))), edge, amt }, { blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2 });
 export const beam = () => shader('void main() { float e = smoothstep(0., .5, vUv.x) * smoothstep(1., .5, vUv.x), a = pow(vUv.y, 1.5) * e * (.5 + .5 * sin(clock * .45 + vPh)); gl_FragColor = vec4(vec3(.5, .82, 1.) * a * .42, 1.); }', {}, { blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
 export const fall = () => shader('void main() { float x = vUv.x * 9., q = floor(x), s = fract(sin(q * 91.7) * 43.3), y = fract(vUv.y * 1.3 + clock * (.75 + s * .4) + s * 7.), a = smoothstep(.0, .25, y) * smoothstep(1., .55, y); vec3 c = mix(vec3(.2, .55, .78), vec3(.86, .97, 1.), a * .75 * step(.18, fract(x))); gl_FragColor = vec4(c, .86 * smoothstep(0., .06, vUv.x) * smoothstep(1., .94, vUv.x)); }', {}, { side: THREE.DoubleSide });
+/* 물속에서 올려다본 물 표면: 안쪽으로 갈수록 뒷벽 물빛에 녹아들어요 */
+export const ceiling = (top, glow, z0, z1) => shader(`uniform vec3 top, glow; uniform vec2 span; float net(vec2 p, float t) { float a = sin(p.x * 1.3 + sin(p.y * 1.7 + t) * 1.2 + t) + sin(p.y * 1.5 + sin(p.x * 1.4 - t * .8) * 1.3 - t * .6); return pow(max(0., 1. - abs(a) * .62), 4.); }
+  void main() { float t = clock * .5, n = net(vP.xz * .8, t) + .6 * net(vP.zx * 1.3 + 4., t * 1.2), q = smoothstep(span.x, span.y, vP.z); gl_FragColor = vec4(mix(top, glow, clamp(.1 + q * .22 + n * (.25 + q * .5), 0., 1.)), 1.); }`, { top, glow, span: new THREE.Vector2(z0, z1) }, { side: THREE.DoubleSide, transparent: false, depthWrite: true });
 const MATS = {}; export const mat = (id, make) => (MATS[id] = MATS[id] || make());      /* 다시 그릴 때마다 새로 만들지 않아요 */
 
 /* ---------- 물속 소품 ---------- */
@@ -72,8 +75,11 @@ export const surface = (color, opacity) => flat(color, opacity, { side: THREE.Do
 /* ---------- 수조 채우기: 관마다 하나 만들어서 유리와 물고기, 거품을 넣고 finish 로 움직여요 ---------- */
 export function createStage(group, museum, room) {
   const fish = [], bubbles = [], one = new THREE.Matrix4();
-  const put = (geo, m, x, y, z, order) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.renderOrder = order; q.frustumCulled = false; group.add(q); return q; };
-  const add = (id, s, far, o) => { const m = new THREE.Mesh(card, skin(id, s > 1.05, far)); m.userData.shared = true; m.scale.setScalar(s); m.position.set(o.x, o.y, o.z); group.add(m); fish.push({ m, s, ...o }); };
+  const put = (geo, m, x, y, z, order) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.renderOrder = order; q.frustumCulled = false; q.userData.wet = true; group.add(q); return q; };
+  /* 의자에 앉아서 화면 가득 볼 때(watch.js)는 물속 것(wet)만 남기고 방과 유리는 숨겨요. full: 그때만 보이는 물 표면과 옆벽, dry: 그때는 숨는 것 */
+  const keep = (q) => { q.userData.wet = true; group.add(q); return q; }, dry = (q) => { q.userData.wet = false; return q; }, hide = (q) => { q.visible = false; q.userData.full = true; return q; }, full = (...a) => hide(put(...a));
+  const craft = (fn) => { const q = new Kit(); fn(q); return hide(keep(buildWet(q))); }, bed = (x, y, z, r, c, wide = 1) => { const g = craft((q) => q.cyl(r, r, .04, c, { p: [x, y - .02, z], n: 64, ...N })); g.scale.x = wide; g.position.x = x * (1 - wide); };
+  const add = (id, s, far, o) => { const m = new THREE.Mesh(card, skin(id, s > 1.05, far)); m.userData.shared = m.userData.wet = true; m.scale.setScalar(s); m.position.set(o.x, o.y, o.z); group.add(m); fish.push({ m, s, ...o }); };
   /* 그 물에 사는 것과 그중 기증된 것. fn(id, 물고기, 순서, 섞은 수 a와 b, 기본 움직임) */
   const list = (kind) => Object.keys(ITEMS).filter((id) => ITEMS[id].kind === kind), count = (kind) => { const all = list(kind); return `${T[kind].name}  ${all.filter((id) => museum[id]).length} / ${all.length}`; };
   const each = (kind, fn) => list(kind).forEach((id, i) => { if (!museum[id]) return; const it = ITEMS[id]; fn(id, it, i, frac(i * .618 + .3), frac(i * .381 + .12), { ph: frac(i * .618 + .1) * TAU, bob: it.low ? .012 : .07 }); });
@@ -87,8 +93,8 @@ export function createStage(group, museum, room) {
     pick(kind, size, false, school).forEach((f) => { const fit = rows.filter((r) => (r.max || 99) >= f.s), r = (fit.length ? fit : rows).reduce((p, q) => (q.used + f.w) / q.room < (p.used + f.w) / p.room ? q : p); r.list.push(f); r.used += f.w; });
     rows.forEach((r, k) => {
       if (!r.list.length) return; pack(r.list, r.ring ? 0 : r.x0 + r.amp, r.ring ? TAU : r.x1 - r.amp).forEach((f, q) => {
-        const { s, n, base } = f, back = q % 2 * .12; for (let j = 0; j < n; j++) {
-          const t = j * 2.4, e = j ? .32 + Math.sqrt(j) * .3 : 0, e2 = n === 2 && j ? .8 : Math.cos(t) * e, size_ = s * (j ? .86 + (j % 3) * .07 : 1), y = r.y - .42 * size_ + Math.sin(t) * e * .62;
+        const { s, n, base } = f, back = q % 2 * .12, sink = n < 2 ? 0 : (.32 + Math.sqrt(n - 1) * .3) * .62, lift = r.low ? Math.max(0, r.low(f.c - r.amp - .6) + .1 + sink + .42 * s - r.y) : 0; for (let j = 0; j < n; j++) {      /* lift: 강바닥이 높은 곳에서는 모래에 묻히지 않게 조금 위로 */
+          const t = j * 2.4, e = j ? .32 + Math.sqrt(j) * .3 : 0, e2 = n === 2 && j ? .8 : Math.cos(t) * e, size_ = s * (j ? .86 + (j % 3) * .07 : 1), y = r.y + lift - .42 * size_ + Math.sin(t) * e * .62;
           if (r.ring) { const [x, z, R] = r.arc; add(f.id, size_, 0, { ...base, ring: 1, x, z, y, r: R - back - (j % 3) * .16, v: r.v * (k % 2 ? -1 : 1), ph: q / r.list.length * TAU + k + e2 * .45 }); }
           else add(f.id, size_, far(r.z || 0), { ...base, x: f.c + e2, y, z: (r.z || 0) - back - (j % 4) * .06, arc: r.arc, amp: r.amp, v: r.v / r.amp * (k % 2 ? -1 : 1), ph: k * 1.9 + (f.a - .5) * .5 + (j % 3) * .03 });
         }
@@ -103,10 +109,11 @@ export function createStage(group, museum, room) {
   const up = (x, y, z, h, n, w, v = .5) => { for (let i = 0; i < n; i++) bubbles.push([x + Math.sin(i * 37.7 + x) * w, y, z + Math.sin(i * 11.3) * w * .6, h * (.75 + frac(i * .37) * .25), v * (.7 + frac(i * .71) * .6) / h, frac(i * .618)]); };
   const spot = (kind, x, z, r, h = 2.5) => room.spots.push({ tank: kind, x, z, h, r, label: `${T[kind].name} 보기` });
   function finish(also) {
-    const foam = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 7, 5), mat('foam', () => flat('#EAF8FF', .8)), Math.max(1, bubbles.length)); foam.count = bubbles.length; foam.frustumCulled = false; foam.renderOrder = 4; group.add(foam);
+    const foam = new THREE.InstancedMesh(new THREE.SphereGeometry(.06, 7, 5), mat('foam', () => flat('#EAF8FF', .8)), Math.max(1, bubbles.length)); foam.count = bubbles.length; foam.frustumCulled = false; foam.renderOrder = 4; keep(foam); let kids = 0, was = false;
     room.tide = (clock) => {
-      CLOCK.value = clock;
+      CLOCK.value = clock; const on = !!room.watching; if (on !== was || on && group.children.length !== kids) { was = on; kids = group.children.length; group.children.forEach((q) => { q.visible = q.userData.full ? on : q.userData.wet || !on; }); } const face = room.face || 0;      /* 둥근 수조를 옆으로 돌아가며 보면 물고기도 나를 향해요 */
       fish.forEach((f) => {
+        f.m.rotation.y = face;
         const a = clock * f.v + f.ph, p = f.m.position; p.y = f.y + Math.sin(clock * 1.3 + f.ph) * f.bob;
         /* 끝에 닿으면 종이가 돌듯 천천히 뒤집혀요 */
         if (f.ring) { const c = Math.cos(a), s = Math.sin(a), q = clamp(s * 1.7, -1, 1) * Math.sign(f.v); p.x = f.x + c * f.r; p.z = f.z + s * f.r; p.y -= s * .2; f.m.scale.x = f.s * (Math.abs(q) < .16 ? .16 * (Math.sign(q) || 1) : q); } else { const q = -clamp(Math.cos(a) * 9, -1, 1); p.x = f.x + Math.sin(a) * f.amp; if (f.arc) { const [ax, az, ar] = f.arc; p.z = az + f.z + Math.sqrt(Math.max(.05, ar * ar - (p.x - ax) ** 2)); } f.m.scale.x = f.s * (Math.abs(q) < .12 ? .12 : q); }
@@ -116,7 +123,7 @@ export function createStage(group, museum, room) {
     };
     room.tide(CLOCK.value);
   }
-  return { put, lanes, floor, count, up, spot, finish };
+  return { put, keep, dry, full, bed, craft, lanes, floor, count, up, spot, finish };
 }
 /* 이름판 글씨 */
 export const PLATE = { w: 512, h: 96, size: 62, color: '#FFE9B0', glow: 1 };

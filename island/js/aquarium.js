@@ -2,7 +2,7 @@
    왼쪽 빛의 문은 민물관, 오른쪽은 산호관, 유리 방 바닥의 둥근 문은 심해관으로 이어져요 (aquahalls.js) */
 import * as THREE from 'three';
 import { Kit, circle } from '../../js/paper.js';
-import { HALF, TAU, SNOW, GOLD, NAVY, DARK, GLOW, C, AU, G, N, K, mix, clamp, frac, smooth, GREENS, TONE, PLATE, water, glass, ripple, beam, shader, mat, wave, weed, kelp, rock, coral, fan, anemone, tube, slab, jellyLamp, buildWet, createStage } from './aquakit.js';
+import { HALF, TAU, SNOW, GOLD, NAVY, DARK, GLOW, C, AU, G, N, K, mix, clamp, frac, smooth, GREENS, TONE, PLATE, water, glass, ripple, beam, ceiling, shader, mat, wave, weed, kelp, rock, coral, fan, anemone, tube, slab, jellyLamp, buildWet, createStage } from './aquakit.js';
 import { SIDE, buildSide, fillSide } from './aquahalls.js';
 
 export const AQUA = { aquarium: { w: 40, d: 24, tall: 8.7, paper: '#22396A', floor: '#213B69', plain: true, out: '#081226' }, ...SIDE };
@@ -37,7 +37,7 @@ export function buildHall(id, k, c, tools, room) {
   for (let z = PATH.end; z > -12; z -= .35) { const d = z - .175 - PATH.dz, r = PATH.dr - .2, w = Math.max(Math.abs(d) < r ? Math.sqrt(r * r - d * d) : 0, z > PATH.end - .6 ? open : 0); if (!w) { c.box(0, (z - 12) / 2, 20, (z + 12) / 2); break; } [-1, 1].forEach((q) => c.box(q * (w + 20) / 2, z - .175, (20 - w) / 2, .175)); }
   /* 바루의 안내대, 바다를 바라보는 긴 의자. 물고기를 가리지 않게 낮은 것만 놓아요 */
   counter(k, 4.6, 7.6, 2.2, '#3F78B8', GOLD); c.box(4.6, 7.6, 1.15, .4); k.cyl(.2, .16, .24, '#E6F4FC', { p: [3.95, 1.13, 7.6], n: 12 }).cyl(.17, .15, .14, '#7CC4EC', { p: [3.95, 1.12, 7.6], n: 12, ...G }).box(.5, .04, .36, SNOW, { p: [5.1, 1.04, 7.6], r: [0, .2, 0] });
-  [-15.8, -11.4, 11.4, 15.8].forEach((x) => { k.push([x, 0, -.3], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.3, .95, .35); c.seat('bench', x, -.3, Math.PI); });
+  [-15.8, -11.4, 11.4, 15.8].forEach((x) => { k.push([x, 0, -.3], [0, Math.PI, 0]); bench(k); k.pop(); c.box(x, -.3, .95, .35); c.seat('bench', x, -.3, Math.PI, '앉아서 바다 보기', { flat: true, x0: -SEA.w / 2 + .05, x1: SEA.w / 2 - .05, z: SEA.z1, y0: SEA.y0, y1: SEA.y1 - .1, dip: '#3FB2DE' }); });
   [[-7.6, '#A9DDF9'], [7.6, '#F9B7D6'], [-18.9, '#D9C2F7'], [18.9, '#D9C2F7']].forEach(([x, q]) => { jellyLamp(k, x, -2.35, q, 1.45); c.round(x, -2.35, .36); });
   PORTAL.list.forEach((q) => portal(k, q));
 }
@@ -100,16 +100,18 @@ function beams() {
 /* ---------- 물, 유리, 빛, 물고기 ---------- */
 export function fillTanks(id, group, museum, room, text) {
   const stage = createStage(group, museum, room); if (SIDE[id]) { fillSide(id, stage, group, room, text); return; }
-  const { put, lanes, floor, count, up, spot } = stage, plane = (w, h) => new THREE.PlaneGeometry(w, h); group.add(decor());
+  const { put, keep, dry, full, lanes, floor, count, up, spot } = stage, plane = (w, h) => new THREE.PlaneGeometry(w, h); keep(decor());
   put(plane(SEA.w, SEA.y1 + .2), mat('sea', () => water('#4CC3EE', '#0C3A78', 0, SEA.y1, { rays: 1 })), 0, (SEA.y1 + .2) / 2, SEA.z0 - .02, 0);
-  put(beams(), mat('beam', beam), 0, 0, 0, 4); put(plane(SEA.w, SEA.y1 - SEA.y0), mat('front', () => glass('#8FD3F5', .035, .12)), 0, (SEA.y0 + SEA.y1) / 2, SEA.z1, 6);
+  put(beams(), mat('beam', beam), 0, 0, 0, 4); dry(put(plane(SEA.w, SEA.y1 - SEA.y0), mat('front', () => glass('#8FD3F5', .035, .12)), 0, (SEA.y0 + SEA.y1) / 2, SEA.z1, 6));
+  full(plane(SEA.w, SEA.z1 - SEA.z0).rotateX(HALF), mat('seatop', () => ceiling('#4CC3EE', '#E4FBFF', SEA.z0, SEA.z1)), 0, SEA.y1, (SEA.z0 + SEA.z1) / 2, 0); [-1, 1].forEach((q) => full(plane(SEA.z1 - SEA.z0, SEA.y1).rotateY(-q * HALF), mat('sea'), q * (SEA.w / 2 - .03), SEA.y1 / 2, (SEA.z0 + SEA.z1) / 2, 0));
+  full(plane(SEA.w, 9).rotateX(-HALF), mat('seabase', () => new THREE.MeshBasicMaterial({ color: '#16305F' })), 0, .01, -7.5, 0);
   const clear = mat('tube', () => { const m = glass('#BFE9FB', .045, .55); m.side = THREE.DoubleSide; return m; }); put(tunnel(), clear, 0, 0, 0, 5); put(new THREE.SphereGeometry(PATH.dr, 32, 12, 0, TAU, 0, HALF), clear, 0, PATH.dy, PATH.dz, 5); put(new THREE.CylinderGeometry(PATH.dr, PATH.dr, PATH.dy - SEA.y0, 32, 1, true), clear, 0, (PATH.dy + SEA.y0) / 2, PATH.dz, 5);
-  const ribs = [-4.5, -5.8].map((z) => { const q = new Kit(); q.ring(PATH.r + .02, .04, GOLD, { p: [0, PATH.y, z], arc: Math.PI, n: 26, ...AU }); [-1, 1].forEach((s) => q.stick([s * (PATH.r + .02), .7, z], [s * (PATH.r + .02), PATH.y, z], .04, GOLD, AU)); const g = q.build({ cast: false }); g.userData.z = z; group.add(g); return g; }), gate = new Kit(); archway(gate); const door = gate.build({ cast: false }); group.add(door);
-  const frame = new Kit(); frame.ring(PATH.dr + .02, .06, GOLD, { p: [0, SEA.y0 + .05, PATH.dz], r: [HALF, 0, 0], n: 44, ...AU }); [-1, 1].forEach((q) => frame.box(.12, .08, 2.8, GOLD, { p: [q * (PATH.r + .03), SEA.y0 + .04, -4.6], ...AU })); for (let i = 0; i < 18; i++) { const a = HALF + .8 + i / 17 * (TAU - 1.6); frame.ball(.07, '#BFEFFF', { p: [Math.cos(a) * 2.3, .1, PATH.dz + Math.sin(a) * 2.3], n: 7, m: 5, ...G }); } group.add(frame.build({ cast: false }));
-  put(plane(40, 24).rotateX(-HALF), mat('ripple', () => ripple([], SEA.z1, 1)), 0, .034, 0, 1);
-  PORTAL.list.forEach((q) => { put(new THREE.ShapeGeometry(new THREE.Shape([[-PORTAL.r, .04], [PORTAL.r, .04], ...bow(PORTAL.r, PORTAL.y)].map(([a, b]) => new THREE.Vector2(a, b)))), mat(q.id, () => veil(q.c, q.d)), q.x, 0, PORTAL.z - .02, 7); text(q.name, 1.9, q.x, PORTAL.y + PORTAL.r + .62, PORTAL.z + .21, { ...PLATE, w: 384, size: 92, font: '"Single Day"', weight: 400 }); });
+  const ribs = [-4.5, -5.8].map((z) => { const q = new Kit(); q.ring(PATH.r + .02, .04, GOLD, { p: [0, PATH.y, z], arc: Math.PI, n: 26, ...AU }); [-1, 1].forEach((s) => q.stick([s * (PATH.r + .02), .7, z], [s * (PATH.r + .02), PATH.y, z], .04, GOLD, AU)); const g = q.build({ cast: false }); g.userData.z = z; return keep(g); }), gate = new Kit(); archway(gate); const door = gate.build({ cast: false }); group.add(door);
+  const frame = new Kit(); frame.ring(PATH.dr + .02, .06, GOLD, { p: [0, SEA.y0 + .05, PATH.dz], r: [HALF, 0, 0], n: 44, ...AU }); [-1, 1].forEach((q) => frame.box(.12, .08, 2.8, GOLD, { p: [q * (PATH.r + .03), SEA.y0 + .04, -4.6], ...AU })); for (let i = 0; i < 18; i++) { const a = HALF + .8 + i / 17 * (TAU - 1.6); frame.ball(.07, '#BFEFFF', { p: [Math.cos(a) * 2.3, .1, PATH.dz + Math.sin(a) * 2.3], n: 7, m: 5, ...G }); } keep(frame.build({ cast: false }));
+  dry(put(plane(40, 24).rotateX(-HALF), mat('ripple', () => ripple([], SEA.z1, 1)), 0, .034, 0, 1));
+  PORTAL.list.forEach((q) => { dry(put(new THREE.ShapeGeometry(new THREE.Shape([[-PORTAL.r, .04], [PORTAL.r, .04], ...bow(PORTAL.r, PORTAL.y)].map(([a, b]) => new THREE.Vector2(a, b)))), mat(q.id, () => veil(q.c, q.d)), q.x, 0, PORTAL.z - .02, 7)); text(q.name, 1.9, q.x, PORTAL.y + PORTAL.r + .62, PORTAL.z + .21, { ...PLATE, w: 384, size: 92, font: '"Single Day"', weight: 400 }); });
   /* 유리 방 바닥의 둥근 문: 심해관으로 내려가요 */
-  { const h = new Kit(), z = PATH.dz - 1.05; h.cyl(.78, .78, .05, '#101C4A', { p: [0, .04, z], n: 32, ...C }).ring(.78, .075, GOLD, { p: [0, .07, z], r: [HALF, 0, 0], n: 36, ...AU }).ring(.56, .03, '#8FB4FF', { p: [0, .08, z], r: [HALF, 0, 0], n: 30, ...G }).sheet([[-.26, .1], [.26, .1], [0, -.26]], '#BFD4FF', { t: .03, p: [0, .09, z], r: [-HALF, 0, 0], wobble: 0, ...G }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; h.ball(.055, GLOW, { p: [Math.cos(a) * .67, .09, z + Math.sin(a) * .67], n: 7, m: 5, ...G }); } group.add(h.build({ cast: false })); }
+  { const h = new Kit(), z = PATH.dz - 1.05; h.cyl(.78, .78, .05, '#101C4A', { p: [0, .04, z], n: 32, ...C }).ring(.78, .075, GOLD, { p: [0, .07, z], r: [HALF, 0, 0], n: 36, ...AU }).ring(.56, .03, '#8FB4FF', { p: [0, .08, z], r: [HALF, 0, 0], n: 30, ...G }).sheet([[-.26, .1], [.26, .1], [0, -.26]], '#BFD4FF', { t: .03, p: [0, .09, z], r: [-HALF, 0, 0], wobble: 0, ...G }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; h.ball(.055, GLOW, { p: [Math.cos(a) * .67, .09, z + Math.sin(a) * .67], n: 7, m: 5, ...G }); } keep(h.build({ cast: false })); }
 
   let sign = null; text('바닷속 길 · 심해관', 2.95, 0, 4.2, SEA.z1 + .68, { ...PLATE, w: 600, size: 84, font: '"Single Day"', weight: 400 }, 0, (m) => { sign = m; }); [-13.6, 13.6].forEach((x) => text(count('sea'), 3, x, .36, SEA.z1 + .3, PLATE));
   /* 큰 친구들은 위층, 작은 친구들은 문 바깥쪽과 유리 방 뒤쪽. 같은 층끼리는 나란히 다녀서 겹치지 않아요 */
@@ -121,9 +123,9 @@ export function fillTanks(id, group, museum, room, text) {
   [[-2.3, -4.6], [2.5, -7.4], [-12.4, -7.5], [7.9, -6.4], [16, -7], [-6.4, -9]].forEach(([x, z]) => up(x, SEA.y0, z, 7.1, 11, .3, .9));
   /* 저 멀리 은빛 물고기 떼가 공처럼 뭉쳐 돌아요 (풍경) */
   const shape = new THREE.Shape(); shape.moveTo(-.16, 0); shape.quadraticCurveTo(-.02, .1, .1, .01); shape.lineTo(.17, .07); shape.lineTo(.15, 0); shape.lineTo(.17, -.07); shape.lineTo(.1, -.01); shape.quadraticCurveTo(-.02, -.1, -.16, 0);
-  const COUNT = 130, flock = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 4), mat('flock', () => { const m = new THREE.MeshBasicMaterial({ color: '#8FD0F2', side: THREE.DoubleSide, transparent: true, opacity: .62, depthWrite: false }); m.defines = { NO_FADE: '' }; return m; }), COUNT); flock.frustumCulled = false; flock.renderOrder = 1; group.add(flock);
+  const COUNT = 130, flock = new THREE.InstancedMesh(new THREE.ShapeGeometry(shape, 4), mat('flock', () => { const m = new THREE.MeshBasicMaterial({ color: '#8FD0F2', side: THREE.DoubleSide, transparent: true, opacity: .62, depthWrite: false }); m.defines = { NO_FADE: '' }; return m; }), COUNT); flock.frustumCulled = false; flock.renderOrder = 1; keep(flock);
   stage.finish((clock, one) => {
-    door.visible = SIGHT.n < .3; if (sign) sign.visible = door.visible; ribs.forEach((q) => { q.visible = SIGHT.n < .3 || q.userData.z < SIGHT.z - 4.6; });
+    door.visible = SIGHT.n < .3 && !room.watching; if (sign) sign.visible = door.visible; ribs.forEach((q) => { q.visible = SIGHT.n < .3 || q.userData.z < SIGHT.z - 4.6; });
     const X = Math.sin(clock * .07) * 9, Y = 5.2 + Math.sin(clock * .19) * .7; for (let i = 0; i < COUNT; i++) { const u = i * 2.4, r = Math.sqrt((i + .5) / COUNT) * 2.1, w = clock * (.5 - r * .1) + u, c = Math.cos(w), d = -Math.sin(w) < 0 ? 1 : -1, k = 1 + (i % 4) * .14; one.makeScale(d * k, k, k); one.setPosition(X + c * r * 1.35, Y + Math.sin(u * 1.7) * r * .55, SEA.z0 + .62 + Math.sin(w) * .25); flock.setMatrixAt(i, one); } flock.instanceMatrix.needsUpdate = true;
   });
 
