@@ -39,7 +39,7 @@ export function createTalk({ onBlip }) {
     next: bump,
     /* choices: [[값, 글자], ...] 를 주면 고른 값을 돌려줘요 */
     async say(who, lines, choices) {
-      const info = CAST[who] || VILLAGERS[who] || { name: who, pitch: who === '눈사람' ? 340 : 0 };
+      const info = who.name ? who : CAST[who] || VILLAGERS[who] || { name: who, pitch: who === '눈사람' ? 340 : 0 };
       document.body.classList.add('talking');
       nameEl.textContent = info.name; nameEl.hidden = !info.name;
       choicesEl.replaceChildren(); box.hidden = false;

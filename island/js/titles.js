@@ -17,6 +17,7 @@ export const TITLES = {
   maker: { name: '만들기 명장', icon: 'crystaldragon', need: 40, text: '만들기로 40가지 만들어 보기', n: (s) => Object.keys(RECIPES).filter((id) => s.seen[id]).length },
   lux: { name: '통 큰 손', icon: 'goldcone', need: 3, text: '명품 3가지 사기', n: (s) => Object.keys(s.seen).filter((id) => ITEMS[id] && ITEMS[id].lux).length },
   explorer: { name: '섬 탐험가', icon: 'explorerhat', need: 5, text: '탐험 섬에 5번 다녀오기', n: (s) => s.met.trips || 0 },
+  seaguest: { name: '용궁 손님', icon: 'conchbread', need: 5, text: '용왕님께 요리 5번 드리기', n: (s) => s.met.sv || 0 },
   friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length }
 };
 export const titleOf = (id) => (typeof id === 'string' && Object.hasOwn(TITLES, id) ? TITLES[id].name : '');

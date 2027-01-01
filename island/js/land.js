@@ -44,8 +44,12 @@ const BR = { l: PLACE.bridge.x - riverHalf(3) - .9, r: PLACE.bridge.x + riverHal
 BR.rise = .55;
 /* spans: 다리 놓기 사업으로 다 놓은 다리들 */
 export const state = { bridge: false, props: [], roads: [], spans: [] };
-/* 강의 z 자리에 놓을 다리가 닿는 양쪽 끝. 강이 비스듬한 곳에서는 조금 더 길어요 */
-export function spanAt(z, rise = .5) { let l = 99, r = -99; for (let i = -2; i <= 2; i++) { const q = z + i * .65, c = riverX(q), h = riverHalf(q); l = Math.min(l, c - h); r = Math.max(r, c + h); } return { l: l - .72, r: r + .72, z, half: 1.2, rise }; }
+/* 강의 z 자리에 놓을 다리가 닿는 양쪽 끝. 강이 비스듬한 곳에서는 조금 더 길어요. y: 다리가 놓인 높이(양쪽이 다 모래밭이면 낮아요) · dip: 다리보다 낮은 쪽 땅까지의 높이 [왼쪽, 오른쪽] */
+export function spanAt(z, rise = .5) {
+  let l = 99, r = -99; for (let i = -2; i <= 2; i++) { const q = z + i * .65, c = riverX(q), h = riverHalf(q); l = Math.min(l, c - h); r = Math.max(r, c + h); } l -= .72; r += .72;
+  const ends = [l - .4, r + .4].map((x) => (onSand(x, z) ? -.14 : 0)), y = Math.max(...ends); return { l, r, z, half: 1.2, rise, y, dip: ends.map((e) => e - y) };
+}
+export const deckY = (s, x) => (s.y || 0) + .08 + Math.sin((x - s.l) / (s.r - s.l) * Math.PI) * s.rise;
 const over = (s, x, z) => Math.abs(z - s.z) < s.half - .1 && x > s.l && x < s.r;
 const onBridge = (x, z) => (state.bridge && over(BR, x, z) ? BR : state.spans.find((s) => over(s, x, z)) || null);
 export const onDock = (x, z) => Math.abs(x) < 1.15 && z > 24 && z < 32;
@@ -56,7 +60,7 @@ export function walkable(x, z) {
 }
 export function groundY(x, z) {
   if (Math.abs(x) < 1.3 && z > 5 && z < 32) return .02;
-  const s = onBridge(x, z); if (s) return .08 + Math.sin((x - s.l) / (s.r - s.l) * Math.PI) * s.rise;
+  const s = onBridge(x, z); if (s) return deckY(s, x);
   return inside(GRASS, x, z) ? 0 : -.14;
 }
 export const onSand = (x, z) => !inside(GRASS, x, z);
@@ -66,20 +70,19 @@ export const eastSide = (x, z) => x > riverX(z);
 /* kind: 놓으려는 것의 종류. 처음부터 있던 물건(fixture)은 광장 가장자리에도 둘 수 있어요 */
 const P0 = PLACE, FIXED = [
   [P0.shop.x, P0.shop.z + .3, 3.4, 2.9, '상점 자리예요'], [P0.office.x, P0.office.z + .5, 3.3, 2.9, '마을사무소 자리예요'], [P0.board.x, P0.board.z + .5, 1.7, .9, '게시판 앞은 비워 주세요'], [P0.mill.x, P0.mill.z + .4, 2.3, 2.4, '풍차 자리예요'],
-  [P0.sign.x, P0.sign.z, .7, .6, '안내판이 있어요'], [0, 26, 1.8, 6, '선착장 길이에요'], [BR.l - .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'], [BR.r + .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'],
+  [P0.sign.x, P0.sign.z, .7, .6, '안내판이 있어요'], [-26.6, 19.6, 3.4, 2.4, '거북이가 쉬는 자리예요'], [0, 26, 1.8, 6, '선착장 길이에요'], [BR.l - .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'], [BR.r + .8, BR.z, 1.8, 1.9, '다리 앞은 비워 주세요'],
   ...['bunny', 'penguin', 'cat', 'sheep'].map((k) => [P0[k].x, P0[k].z, 1, 1, '친구가 서 있는 자리예요'])
 ];
 /* 길은 장판이라 친구들 발밑, 게시판 앞, 문 앞에도 깔려요. 건물 밑과 선착장만 빼고요 */
 const UNDER = [[P0.shop.x, P0.shop.z, 2.6, 1.8, '건물 밑이에요'], [P0.office.x, P0.office.z, 2.7, 1.8, '건물 밑이에요'], [P0.mill.x, P0.mill.z, 1.6, 1.6, '건물 밑이에요'], [0, 26, 1.8, 6, '선착장 길이에요']];
 export function terrain(x, z, kind) {
   const loose = kind === 'decor' || kind === 'fence' || kind === 'fixture';
-  if (kind === 'bridge' && Math.abs(x - riverX(z)) < riverHalf(z) + .3) return '';
   if (wet(x, z, .25)) return '물이 있어요';
   if (!inside(GRASS, x, z) && !(loose && inside(EDGE, x, z))) return '풀밭에만 놓을 수 있어요';
   if (eastSide(x, z) && !state.bridge) return '다리가 놓이면 갈 수 있어요';
   if (((x - P0.plaza.x) / (P0.plaza.rx + .15)) ** 2 + ((z - P0.plaza.z) / (P0.plaza.rz + .15)) ** 2 < (kind === 'fixture' ? .36 : 1)) return '광장은 비워 주세요';
   const f = (kind === 'path' ? UNDER : [...FIXED, ...state.props]).find((b) => Math.abs(x - b[0]) < b[2] && Math.abs(z - b[1]) < b[3]); if (f) return f[4];
-  if (!loose && kind !== 'bridge' && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return kind === 'path' ? '여기는 이미 큰길이에요' : '큰길을 막으면 안 돼요';
+  if (!loose && state.roads.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.5)) return kind === 'path' ? '여기는 이미 큰길이에요' : '큰길을 막으면 안 돼요';
   return '';
 }
 
@@ -97,7 +100,7 @@ const lineClip = (poly, x0, x1, z, side) => { const m = (x1 - x0) / BAND; return
 /* 띠 하나에서 파낼 물길의 왼쪽·오른쪽 선 */
 const RIVER = (z) => [riverX(z) - riverHalf(z), riverX(z) + riverHalf(z)];
 const PONDS = (z) => (Math.abs(z - POND.z) > POND.rz + BAND ? null : [POND.x - pondHalf(z), POND.x + pondHalf(z)]);
-function lay(k, pts, y, color, bucket, { holes = [RIVER, PONDS], keep = null } = {}) {
+export function lay(k, pts, y, color, bucket, { holes = [RIVER, PONDS], keep = null } = {}) {
   let lo = 1e9, hi = -1e9; pts.forEach(([, z]) => { lo = Math.min(lo, z); hi = Math.max(hi, z); });
   const pos = [];
   for (let n = Math.floor(lo / BAND); n * BAND < hi; n++) {
@@ -125,7 +128,7 @@ function addFlat(k, pos, color, bucket, uv) {
   k.raw(bucket, g, color);
 }
 /* 길을 따라 세우는 옆면. 진행 방향의 왼쪽이 바깥이에요 */
-function wall(k, path, y0, y1, color, bucket, closed = true) {
+export function wall(k, path, y0, y1, color, bucket, closed = true) {
   const pos = [], uv = [], n = path.length;
   let run = 0;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
@@ -138,9 +141,9 @@ function wall(k, path, y0, y1, color, bucket, closed = true) {
   }
   addFlat(k, pos, color, bucket, bucket === 'edge' ? uv : null);
 }
-const blob = (cx, cz, rx, rz, seed, n = 26) => { const r = seeded(seed), a0 = r() * 6, a1 = r() * 6; return Array.from({ length: n }, (_, i) => { const a = i / n * TAU, w = 1 + .1 * Math.sin(a * 3 + a0) + .06 * Math.sin(a * 5 + a1); return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w]; }); };
+export const blob = (cx, cz, rx, rz, seed, n = 26) => { const r = seeded(seed), a0 = r() * 6, a1 = r() * 6; return Array.from({ length: n }, (_, i) => { const a = i / n * TAU, w = 1 + .1 * Math.sin(a * 3 + a0) + .06 * Math.sin(a * 5 + a1); return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w]; }); };
 /* 꺾인 선을 따라 폭이 있는 길 */
-function road(points, w) {
+export function road(points, w) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z))), n = Math.round(curve.getLength() / .8), l = [], r = [];
   for (let i = 0; i <= n; i++) { const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), q = w / 2 * (1 + .05 * Math.sin(i * 1.7)); l.push([p.x - t.z * q, p.z + t.x * q]); r.push([p.x + t.z * q, p.z - t.x * q]); }
   return [...l, ...r.reverse()];
@@ -203,7 +206,7 @@ function pier(k, rnd) {
 }
 
 /* ---------- 탐험 섬의 땅 (trip.js): 강과 연못이 없는 작은 섬. 남쪽 끝에 선착장이 있어요 ---------- */
-const DRY = { holes: [] };
+export const DRY = { holes: [] };
 export function isle(scene, { rx, rz, seed, grass, rim, spots, sand = '#F6DFAE', hem = '#F4FBE6', bucket = 'crayon', far }) {
   const line = (grow) => Array.from({ length: 160 }, (_, i) => { const a = i / 160 * TAU, c = Math.cos(a), s = Math.sin(a), w = 1 + .035 * Math.sin(a * 3 + seed) + .025 * Math.sin(a * 5 + seed * 2.3) + .012 * Math.sin(a * 11 + seed); return [Math.sign(c) * Math.pow(Math.abs(c), .84) * (rx + grow) * w, Math.sign(s) * Math.pow(Math.abs(s), .84) * (rz + grow) * w]; });
   const green = line(-1.5), shore = line(0), edge = line(-.7), low = [line(.35), line(.8)], dz = rz - 27, rnd = seeded(seed * 17 + 3), k = new Kit(), port = rz + 2.4; k.dry = true;

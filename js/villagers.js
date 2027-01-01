@@ -4,10 +4,11 @@ import * as THREE from 'three';
 import { canvas } from './paper.js';
 import { PAPER } from './config.js';
 
-const W = 400, H = 470, INK = '#2E241E', CHEEK = 'rgba(247,150,175,.75)';
+const W = 400, H = 470;
+export const INK = '#2E241E', CHEEK = 'rgba(247,150,175,.75)';
 
 /* 손으로 그린 듯 살짝 울퉁불퉁한 타원 */
-function blob(cx, cy, rx, ry, seed = 1, rot = 0, wob = .025) {
+export function blob(cx, cy, rx, ry, seed = 1, rot = 0, wob = .025) {
   const p = new Path2D(), n = 44;
   for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, k = 1 + Math.sin(a * 3 + seed) * wob + Math.sin(a * 5 + seed * 2.3) * wob * .6;
@@ -18,15 +19,15 @@ function blob(cx, cy, rx, ry, seed = 1, rot = 0, wob = .025) {
   p.closePath();
   return p;
 }
-function poly(pts) { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; }
-function line(g, pts, w = 6, color = INK) {
+export function poly(pts) { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; }
+export function line(g, pts, w = 6, color = INK) {
   g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.strokeStyle = color; g.lineWidth = w; g.stroke();
 }
-const fillInk = (g, path, fill, w = 6) => { g.fillStyle = fill; g.fill(path); g.strokeStyle = INK; g.lineWidth = w; g.stroke(path); };
+export const fillInk = (g, path, fill, w = 6) => { g.fillStyle = fill; g.fill(path); g.strokeStyle = INK; g.lineWidth = w; g.stroke(path); };
 
 /* 공통 얼굴: 반짝이는 점 눈, 분홍 볼, 작은 입 */
-function face(g, cx, cy, gap = 44, mouth = 'w') {
+export function face(g, cx, cy, gap = 44, mouth = 'w') {
   [-1, 1].forEach((s) => {
     g.fillStyle = INK; g.fill(blob(cx + s * gap, cy, 10, 13, s + 3, 0, .04));
     g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + s * gap + 3, cy - 5, 3.6, 0, 7); g.fill();
@@ -194,10 +195,14 @@ export function villagerArt(ids, { hats = true } = {}) {
   ids.forEach((id) => {
     const spec = KINDS[id]();
     if (!hats) spec.top = [];      /* 고깔모자는 생일 마을에서만 써요 */
-    const front = paint(spec);
-    const back = canvas(W, H, (g) => { g.drawImage(front, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = PAPER.kraft; g.fillRect(0, 0, W, H); });
-    const tex = (src) => { const t = new THREE.CanvasTexture(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    art[id] = { front: tex(front), back: tex(back), ratio: W / H, src: front };
+    art[id] = stickerOf(spec);
   });
   return art;
+}
+/* 그림 조각들로 앞면과 뒷면 텍스처를 만들어요 (바다 나라 주민도 이걸로 그려요) */
+export function stickerOf(spec) {
+  const front = paint(spec);
+  const back = canvas(W, H, (g) => { g.drawImage(front, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = PAPER.kraft; g.fillRect(0, 0, W, H); });
+  const tex = (src) => { const t = new THREE.CanvasTexture(src); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  return { front: tex(front), back: tex(back), ratio: W / H, src: front };
 }

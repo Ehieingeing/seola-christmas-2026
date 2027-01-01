@@ -22,7 +22,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     canMove: (h) => (h.fix ? !h.still && !(h.thing && h.thing.temp) : h.spot ? h.own && !(h.thing && h.thing.temp) : h.o === me.id && !h.temp && !(h.k === 'bridge' && spanDone(h))),
     canErase: (h) => (h.fix ? false : h.spot ? !h.base && h.own && !h.thing.temp : h.o === me.id && !h.temp && h.k !== 'house' && !(['site', 'bridge'].includes(h.k) && h.data.paid)),
     whyNot(h) { if (h.fix) return h.still ? '크리스마스 전구가 걸려 있어서 지금은 옮길 수 없어요' : h.thing && h.thing.temp ? FAIL.wait : '처음부터 있던 물건은 치울 수 없고 옮길 수만 있어요'; const o = h.spot ? h.thing && h.thing.o : h.o, n = h.spot ? h.thing && h.thing.n : h.n; if (o && o !== me.id && !(h.spot && h.base)) return `${n}님이 놓은 거라 주인만 바꿀 수 있어요`; if ((h.spot ? h.thing : h).temp) return FAIL.wait; if (h.spot) return '처음부터 있던 나무는 치울 수 없고 옮길 수만 있어요'; if (h.k === 'bridge') return spanDone(h) ? '다 놓은 다리는 옮기거나 치울 수 없어요' : '솔방울이 모인 다리는 치울 수 없어요'; if (h.k === 'house') return '집은 치울 수 없고 옮길 수만 있어요'; if (h.k === 'site') return '솔방울이 모인 시설은 치울 수 없어요'; return FAIL.no; },
-    grab: (h) => (h.fix ? { kind: 'decor', data: { i: h.id }, from: h, start: { x: h.x, z: h.z }, r: h.r } : h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.r }),
+    grab: (h) => (h.fix ? { kind: 'decor', data: { i: h.id }, from: h, start: { x: h.x, z: h.z }, r: h.r } : h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.k === 'bridge' ? 0 : h.r }),
     houseTools() {
       const mine = myHouse(), out = []; if (save.kit || !mine) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
       Object.keys(TOWN).forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f)) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); });
@@ -31,8 +31,9 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     },
     async put(t, x, z, r) {
       const h = t.from, pulled = ['house', 'site', 'bridge'].includes(t.kind) ? town.test(t.kind, t.data, x, z, r, h).trees : [];
-      /* 뽑힌 나무 가운데 심은 나무는 묘목으로 돌려받아요 */
-      const uproot = () => { pulled.filter((q) => !q.base).forEach((q) => addItem(`t-${q.kind}`)); };
+      if (t.kind === 'bridge') r = 1;      /* 자리를 좁게 차지하는 다리라는 표시 (data.js의 footOf) */
+      /* 뽑힌 나무 가운데 심은 나무는 묘목으로 돌려받아요. 다리에 깔린 나무는 내가 심은 것만 뽑고, 나머지는 잠깐 비켜나 있어요 */
+      const uproot = () => { if (t.kind === 'bridge') { pulled.filter((q) => townPlace.canErase(q)).forEach((q) => townPlace.erase(q)); return; } pulled.filter((q) => !q.base).forEach((q) => addItem(`t-${q.kind}`)); };
       if (h) {
         /* 처음 옮길 때는 새로 적고, 다음부터는 그 기록을 고쳐요 */
         const own = h.spot || h.fix, thing = own ? h.thing && world.things.get(h.thing.id) : world.things.get(h.id); if (!own && !thing) { tip(failText('no')); return false; }

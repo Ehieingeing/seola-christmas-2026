@@ -6,7 +6,7 @@ import { PAPER } from '../../js/config.js';
 import { NOTE_COLORS, TOWN, BRIDGES, SPANS, TREE_GROW, HOME, ITEMS, STARS, POINTS, sizeOf, footOf, angleOf, stretch, fixtureOf, apart } from './data.js';
 import { world, me, serverNow, cropOf } from './net.js';
 import { save } from './save.js';
-import { Flock, PLACE, terrain, fruitKit, onSand, spanAt, state as ground } from './land.js';
+import { Flock, PLACE, terrain, fruitKit, onSand, spanAt, deckY, walkable, state as ground } from './land.js';
 import { bridgeKit, workKit } from './bridges.js';
 import { XMAS } from './season.js';
 import { house, sign, mailbox, facility, kitFor } from './decor.js';
@@ -67,18 +67,20 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
     return b;
   }
 
+  /* 공사 팻말이 집이나 시설의 앞을 가리는 쪽인지 */
+  const shades = (x, z) => [...world.things.values()].some((h) => { if (h.k !== 'house' && h.k !== 'site') return false; const [w, d] = sizeOf(h.k, h.data); return Math.abs(h.x - x) < w / 2 + 1.2 && h.z < z && h.z + d / 2 > z - 3.9; });
   /* 다리: 공사 중이면 팻말과 모인 만큼 놓인 다리, 다 모이면 진짜 다리 */
   function span(t) {
-    const f = BRIDGES[t.data.f], open = t.data.paid >= f.cost, key = JSON.stringify([t.data.f, t.data.paid, t.z]), old = builds.get(t.id), s = spanAt(t.z, f.rise), len = s.r - s.l; let b = old;
+    const f = BRIDGES[t.data.f], open = t.data.paid >= f.cost, s = spanAt(t.z, f.rise), len = s.r - s.l, side = !open && shades(s.l - .5, t.z) && !shades(s.r + .5, t.z) ? -1 : 1, key = JSON.stringify([t.data.f, t.data.paid, t.z, side]), old = builds.get(t.id); let b = old;
     if (!old || old.key !== key) {
       const size = open ? 2 : 1, names = []; let k;
-      if (open) { k = bridgeKit(t.data.f, len); names.push([f.name, .98, [-len / 2 - .55, .865, 1.47], { size: 66, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
-      else { const w = workKit(t.data.f, len, t.data.paid / f.cost), won = (n) => n.toLocaleString('ko-KR'); k = w.k; names.push([`${f.name} 공사`, 2.55, [w.sign[0], 1.76, w.sign[1]], { w: 600, color: '#B33429' }], [`${won(t.data.paid)} / ${won(f.cost)}`, 2.5, [w.sign[0], 1.34, w.sign[1]], { w: 600, size: 64 }]); }
+      if (open) { k = bridgeKit(t.data.f, len, s.dip); names.push([f.name, .98, [-len / 2 - .55, .865, 1.47], { size: 66, font: '"Single Day"', weight: 400, color: '#2F6FB0' }]); }
+      else { const w = workKit(t.data.f, len, t.data.paid / f.cost, s.dip, side), won = (n) => n.toLocaleString('ko-KR'); k = w.k; names.push([`${f.name} 공사`, 2.55, [w.sign[0], 1.76, w.sign[1]], { w: 600, color: '#B33429' }], [`${won(t.data.paid)} / ${won(f.cost)}`, 2.5, [w.sign[0], 1.34, w.sign[1]], { w: 600, size: 64 }]); }
       const g = k.build(); g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); names.forEach((n) => text(g, ...n));
-      b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : {} }; if (old) drop(old.group); builds.set(t.id, b);
+      b = { id: t.id, key, size, group: g, pop: old && old.size === size ? 0 : 1, fresh: !old || old.size !== size, spot: old ? old.spot : {}, far: old ? old.far : {} }; if (old) drop(old.group); builds.set(t.id, b);
     } else b.fresh = false;
-    b.t = t; b.x = t.x; b.z = t.z; b.span = s; b.group.position.set((s.l + s.r) / 2, 0, t.z);
-    Object.assign(b.spot, open ? { x: s.l - .5, z: t.z + 1.4, h: 1.4, r: 1.2, weak: true, label: '다리 이름판 보기' } : { x: s.l - .7, z: t.z, h: 2.3, r: 2.4, weak: false, label: '다리 공사 돕기' }, { run: () => onSpan(world.things.get(t.id) || t) }); return b;
+    b.side = side; b.t = t; b.x = t.x; b.z = t.z; b.span = s; b.group.position.set((s.l + s.r) / 2, s.y, t.z);
+    Object.assign(b.spot, open ? { x: s.l - .5, z: t.z + 1.4, h: 1.4, r: 1.2, weak: true, label: '다리 이름판 보기' } : { x: s.l - .7, z: t.z, h: 2.3, r: 2.4, weak: false, label: '다리 공사 돕기' }, { run: () => onSpan(world.things.get(t.id) || t) }); Object.assign(b.far, b.spot, { x: s.r + .7 }); return b;      /* far: 강 건너편에서도 공사를 도울 수 있어요 */
   }
 
   /* ---------- 전체 다시 놓기 ---------- */
@@ -105,40 +107,48 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
   }
   const big = (kind) => kind === 'house' || kind === 'site' || kind === 'bridge', over = (a, x, z, w, d) => Math.abs(a.x - x) < (a.w + w) / 2 - .05 && Math.abs(a.z - z) < (a.d + d) / 2 - .05;
   const block = (t, w, d, dz = 0) => colliders.push({ x: t.x, z: t.z + dz, hx: w, hz: d, a: 0 });
+  /* 다리는 물건이 있는 자리에도 놓을 수 있어요. 그래서 다 놓은 다리에서 건너가는 길을 막는 것은 비켜나요: 평소에는 안 보이고 부딪히지도 않고,
+     꾸미기를 켜면(editing) 다시 보여서 옮기거나 치울 수 있어요. 길을 막지 않는 것은 다리 바닥 높이에 올라서요 */
+  let editing = false;
+  const jams = (c) => { const s = Math.abs(Math.sin(c.a || 0)), q = Math.abs(Math.cos(c.a || 0)), ex = c.r || q * c.hx + s * c.hz, ez = c.r || s * c.hx + q * c.hz; return ground.spans.some((b) => Math.abs(c.z - b.z) < .55 + ez && c.x + ex > b.l - .35 && c.x - ex < b.r + .35); };
+  const floorAt = (x, z, low) => { const s = ground.spans.find((b) => Math.abs(z - b.z) < 1.2 && x > b.l && x < b.r); return s ? deckY(s, x) - .03 : low ? -.14 : 0; };
+  function edit(on) { if (on === editing) return; editing = on; if (ground.spans.length) sync(); }
   function sync() {
     const groups = new Map(), add = (key, item) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(item); }, moved = new Map(), live = new Set(), alive = new Set(), fresh = [];
     colliders = []; spots = []; areas = []; trees = []; moving = []; ground.spans = [];
-    world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); });
+    world.things.forEach((t) => { if (t.ref) moved.set(t.ref, t); if (t.k === 'bridge' && t.data.paid >= BRIDGES[t.data.f].cost) ground.spans.push(spanAt(t.z, BRIDGES[t.data.f].rise)); });
     /* 바위, 긴 의자, 가로등처럼 처음부터 있던 물건. 크리스마스에는 가로등에 전구 줄이 걸려 있어서 처음 자리에 있어요 */
     land.fixtures.forEach((f) => {
-      f.still = XMAS && f.fix === 'lamp'; const m = f.still ? null : moved.get(f.id); f.thing = m || null; f.hidden = f.id === held || veiled.has(f.id); f.r = m ? m.r : 0; const [w, d, l] = footOf('decor', { i: f.id }, f.r);
-      f.x = m ? m.x : f.bx; f.z = m ? m.z : f.bz; f.ry = m ? -angleOf(m.r) : f.a; f.y = onSand(f.x, f.z) ? -.14 : 0; if (f.glow) { f.glow.position.set(f.x, 2.74, f.z + .3); f.glow.visible = !f.hidden; }
-      areas.push({ x: f.x, z: f.z, w, d, l, t: f }); if (f.wall && f.id !== held) colliders.push({ x: f.x, z: f.z, a: f.ry, ...f.wall });
+      f.still = XMAS && f.fix === 'lamp'; const m = f.still ? null : moved.get(f.id); f.thing = m || null; f.r = m ? m.r : 0; const [w, d, l] = footOf('decor', { i: f.id }, f.r);
+      f.x = m ? m.x : f.bx; f.z = m ? m.z : f.bz; f.ry = m ? -angleOf(m.r) : f.a; f.y = floorAt(f.x, f.z, onSand(f.x, f.z));
+      const wall = f.wall && { x: f.x, z: f.z, a: f.ry, ...f.wall }, off = !!wall && jams(wall); f.hidden = f.id === held || veiled.has(f.id) || off && !editing; if (f.glow) { f.glow.position.set(f.x, 2.74, f.z + .3); f.glow.visible = !f.hidden; }
+      areas.push({ x: f.x, z: f.z, w, d, l, t: f }); if (wall && f.id !== held && !off) colliders.push(wall);
     });
     land.trees.forEach((b) => { const m = moved.get(b.id); trees.push(tree(b.id, { kind: b.kind, full: b.s, ry: b.ry, x: m ? m.x : b.x, z: m ? m.z : b.z, at: 0, thing: m || null, base: b, own: true })); live.add(b.id); });
     world.things.forEach((t) => {
       if (t.k === 'decor' && t.ref) return;
-      const [w, d, l] = sizeOf(t.k, t.data), foot = footOf(t.k, t.data, t.r); if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: foot[0], d: foot[1], l, t });
+      const [w, d, l] = sizeOf(t.k, t.data), foot = footOf(t.k, t.data, t.r);
+      if (t.k === 'bridge') { const s = spanAt(t.z); areas.push({ x: (s.l + s.r) / 2, z: t.z, w: s.r - s.l, d: 2.4, l, t, span: true }); } else if (t.k !== 'tree') areas.push({ x: t.x, z: t.z, w: foot[0], d: foot[1], l, t });
       const at = { x: t.x, z: t.z, y: 0, ry: -angleOf(t.r) }, long = stretch(t.k, t.r), solid_ = (hx, hz) => colliders.push({ x: t.x, z: t.z, hx, hz, a: at.ry }), gone = t.id === held;
       if (t.k === 'tree') { if (!t.ref) { const id = `w${t.id}`; live.add(id); trees.push(tree(id, { kind: t.data.k, full: 1, ry: 0, x: t.x, z: t.z, at: t.data.at, thing: t, base: null, own: t.o === me.id })); } return; }
       if (t.k === 'bridge') {
-        alive.add(t.id); const b = render(t), s = b.span; b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); if (!t.temp) spots.push(b.spot);
-        if (b.size === 2) { ground.spans.push(s); colliders.push({ x: s.l - .55, z: t.z + 1.38, hx: .5, hz: .08, a: 0 }); } else colliders.push({ x: s.l - .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.r + .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.l - .52, z: t.z - 1.4, hx: 1.2, hz: .08, a: 0 });
+        alive.add(t.id); const b = render(t), s = b.span; b.hide = gone; if (gone) return; if (b.fresh) fresh.push(b); if (!t.temp) spots.push(b.spot, ...(b.size === 2 ? [] : [b.far]));
+        if (b.size === 2) { colliders.push({ x: s.l - .55, z: t.z + 1.38, hx: .5, hz: .08, a: 0 }); } else colliders.push({ x: s.l - .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: s.r + .32, z: t.z, hx: .08, hz: 1.1, a: 0 }, { x: b.side < 0 ? s.r + .52 : s.l - .52, z: t.z - 1.4, hx: 1.2, hz: .08, a: 0 });
         return;
       }
       if (t.k === 'house' || t.k === 'site') { alive.add(t.id); const b = render(t); b.hide = gone || veiled.has(t.id); if (gone) return; if (b.fresh) fresh.push(b); spots.push(b.spot); if (t.k === 'house') { spots.push(b.mail); block(t, [1.15, 1.6, 2][t.data.lv], [1, 1.15, 1.35][t.data.lv], -.55); } else if (b.size === 2) block(t, t.data.f === 'cafe' ? 2.25 : t.data.f === 'aquarium' ? 3.45 : 3.15, t.data.f === 'cafe' ? 1.45 : 1.8, -.9); else block(t, 1.4, .15, .5); return; }
       if (gone) return;
       if (t.k === 'path') { add(`path:${t.data.s}`, at); return; }
       const add_ = veiled.has(t.id) ? () => {} : add;
-      if (t.k === 'flower') { add_(`flower:${t.data.i}`, at); return; }
+      if (t.k === 'flower') { at.y = floorAt(t.x, t.z); if (editing || !jams({ x: t.x, z: t.z, r: .15 })) add_(`flower:${t.data.i}`, at); return; }
       if (t.k === 'field') {
         const c = cropOf(t.data); add(`field:${t.data.w ? 1 : 0}`, at); if (c) { add(`crop:${t.data.c}:${c.stage}`, { ...at, y: .02, s: c.rich ? 1.25 : 1 }); if (c.rich) add('bounty', at); if (c.gone) add('thief', at); } t.shown = c ? c.stage : -1;
         if (t.temp) return; const mine = t.o === me.id; spots.push({ x: t.x, z: t.z, h: c && c.stage ? 1.2 : .7, r: 1.35, label: c ? (c.ripe ? (mine ? `${c.rich ? '풍작! ' : ''}${ITEMS[t.data.c].name} 거두기` : c.steal ? `${c.rich ? '풍작! ' : ''}${ITEMS[t.data.c].name} 서리하기` : '밭 구경하기') : t.data.w ? '밭 살펴보기' : '물 주기') : mine ? '씨앗 심기' : '빈 밭 보기', run: () => onField(world.things.get(t.id)) }); return;
       }
-      if (t.k === 'fence') { add_(`fence:${t.data.s}`, { ...at, sx: long }); solid_(.5 * long, .05); colliders[colliders.length - 1].wall = true; return; }
-      const sand = terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'; add_(`decor:${t.data.i}`, { ...at, y: sand ? -.14 : 0 }); if (l) solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26));
+      if (t.k === 'fence') { at.y = floorAt(t.x, t.z); solid_(.5 * long, .05); const c = colliders[colliders.length - 1]; c.wall = true; if (jams(c)) { colliders.pop(); if (!editing) return; } add_(`fence:${t.data.s}`, { ...at, sx: long }); return; }
+      const y = floorAt(t.x, t.z, terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'); if (l) { solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26)); if (jams(colliders[colliders.length - 1])) { colliders.pop(); if (!editing) return; } } add_(`decor:${t.data.i}`, { ...at, y });
       /* 명품: 움직이는 부분을 그리고, 다가가면 타거나 써 볼 수 있어요 */
-      const it = ITEMS[t.data.i]; if (!it || !it.lux) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y: sand ? -.14 : 0, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
+      const it = ITEMS[t.data.i]; if (!it || !it.lux) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
       if (it.use && !t.temp) spots.push({ x: t.x, z: t.z, h: Math.min(it.tall || 1.4, 2.8), r: .9 + Math.max(w, d) / 2, label: `${it.name} ${it.use[0]}`, run: () => onUse(lux) });
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
@@ -148,7 +158,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
     trees.forEach((t) => { grow(t); if (t.id === held) { areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); return; } if (!veiled.has(t.id)) { if (t.stage === 0) add('sapling', t); else add(t.kind === 'pine' ? 'pine' : `leafy:${t.kind}`, t); if (t.kind !== 'pine') add(`fruit:${t.kind}`, t.fruit); } if (t.stage) colliders.push({ x: t.x, z: t.z, r: .26 * t.s }); areas.push({ x: t.x, z: t.z, w: 1.5, d: 1.5, l: 1, tree: t }); });
     builds.forEach((b, id) => { if (!alive.has(id)) { drop(b.group); builds.delete(id); } });
     /* 놓은 것 밑의 풀과 꽃은 숨겨요 */
-    land.grass.forEach((g) => { g.hidden = areas.some((a) => !a.tree && Math.abs(g.x - a.x) < a.w / 2 + .1 && Math.abs(g.z - a.z) < a.d / 2 + .1); });
+    land.grass.forEach((g) => { g.hidden = areas.some((a) => !a.tree && Math.abs(g.x - a.x) < a.w / 2 + (a.span ? .85 : .1) && Math.abs(g.z - a.z) < a.d / 2 + .1); });
     fill(groups); renderBoard(); return fresh;
   }
   /* 시간이 지나 모양이 바뀐 밭이나 나무가 있으면 다시 놓아요 */
@@ -158,22 +168,32 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
   }
 
   /* ---------- 놓아도 되는지: 칸마다 살펴보고, 안 되면 까닭도 알려줘요 ---------- */
+  /* 다리는 바닥재처럼 울타리, 장식, 밭, 길, 나무와 겹쳐도 놓여요. 양쪽 끝이 땅에 닿고, 건물과 다른 다리만 피하면 돼요 */
+  function spanTest(z, self) {
+    const s = spanAt(z), len = s.r - s.l, x = (s.l + s.r) / 2, w = len + 1, d = 2.4, cells = [], others = areas.filter((a) => a.span && !(self && a.t.id === self.id));
+    const why = [s.l - .6, s.r + .6].some((q) => [-1, 0, 1].some((e) => !walkable(q, z + e))) ? '다리가 닿을 땅이 없어요' : [PLACE.bridge.z, ...others.map((a) => a.z)].some((q) => Math.abs(q - z) < SPANS.gap) ? '다른 다리와 너무 가까워요'
+      : areas.some((a) => !a.tree && ['house', 'site'].includes(a.t.k) && over(a, x, z, w, d)) || land.colliders.some((c) => over({ x: c.x, z: c.z, w: 2 * (c.r || c.hx), d: 2 * (c.r || c.hz) }, x, z, w, d)) ? '건물과 겹쳐요' : '';
+    const nx = Math.round(w / .5), nz = 5; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) cells.push([x - w / 2 + (i + .5) * w / nx, z - d / 2 + (j + .5) * d / nz, w / nx, d / nz, !why]);
+    return { ok: !why, why, cells, trees: why ? [] : roster.filter((t) => over({ x, z, w: len, d }, t.x, t.z, 1.5, 1.5)), span: { x, len, y: s.y } };
+  }
+  /* 다리 위에는 길 말고는 새로 놓을 수 없어요. 집과 시설은 다리 앞도 비워 둬요. 예전 다리(r 0)는 서버가 아는 자리만큼 비워요 */
+  const zone = (a, kind) => (!a.span ? a : a.t.r ? { ...a, w: a.w + (big(kind) ? 1.8 : 0) } : { ...a, x: a.t.x, w: 9, d: 3 });
   function test(kind, data, x, z, r, self) {
+    if (kind === 'bridge') return spanTest(z, self);
     const soil = kind === 'decor' && fixtureOf(data.i) ? 'fixture' : kind, [w, d, l] = footOf(kind, data, r), cells = []; let why = '';
     const pull = big(kind) ? roster.filter((t) => over({ x, z, w, d }, t.x, t.z, 1.5, 1.5)) : [];
-    const near = areas.filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && !apart(kind, a.tree ? 'tree' : a.t.k) && over(a, x, z, w, d));
+    const near = areas.map((a) => zone(a, kind)).filter((a) => !(self && (a.tree || a.t).id === self.id) && !(a.tree && big(kind)) && (a.l === l || a.l === 2 || l === 2) && !apart(kind, a.tree ? 'tree' : a.t.k) && over(a, x, z, w, d));
     const nx = Math.max(1, Math.round(w / .5)), nz = Math.max(1, Math.round(d / .5)), sx = w / nx, sz = d / nz;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-      const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, bad = terrain(cx, cz, soil) || (near.some((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06) ? '다른 것과 겹쳐요' : '');
+      const cx = x - w / 2 + (i + .5) * sx, cz = z - d / 2 + (j + .5) * sz, hit = near.find((a) => Math.abs(a.x - cx) < (a.w + sx) / 2 - .06 && Math.abs(a.z - cz) < (a.d + sz) / 2 - .06), bad = terrain(cx, cz, soil) || (hit ? (hit.span ? '다리 앞은 비워 주세요' : '다른 것과 겹쳐요') : '');
       if (bad && !why) why = bad; cells.push([cx, cz, sx, sz, !bad]);
     }
-    /* 다리끼리는 조금 떨어뜨려요 */
-    if (kind === 'bridge' && !why && [PLACE.bridge.z, ...areas.filter((a) => !a.tree && a.t.k === 'bridge' && !(self && a.t.id === self.id)).map((a) => a.z)].some((q) => Math.abs(q - z) < SPANS.gap)) { why = '다른 다리와 너무 가까워요'; cells.forEach((c) => { c[4] = false; }); }
     if (near.length && !why) { why = '다른 것과 겹쳐요'; cells.forEach((c) => { c[4] = false; }); }
     return { ok: !why, why, cells, trees: why ? [] : pull };
   }
   function at(x, z) {
-    const list = areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => b.l - a.l || a.w * a.d - b.w * b.d);
+    const rank = (a) => (a.span ? .5 : a.l);      /* 다리와 겹친 것은 그것부터, 길은 다리 다음에 */
+    const list = areas.filter((a) => Math.abs(a.x - x) < Math.max(a.w, .7) / 2 + .1 && Math.abs(a.z - z) < Math.max(a.d, .7) / 2 + .1).sort((a, b) => rank(b) - rank(a) || a.w * a.d - b.w * b.d);
     /* 울타리가 밭이나 길과 같이 있으면: 울타리 바로 위를 눌렀을 때만 울타리 */
     const off = (a) => { const q = angleOf(a.t.r); return Math.abs((a.x - x) * Math.sin(q) - (a.z - z) * Math.cos(q)); }, fence = list.filter((a) => !a.tree && a.t.k === 'fence').sort((a, b) => off(a) - off(b))[0], ground = list.find((a) => !a.tree && apart('fence', a.t.k));
     return fence && ground ? (off(fence) < .22 ? fence : ground) : fence && list[0].t && list[0].t.k === 'fence' ? fence : list[0];
@@ -213,7 +233,7 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
   const boardSpot = { x: B.x, z: B.z + .9, h: 3, r: 2.1, label: '게시판 보기', run: onBoard };
 
   return {
-    sync, tick, test, at, covered, hides, hold, wear, duck, veil, lift, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
+    sync, tick, test, at, covered, hides, hold, wear, edit, duck, veil, lift, get trees() { return trees; }, get colliders() { return colliders; }, get spots() { return [boardSpot, ...spots, ...trees.map((t) => t.spot)]; }, get areas() { return areas; },
     frame(dt, view, clock) {
       turn(view, clock);
       builds.forEach((b) => { b.group.visible = !b.hide && Math.abs(b.x - view.x) < view.half + 5 && b.z < view.near && b.z > view.far; if (b.pop > 0) { b.pop = Math.max(0, b.pop - dt * 1.4); const t = 1 - b.pop; b.group.scale.y = Math.max(.05, 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2)); } });

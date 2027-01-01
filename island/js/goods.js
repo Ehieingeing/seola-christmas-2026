@@ -131,6 +131,15 @@ export const FURNITURE = {
     crystalcave: { name: '수정 동굴 조각', w: 2, d: 1.5, event: 1, use: ['두드리기', '팅~ 맑은 소리가 울려요', 'wish'], note: '수정 섬에서 떼어 온 게 아니라 떨어져 있던 거예요.' },
     pearlchair: { name: '진주 조개 의자', w: 2, d: 1.5, event: 1, use: ['앉아 보기', '인어가 된 기분이에요!', 'royal'], note: '산호 섬의 파도가 밀어다 줬어요.' },
     giantsunflower: { name: '웃는 해바라기', tall: 2.4, event: 1, use: ['인사하기', '해바라기가 고개를 끄덕였어요', 'love'], note: '꽃 섬에서 제일 크게 웃던 꽃이에요.' }
+  }),
+  /* ---------- 바다 나라에서 받는 보물 (seastory.js의 GIFTS) ---------- */
+  ...G('prop', {
+    corallamp: { name: '산호 가로등', tall: 2.8, event: 1, use: ['불 밝히기', '진주가 반짝! 바닷속처럼 은은해요', 'spark'], note: '용왕님의 첫 번째 선물이에요. 진주가 밤길을 밝혀 줘요.' },
+    seaweedpot: { name: '춤추는 해초 화분', event: 1, use: ['같이 춤추기', '흔들흔들... 물 밖에서도 춤을 춰요', 'tune'], note: '물 대신 박수를 주면 잘 자라요.' },
+    turtlecushion: { name: '별주부 방석', w: 1.5, d: 1.5, event: 1, use: ['업혀 보기', '"꽉 잡게나!" 하는 목소리가 들리는 것 같아요', 'bubble'], note: '등딱지인데 폭신해요. 별주부는 모르는 척해 줬어요.' },
+    palacemini: { name: '용궁 모형', w: 2.5, d: 2, tall: 1.6, event: 1, use: ['들여다보기', '창문 안에서 누가 손을 흔들었어요', 'royal'], note: '기와 한 장까지 똑같아요. 안에서는 아직도 밥이 짜대요.' },
+    dragonthrone: { name: '용왕님의 옥좌', w: 2.5, d: 2, tall: 2.4, event: 1, use: ['앉아 보기', '"여봐라! 오늘 간은 어떠하냐?"', 'royal'], note: '용왕님이 새 의자를 들이면서 물려주셨어요.' },
+    kettlehouse: { name: '물컹이네 주전자 집', w: 2, d: 1.5, tall: 1.8, event: 1, use: ['똑똑 두드리기', '"가위, 바위..." 안에서 소리가 들려요', 'steam'], note: '바다 나라 구석에 사는 비밀 이웃이 준 선물이에요.' }
   })
 };
 /* 처음부터 있던 가구가 도감과 상점에서 들어갈 묶음 */
@@ -257,10 +266,12 @@ export const STYLE = {
   cattoy: { name: '깃털 낚싯대', kind: 'wear', slot: 'hand', size: 1.3, event: 1, note: '흔들면 치즈가 어디서든 달려온다냥.' },
   woolcap: { name: '몽글몽글 털모자', kind: 'wear', slot: 'head', size: 1.3, dy: .06, event: 1, note: '몽글이 직접 깎은 털로 떴어요. 메에~' },
   icecream: { name: '아이스크림', kind: 'wear', slot: 'hand', size: .95, cost: 90, note: '종이라서 안 녹아요.' },
-  magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' }
+  magicwand: { name: '별 요술봉', kind: 'wear', slot: 'hand', size: 1.05, cost: 200, note: '휘두르면 별가루가 날려요. 마음속에서요.' },
+  dragonhorn: { name: '용뿔 머리띠', kind: 'wear', slot: 'head', size: 1.35, dy: .14, event: 1, note: '용왕님께 요리를 열두 번 드리고 받았어요. 간이 딱 맞는 사람의 표시예요.' }
 };
 export const SNACK = {
   hotteok: { name: '호떡', kind: 'food', price: 25, cost: 50, note: '꿀이 흘러요. 조심조심!' },
   cottoncandy: { name: '솜사탕', kind: 'food', price: 30, cost: 60, note: '구름을 한 입 먹는 맛이에요.' },
-  tteokbokki: { name: '떡볶이', kind: 'food', price: 45, cost: 80, note: '매워요! 그런데 자꾸 손이 가요.' }
+  tteokbokki: { name: '떡볶이', kind: 'food', price: 45, cost: 80, note: '매워요! 그런데 자꾸 손이 가요.' },
+  conchbread: { name: '소라빵', kind: 'food', price: 40, note: '바다 나라 빵빵이네 빵집에서만 팔아요. 소라는 안 들어갔어요.' }
 };

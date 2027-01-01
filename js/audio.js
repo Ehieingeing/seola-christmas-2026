@@ -17,7 +17,7 @@ const readPref = () => { try { return localStorage.getItem(PREF); } catch { retu
 const writePref = (v) => { try { localStorage.setItem(PREF, v); } catch { /* 저장이 막힌 브라우저 */ } };
 
 export function createAudio(onChange, tune) {
-  const TUNE = tune ? parse(tune) : VILLAGE_TUNE;
+  const HOME = tune ? parse(tune) : VILLAGE_TUNE; let TUNE = HOME;
   let engine = null, ctx = null, musicOut, fxOut, noise, timer = 0, index = 0, nextAt = 0, on = false;
   function setup() {
     if (ctx) return true;
@@ -78,6 +78,8 @@ export function createAudio(onChange, tune) {
     autoStart() { if (readPref() !== 'off') play(); },
     toggle() { if (on) { stop(); writePref('off'); } else { play(); writePref('on'); } },
     rain(v) { if (v !== wetness) { wetness = v; pour(); } },
+    /* 다른 곳에 가면 그곳 노래로 바꿔요 (비우면 원래 노래) */
+    song(text) { TUNE = text ? parse(text) : HOME; index = 0; if (on) nextAt = ctx.currentTime + .6; },
     birthday() { if (on) { index = carol.length; nextAt = ctx.currentTime + .4; } },
     blip: fx((t, pitch) => tone(fxOut, pitch * (.9 + Math.random() * .3), t, .16, .07, 'triangle', .92)),
     step: fx((t, ice) => hiss(ice ? 3800 : 1500, .06, .07, t, .7)),
@@ -100,6 +102,7 @@ export function createAudio(onChange, tune) {
     }),
     planeStop() { if (engine) { try { engine.o.stop(); engine.l.stop(); } catch { /* 이미 멈춤 */ } engine = null; } },
     splash: fx((t) => { hiss(1300, .5, .9, t, .4); hiss(2600, .3, .6, t + .08, .5); }),
+    bubble: fx((t) => { for (let i = 0; i < 3; i++) tone(fxOut, 300 + Math.random() * 260, t + i * .09, .12, .13, 'sine', 1.9); }),
     /* 종이섬: 동전, 낚시찌, 입질, 바위 두드리기 */
     coin: fx((t) => [1319, 1760].forEach((f, i) => tone(fxOut, f, t + i * .07, .2, .28, 'triangle'))),
     nibble: fx((t) => tone(fxOut, 520, t, .16, .09, 'sine', .7)),

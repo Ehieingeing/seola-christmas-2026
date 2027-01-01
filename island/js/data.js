@@ -156,12 +156,14 @@ export const nextTurn = (r) => (r > 3 ? (r - 3) % 4 : r + 4);
 export const stretch = (kind, r) => (kind === 'fence' && r > 3 ? Math.SQRT2 : 1);
 /* 돌려 놓았을 때 차지하는 칸 [가로, 세로, 층]. 비스듬하면 가로세로의 가운데 크기 네모로 재요 */
 export function footOf(kind, data, r = 0) {
+  if (kind === 'bridge') return [r ? 2 : 9, 3, 2];
   const [w, d, l] = sizeOf(kind, data); if (l === 3) return [w, d, l]; if (r > 3) { const s = kind === 'fence' ? .8 : (w + d) / 2; return [s, s, l]; } return r % 2 ? [d, w, l] : [w, d, l];
 }
 export function sizeOf(kind, data = {}) {
   if (kind === 'house') return [4.5, 4, 2];
   if (kind === 'site') return [TOWN[data.f].w, TOWN[data.f].d, 2];
-  if (kind === 'bridge') return [9, 3, 2];        /* 강을 건너는 다리와 양쪽 앞자리 */
+  /* 다리는 바닥재처럼 다른 것과 겹쳐도 놓여서, 서버에는 강물 위의 자리만 알려요. r이 0이면 양쪽 앞자리까지 차지하던 예전 다리예요 (다리는 돌리지 않아서 r을 표시로 써요) */
+  if (kind === 'bridge') return [2, 3, 2];
   if (kind === 'tree') return [1.5, 1.5, 1];
   if (kind === 'decor') { const i = ITEMS[data.i], f = i ? null : fixtureOf(data.i); if (f) return [f.w, f.d, 1]; return i.wall ? [i.w || 1, .5, 3] : [i.w || 1, i.d || 1, i.flat ? 0 : 1]; }      /* 층 3은 집 안의 벽 */
   if (kind === 'fence') return [.8, .2, 1];        /* 모서리에서 만날 수 있게 조금 작게 재요 */

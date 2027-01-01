@@ -46,17 +46,17 @@ const SHAPE = {
   }
 };
 /* 양쪽 땅에 닿는 짧은 발판 */
-const mat = (k, len, c) => [-1, 1].forEach((q) => k.sheet(rect(.9, 2.2, 0, -1.1), c, { t: .03, p: [q * (len / 2 + .3), .025, 0], r: [-HALF, 0, 0], ...C }));
+const mat = (k, len, c, dip) => [-1, 1].forEach((q, i) => k.sheet(rect(.9, 2.2, 0, -1.1), c, { t: .03, p: [q * (len / 2 + .3), .025 + dip[i], 0], r: [-HALF, 0, 0], ...C }));
 
 /* 다 놓은 다리 */
-export function bridgeKit(f, len) { const k = new Kit(); mat(k, len, '#E9D2A0'); SHAPE[f](k, len, 1); const x = -len / 2 - .55; k.cyl(.055, .07, .9, PAPER.bark, { p: [x, .45, 1.32], n: 7, ...K }).sheet(rect(1.16, .5), PAPER.kraft, { t: .07, p: [x, .62, 1.38], ...K }).sheet(rect(1.04, .39), '#FFF8E6', { t: .04, p: [x, .675, 1.43], wobble: 0 }); return k; }
-/* 공사 중인 다리: q는 모인 정도(0~1) */
-export function workKit(f, len, q) {
-  const k = new Kit(), x = -len / 2 - .42, to = Math.floor(q * .86 * 20) / 20; mat(k, len, '#E9D2A0'); if (to > .04) SHAPE[f](k, len, to); else piles(k, len, .1, '#B98A55');
+export function bridgeKit(f, len, dip = [0, 0]) { const k = new Kit(); mat(k, len, '#E9D2A0', dip); SHAPE[f](k, len, 1); const x = -len / 2 - .55; k.cyl(.055, .07, 1.1, PAPER.bark, { p: [x, .35, 1.32], n: 7, ...K }).sheet(rect(1.16, .5), PAPER.kraft, { t: .07, p: [x, .62, 1.38], ...K }).sheet(rect(1.04, .39), '#FFF8E6', { t: .04, p: [x, .675, 1.43], wobble: 0 }); return k; }
+/* 공사 중인 다리: q는 모인 정도(0~1) · m: 팻말을 세우는 쪽 (1 왼쪽, -1 오른쪽) */
+export function workKit(f, len, q, dip = [0, 0], m = 1) {
+  const k = new Kit(), x = -len / 2 - .42, to = Math.floor(q * .86 * 20) / 20; mat(k, len, '#E9D2A0', dip); if (to > .04) SHAPE[f](k, len, to); else piles(k, len, .1, '#B98A55');
   /* 막아 둔 울짱 */
-  [-1, 1].forEach((s) => { const a = s < 0 ? x + .1 : len / 2 + .32; [-1.05, 1.05].forEach((z) => k.cyl(.07, .09, .85, PAPER.bark, { p: [a, .42, z], n: 7, ...K })); k.box(.08, .28, 2.3, '#FFCF33', { p: [a, .62, 0] }); [-.8, -.27, .27, .8].forEach((z) => k.push([a + .045, .62, z], [0, HALF, 0]).sheet([[-.13, -.13], [.03, -.13], [.13, .13], [-.03, .13]], '#3B2A1E', { t: .02, wobble: 0 }).pop()); });
+  [-1, 1].forEach((s) => { const a = s < 0 ? x + .1 : len / 2 + .32; [-1.05, 1.05].forEach((z) => k.cyl(.07, .09, 1.05, PAPER.bark, { p: [a, .32, z], n: 7, ...K })); k.box(.08, .28, 2.3, '#FFCF33', { p: [a, .62, 0] }); [-.8, -.27, .27, .8].forEach((z) => k.push([a + .045, .62, z], [0, HALF, 0]).sheet([[-.13, -.13], [.03, -.13], [.13, .13], [-.03, .13]], '#3B2A1E', { t: .02, wobble: 0 }).pop()); });
   /* 팻말, 쌓아 둔 나무, 고깔 */
-  [-1.1, 1.1].forEach((d) => k.cyl(.06, .08, 1.7, PAPER.bark, { p: [x - .1 + d, .85, -1.4], n: 7, ...K })); k.sheet(rect(2.75, 1.05), PAPER.kraft, { t: .08, p: [x - .1, 1.02, -1.34], ...K }).sheet(rect(2.6, .9), '#FFF8E6', { t: .05, p: [x - .1, 1.09, -1.28] });
-  [0, 1, 2].forEach((i) => k.box(1.3, .12, .26, i % 2 ? '#D9AC73' : '#E3B982', { p: [len / 2 + .75, .08 + i * .12, 1.05], r: [0, .14 * i, 0], ...K })); [[x - .35, 1.25], [len / 2 + .8, -1.1]].forEach(([a, z]) => k.cone(.2, .5, PAPER.orange, { p: [a, 0, z], n: 8, fold: .97 }));
-  return { k, sign: [x - .1, -1.22] };
+  [-1.1, 1.1].forEach((d) => k.cyl(.06, .08, 1.9, PAPER.bark, { p: [m * (x - .1) + d, .75, -1.4], n: 7, ...K })); k.sheet(rect(2.75, 1.05), PAPER.kraft, { t: .08, p: [m * (x - .1), 1.02, -1.34], ...K }).sheet(rect(2.6, .9), '#FFF8E6', { t: .05, p: [m * (x - .1), 1.09, -1.28] });
+  [0, 1, 2].forEach((i) => k.box(1.3, .12, .26, i % 2 ? '#D9AC73' : '#E3B982', { p: [m * (len / 2 + .75), .08 + i * .12, 1.05], r: [0, .14 * i, 0], ...K })); [[x - .35, 1.25], [len / 2 + .8, -1.1]].forEach(([a, z]) => k.cone(.2, .5, PAPER.orange, { p: [m * a, 0, z], n: 8, fold: .97 }));
+  return { k, sign: [m * (x - .1), -1.22] };
 }
