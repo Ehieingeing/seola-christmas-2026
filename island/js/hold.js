@@ -35,12 +35,12 @@ export function createHold({ audio, pick, acts, begin, ready, mark, onOpen }) {
     const r = box.getBoundingClientRect(), w = innerWidth, top = y - r.height - 34; box.style.left = `${Math.max(10, Math.min(w - r.width - 10, x - r.width / 2))}px`; box.style.top = `${top > 64 ? top : Math.max(10, Math.min(innerHeight - r.height - 12, y + 40))}px`;
   }
   function draw({ p, h }) {
-    const n = nameOf(h), list = [], own = h.spot || h.fix, by = h.spot ? h.thing : h.fix ? null : h, mine = p.inside || (own ? true : h.o === me.id), go = (fn) => () => { close(); if (ready()) fn(); };
+    const n = nameOf(h), list = [], own = h.spot || h.fix, by = h.spot ? h.thing : h.fix ? null : h, mine = p.inside || (h.spot ? h.own : h.fix ? true : h.o === me.id), sure = async (turn) => !p.sure || await p.sure.ask(h, turn), go = (fn) => () => { close(); if (ready()) fn(); };
     acts(p, h).forEach(([label, fn]) => list.push(button(label, 'plain', () => { close(); fn(); })));
-    if (p.canMove(h)) list.unshift(button(h.k === 'house' ? '이사하기' : '옮기기', 'green', go(() => begin(p, h))));
-    if (p.turns(h) && p.canMove(h)) list.splice(1, 0, button('돌리기', 'plain', async () => { if (!ready()) { close(); return; } box.classList.add('waiting'); const q = await p.spin(h); box.classList.remove('waiting'); if (q) offer(p, `${n.name} 방향을 돌렸어요`); if (on) { if (q) { draw({ p, h: q }); } else close(); } }));
+    if (p.canMove(h)) list.unshift(button(h.k === 'house' ? '이사하기' : '옮기기', 'green', go(async () => { if (await sure()) begin(p, h); })));
+    if (p.turns(h) && p.canMove(h)) list.splice(1, 0, button('돌리기', 'plain', async () => { if (!ready()) { close(); return; } if (!await sure(true)) return; box.classList.add('waiting'); const q = await p.spin(h); box.classList.remove('waiting'); if (q) offer(p, `${n.name} 방향을 돌렸어요`); if (on) { if (q) { draw({ p, h: q }); } else close(); } }));
     if (p.canErase(h)) list.push(button(p.keeps(h) ? '가방에 넣기' : '치우기', 'plain', go(async () => { audio.paper(); if (await p.erase(h)) offer(p, `${n.name}: ${p.keeps(h) ? '가방에 넣었어요' : '치웠어요'}`); })));
-    const note = h.fix || h.base ? '처음부터 섬에 있던 거예요' : mine ? (h.k === 'house' ? '' : p.inside ? '' : list.length ? '내가 놓은 거예요' : p.whyNot(h)) : h.k === 'site' || h.k === 'bridge' ? `${by.n}님이 자리를 골랐어요` : h.k === 'house' ? '' : `${by ? by.n : '친구'}님이 ${h.spot || h.k === 'flower' ? '심었어요' : '놓았어요'}`;
+    const moved = h.fix || h.base ? h.thing : null, note = h.fix || h.base ? `처음부터 섬에 있던 거예요${moved && moved.o !== me.id ? `. ${moved.n}님이 옮겨 놓았어요` : ''}` : mine ? (h.k === 'house' ? '' : p.inside ? '' : list.length ? '내가 놓은 거예요' : p.whyNot(h)) : h.k === 'site' || h.k === 'bridge' ? `${by.n}님이 자리를 골랐어요` : h.k === 'house' ? '' : `${by ? by.n : '친구'}님이 ${h.spot || h.k === 'flower' ? '심었어요' : '놓았어요'}`;
     const art = n.icon ? icon(n.icon, 40) : null, text = document.createElement('div'), b = document.createElement('b'), s = document.createElement('p'), row = document.createElement('div'), head = document.createElement('div'); b.id = 'holdName'; b.textContent = n.name; s.textContent = note; text.append(b, ...(note ? [s] : [])); head.className = 'hold-top'; head.append(...(art ? [art] : []), text); row.className = 'btns'; row.append(...list); box.replaceChildren(head, ...(list.length ? [row] : []));
   }
 

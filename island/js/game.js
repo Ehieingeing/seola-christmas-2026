@@ -38,6 +38,7 @@ import { gulp, spout } from './gulp.js';
 import { createBuild } from './build.js';
 import { createHold, nameOf as nameOfThing } from './hold.js';
 import { createPlaces, failText } from './places.js';
+import { createSure } from './sure.js';
 import { createMill } from './mill.js';
 import { createContest, buildBooth } from './contest.js';
 import { createTurnip } from './turnip.js';
@@ -974,7 +975,7 @@ async function start() {
   });
 
   const town = createTown({ scene, land, onHome: homeTalk, onSite: siteTalk, onSpan: spanTalk, onField: fieldWork, onShake: shakeTree, onBoard: () => panels.show('board'), onMail: (t) => panels.show('mail', t.o === me.id ? {} : { to: t.v }), onUse: useLux, viewDirty() { viewDirty = true; } });
-  const places = createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onSpan(f) { audio.fanfare(); tip(`${BRIDGES[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin} ${won(BRIDGES[f].cost)}개를 모으면 다리가 놓여요`, 5500); }, onWork() { drawGoal(); } });
+  const sure = createSure({ audio }), places = createPlaces({ sure, scene, town, tip, coins, audio, goalStep, onHouse, getRoom: () => room, onSite(f) { audio.fanfare(); tip(`${TOWN[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin}을 모으면 문을 열어요`, 5000); }, onSpan(f) { audio.fanfare(); tip(`${BRIDGES[f].name} 자리를 정했어요! 다 같이 ${ISLAND.coin} ${won(BRIDGES[f].cost)}개를 모으면 다리가 놓여요`, 5500); }, onWork() { drawGoal(); } });
   const build = createBuild({ audio, tip, groundAt, rayAt, project, eye: camera.position, mark: (x, z) => spotMark.show(x, z), onOpen() { release(); near = null; drawPrompt(); town.edit(true); guestroom.draw(); }, onClose() { places.townPlace.ask(''); drawPrompt(); town.edit(false); guestroom.draw(); canvasEl.focus({ preventScroll: true }); } });
   function openBuild(tab, first) {
     if (away) { audio.nibble(); tip('꾸미기는 종이섬에서 할 수 있어요'); return; }
@@ -1095,7 +1096,7 @@ async function start() {
   const stick = { on: false, x: 0, y: 0 }, touches = new Map(), ZOOM = { min: .58, max: 2.2 };
   const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   function release() { hold.close(); keys.clear(); goal = null; press = null; stick.on = false; stick.x = stick.y = 0; $('stick').classList.remove('on'); }
-  const free = () => mode === 'play' && !busy && !panels.open && !build.on;
+  const free = () => mode === 'play' && !busy && !panels.open && !build.on && !sure.on;
   /* 낚시 중이거나 물고기를 보고 있을 때는 어디를 눌러도 돼요 */
   function reel() {
     if (endCatch) { endCatch(); return true; }

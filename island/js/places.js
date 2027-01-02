@@ -23,23 +23,24 @@ export const newHome = () => ({ lv: 0, roof: Math.floor(Math.random() * 6), wall
 /* 시설은 섬 별이 늘수록 하나씩 더 열 수 있어요 */
 export const canFound = (f) => stars().stars >= (TOWN[f].stars || 1);
 
-export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, onSite, onSpan, onWork, getRoom }) {
+export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, onSite, onSpan, onWork, getRoom, sure }) {
   const addItem = addItem_, spend = spend_, pay = (t, sign) => { if (t.cost) coins(sign * t.cost); if (t.item) { if (sign < 0) spend(t.item); else addItem(t.item); } }, pay_ = pay;
   /* 공동 건물과 다리는 마을사무소에서 상담한 것만 새로 지어요 (ask에 적어 둔 것). 내가 잡은 자리를 옮기는 건 꾸미기에서도 돼요 */
   let asked = ''; const past = history(() => audio.nibble());
   /* 제자리에서 돌리기: 다음 각도부터 놓을 수 있는 쪽을 찾아요. 돌린 뒤의 모습을 돌려줘요 */
   const spin = (place, again) => async (h) => { const t = place.grab(h); for (let i = 0, r = h.r || 0; i < 7; i++) { r = nextTurn(r); if (place.test(t.kind, t.data, h.x, h.z, r, h).ok) return await place.put(t, h.x, h.z, r) ? again(h, r) : null; } audio.nibble(); tip('자리가 좁아서 돌릴 수 없어요. 조금 옮긴 다음 돌려 주세요'); return null; };
   const townPlace = {
-    past, turns: (h) => !h.spot && (!!h.fix || ['fence', 'decor'].includes(h.k)), keeps: (h) => !!h.spot || ['decor', 'flower'].includes(h.k), spin: (h) => spin(townPlace, (q) => (q.fix ? q : world.things.get(q.id)))(h),
+    sure, past, turns: (h) => !h.spot && (!!h.fix || ['fence', 'decor'].includes(h.k)), keeps: (h) => !!h.spot || ['decor', 'flower'].includes(h.k), spin: (h) => spin(townPlace, (q) => (q.fix ? q : world.things.get(q.id)))(h),
     ask(v) { asked = v || ''; }, homeHint: '공동 건물과 다리는 마을사무소 다람에게 상담하고 지어요.',
     inside: false, scene, limit: [38, 25], tabs: ['move', 'tree', 'farm', 'path', 'fence', 'decor', 'home'], test: town.test, snap: (kind, x, z) => (kind === 'bridge' ? [Math.round(riverX(z) * 100) / 100, z] : [x, z]), hold: (h) => town.hold(h), duck: (list) => town.duck(list), veil: (p, eye) => town.veil(p, eye),
     at(x, z) { const a = town.at(x, z); return a ? a.tree || a.t : null; },
     /* 눈에 보이는 키. 윗부분을 눌러도 고를 수 있게 (납작한 것은 0) */
     tall: (h) => (h.spot ? 2.9 * h.s : h.fix ? { rock: 1.1, lamp: 3.2, bench: 1.1, parasol: 2.5, castle: 1.1 }[h.fix] : { house: h.k === 'house' ? [2, 2.9, 4.4][h.data.lv] : 0, site: 2.6, decor: .9, fence: .7 }[h.k] || 0),
-    /* h.spot 은 나무, h.fix 는 처음부터 있던 물건(바위, 긴 의자, 가로등...), 나머지는 친구들이 놓은 것 */
-    canMove: (h) => (h.fix ? !h.still && !(h.thing && h.thing.temp) : h.spot ? h.own && !(h.thing && h.thing.temp) : h.o === me.id && !h.temp && !(h.k === 'bridge' && spanDone(h))),
+    /* h.spot 은 나무, h.fix 는 처음부터 있던 물건(바위, 긴 의자, 가로등...), 나머지는 친구들이 놓은 것.
+       나무와 처음부터 있던 물건은 누구나 옮겨요. 친구가 놓은 것이면 먼저 물어봐요 (sure.js) */
+    canMove: (h) => (h.fix ? !h.still && !(h.thing && h.thing.temp) : h.spot ? !(h.thing && h.thing.temp) : h.o === me.id && !h.temp && !(h.k === 'bridge' && spanDone(h))),
     canErase: (h) => (h.fix ? false : h.spot ? !h.base && h.own && !h.thing.temp : h.o === me.id && !h.temp && h.k !== 'house' && !(['site', 'bridge'].includes(h.k) && h.data.paid)),
-    whyNot(h) { if (h.fix) return h.still ? '크리스마스 전구가 걸려 있어서 지금은 옮길 수 없어요' : h.thing && h.thing.temp ? FAIL.wait : '처음부터 있던 물건은 치울 수 없고 옮길 수만 있어요'; const o = h.spot ? h.thing && h.thing.o : h.o, n = h.spot ? h.thing && h.thing.n : h.n; if (o && o !== me.id && !(h.spot && h.base)) return `${n}님이 놓은 거라 주인만 바꿀 수 있어요`; if ((h.spot ? h.thing : h).temp) return FAIL.wait; if (h.spot) return '처음부터 있던 나무는 치울 수 없고 옮길 수만 있어요'; if (h.k === 'bridge') return spanDone(h) ? '다 놓은 다리는 옮기거나 치울 수 없어요' : '솔방울이 모인 다리는 치울 수 없어요'; if (h.k === 'house') return '집은 치울 수 없고 옮길 수만 있어요'; if (h.k === 'site') return '솔방울이 모인 시설은 치울 수 없어요'; return FAIL.no; },
+    whyNot(h) { if (h.fix) return h.still ? '크리스마스 전구가 걸려 있어서 지금은 옮길 수 없어요' : h.thing && h.thing.temp ? FAIL.wait : '처음부터 있던 물건은 치울 수 없고 옮길 수만 있어요'; const o = h.spot ? h.thing && h.thing.o : h.o, n = h.spot ? h.thing && h.thing.n : h.n; if (o && o !== me.id && !(h.spot && h.base)) return h.spot ? `${n}님이 심은 나무라 주인만 치울 수 있어요. 옮기는 건 괜찮아요` : `${n}님이 놓은 거라 주인만 바꿀 수 있어요`; if ((h.spot ? h.thing : h).temp) return FAIL.wait; if (h.spot) return '처음부터 있던 나무는 치울 수 없고 옮길 수만 있어요'; if (h.k === 'bridge') return spanDone(h) ? '다 놓은 다리는 옮기거나 치울 수 없어요' : '솔방울이 모인 다리는 치울 수 없어요'; if (h.k === 'house') return '집은 치울 수 없고 옮길 수만 있어요'; if (h.k === 'site') return '솔방울이 모인 시설은 치울 수 없어요'; return FAIL.no; },
     grab: (h) => (h.fix ? { kind: 'decor', data: { i: h.id }, from: h, start: { x: h.x, z: h.z }, r: h.r } : h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.k === 'bridge' ? 0 : h.r }),
     houseTools() {
       const mine = myHouse(), out = []; if (save.kit || !mine) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
@@ -54,7 +55,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
       const uproot = () => { if (t.kind === 'bridge') { pulled.filter((q) => townPlace.canErase(q)).forEach((q) => townPlace.erase(q)); return; } pulled.filter((q) => !q.base).forEach((q) => addItem(`t-${q.kind}`)); };
       if (h) {
         /* 처음 옮길 때는 새로 적고, 다음부터는 그 기록을 고쳐요 */
-        const own = h.spot || h.fix, thing = own ? h.thing && world.things.get(h.thing.id) : world.things.get(h.id), was = { x: h.x, z: h.z, r: h.r || 0 }; if (!own && !thing) { tip(failText('no')); return false; }
+        const own = h.spot || h.fix, thing = own ? h.thing && world.things.get(h.thing.id) : world.things.get(h.id), was = { x: h.x, z: h.z, r: h.r || 0 }; if (!thing && !h.base && !h.fix) { tip(own ? '그사이 나무가 없어졌어요' : failText('no')); audio.nibble(); return false; }
         const res = await (thing ? moveThing(thing, x, z, r) : h.fix ? addThing('decor', { i: h.id }, x, z, r, h.id) : addThing('tree', { k: h.kind }, x, z, 0, h.id));
         if (res !== 'ok') { tip(failText(res)); audio.nibble(); return false; } audio.pick();
         if (!['house', 'site', 'bridge'].includes(t.kind)) past.add('있던 자리로 되돌렸어요', () => { const q = own ? [...world.things.values()].find((v) => (thing ? v.id === thing.id : v.ref === h.id)) : world.things.get(h.id); return q ? moveThing(q, was.x, was.z, was.r) : 'gone'; }); if (h.spot) goalStep('move'); uproot(); if (t.kind === 'house') onHouse(false); return true;

@@ -157,7 +157,10 @@ export function createBuild({ audio, tip, groundAt, rayAt, project, eye, mark, o
     if (t.item && countOf(t.item)) { laid = `${spot.x}|${spot.z}|${spot.r}`; check(); draw(); } else { const o = once; drop(); if (o && o.done) o.done('put'); }
   }
   function erase(t) { if (!t) return null; if (!place.canErase(t)) { audio.nibble(); tip(place.whyNot(t)); return null; } audio.paper(); const r = place.erase(t); if (on) { draw(); r.then(() => { if (on) drawUndo(); }); } return r; }
-  function grab(t) { if (!t) return; if (!place.canMove(t)) { audio.nibble(); tip(place.whyNot(t)); return; } audio.pop(); pick(place.grab(t)); }
+  function grab(t) { if (!t) return; if (!place.canMove(t)) { audio.nibble(); tip(place.whyNot(t)); return; }
+    /* 친구가 놓은 나무나 바위는 물어보고 집어요 */
+    if (place.sure && place.sure.needs(t)) { const p = place; p.sure.ask(t).then((ok) => { if (ok && on && place === p && p.canMove(t)) grab(t); }); return; }
+    audio.pop(); pick(place.grab(t)); }
 
   /* ---------- 손가락과 마우스 ---------- */
   const mouse = (e) => e.pointerType === 'mouse', within = (v, m) => Math.max(-m, Math.min(m, v));

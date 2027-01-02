@@ -89,7 +89,7 @@ const device = {
         uproot(op); w.things.push({ id: w.next++, k: op.kind, ref: op.ref, o: me.id, n: b.p_name, v: b.p_who, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d, l: op.l, data }); return 'ok';
       }
       if (!t) return 'no';
-      if (op.op === 'move' && (own || t.ref) && !(t.k === 'bridge' && t.data.paid >= BRIDGES[t.data.f].cost)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n); uproot(t); return 'ok'; }
+      if (op.op === 'move' && (own || t.ref || t.k === 'tree') && !(t.k === 'bridge' && t.data.paid >= BRIDGES[t.data.f].cost)) { const n = { ...t, x: op.x, z: op.z, r: op.r, w: op.w, d: op.d }; if (clash(n, t.id)) return 'taken'; Object.assign(t, n, t.ref ? { o: me.id, n: b.p_name, v: b.p_who } : {}); uproot(t); return 'ok'; }
       if (op.op === 'set' && own && t.k === 'house') { t.data = op.data; t.n = b.p_name; t.v = b.p_who; return 'ok'; }
       if (op.op === 'del' && own && !t.ref && t.k !== 'house' && !(['site', 'bridge'].includes(t.k) && t.data.paid)) { w.things = w.things.filter((q) => q !== t); return 'ok'; }
       if (op.op === 'sow' && own && t.k === 'field' && !t.data.c) { t.data = { c: op.c, at, g: Math.floor(Math.random() * 100) }; return 'ok'; }
