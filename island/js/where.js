@@ -2,7 +2,7 @@
 import { ITEMS, KINDS, RECIPES, CATCH, WATERS, WILD, MINERALS, FINDS, DIG_FOSSIL, RARITY, DINOS, BIRDS, SIGNS, MILL, CONTEST, CROPS, inSale, costOf, ISLAND } from './data.js';
 import { BUGS } from './relics.js';
 import { SEASON_NAME } from './season.js';
-import { WHEN, LIKES, fits, skyNow, seenSky, clockNow, forecast, kday, dowOf } from './weather.js';
+import { WHEN, LIKES, fits, skyNow, seenSky, clockNow, forecast, kday, dowOf, sunNow, timeText } from './weather.js';
 import { signsUp } from './stargaze.js';
 import { awake } from './birds.js';
 import { artDay } from './paintings.js';
@@ -26,6 +26,8 @@ function next(sky) {
   const all = forecast().flatMap((day, i) => day.map((q) => ({ ...q, i }))), from = all.findIndex((q) => q.now), hit = all.slice(from + 1).find((q) => q.sky === sky);
   return hit ? `다음 ${WHEN[sky].slice(0, 1)} 소식은 ${['오늘', '내일'][hit.i]} ${hit.name}` : `내일까지는 ${WHEN[sky].slice(0, 1)} 소식이 없어요`;
 }
+/* 밤은 진짜 해가 지고 뜨는 때를 따라요 */
+const night = () => { const s = sunNow(); return `밤 (해가 진 뒤부터 뜨기 전까지, 오늘은 ${timeText(s.set)}부터)`; }, daytime = () => { const s = sunNow(); return `낮 (오늘은 ${timeText(s.rise)}부터 ${timeText(s.set)}까지)`; };
 const to = (w) => `${w}${(w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를'}`;
 const SEA = { river: '강', pond: '연못', sea: '남쪽 바다', deep: '서쪽 끝 깊은 바다', reef: '동쪽 다리 건너 산호 바다' };
 const PRIZE = () => ({
@@ -38,7 +40,7 @@ const PRIZE = () => ({
 export function findHow(id) {
   const it = ITEMS[id], k = it.kind, sky = skyNow(), out = { how: [], when: [], rare: '', now: true, go: '', craft: false, open: false, more: '' };
   const say = (t, go) => { out.how.push(t); if (go && !out.go) out.go = go; };
-  const time = () => { if (it.when) { out.when.push(it.when === 'night' ? '밤 (저녁 6시부터 아침 6시까지)' : `${WHEN[it.when]}에만`); out.now = out.now && fits(it.when, sky); if (!out.now && (it.when === 'rain' || it.when === 'snow')) out.more = next(it.when); } else if (LIKES[id]) out.when.push(`언제나. ${WHEN[LIKES[id]]}에는 더 잘 나와요`); };
+  const time = () => { if (it.when) { out.when.push(it.when === 'night' ? night() : `${WHEN[it.when]}에만`); out.now = out.now && fits(it.when, sky); if (!out.now && (it.when === 'rain' || it.when === 'snow')) out.more = next(it.when); } else if (LIKES[id]) out.when.push(`언제나. ${WHEN[LIKES[id]]}에는 더 잘 나와요`); };
   if (RECIPES[id]) { out.craft = out.open = true; say(k === 'food' ? '만들기의 요리에서 직접 만들어요' : '만들기에서 직접 만들어요'); out.now = Object.entries(RECIPES[id]).every(([x, n]) => stockOf(x) >= n); return out; }
   if (it.limited === 2) { const s = world.sold[id], on = special().list.includes(id); out.open = true; say(s ? `온 섬에 하나뿐인 특별 리미티드예요. 벌써 ${s.n} 님이 주인이에요` : on ? `곰실 상점 특별전에서 ${special().last}까지 팔아요. ${ISLAND.coin} ${won(it.cost)}개예요` : '3일마다 바뀌는 곰실 상점 특별전에 나와요', s ? '' : 'shop'); out.now = !s && on && save.coins >= it.cost; return out; }
   if (it.limited) { const s = world.sold[id]; out.open = true; say(s ? `온 섬에 하나뿐인 리미티드예요. 벌써 ${s.n} 님이 주인이에요` : `곰실 상점의 리미티드예요. 온 섬에 하나뿐이고 ${ISLAND.coin} ${won(it.cost)}개예요`, s ? '' : 'shop'); out.now = !s && save.coins >= it.cost; return out; }
@@ -71,11 +73,11 @@ export function findHow(id) {
   if (k === 'bug') { say('풀밭 둘레를 돌아다녀요. 살금살금 다가가세요', 'bug'); out.rare = rank(inList(BUGS, id, RARITY)); time(); }
   if (k === 'bird') {
     const b = BIRDS[id]; say({ tree: '나무에 앉아 있어요. 살금살금 다가가서 가만히 지켜보세요', grass: '풀밭을 콩콩 걸어 다녀요. 살금살금 다가가서 가만히 지켜보세요', pond: '연못에 떠 있어요. 물가로 살금살금 다가가세요', beach: '바닷가 모래밭에 있어요. 살금살금 다가가세요' }[b.at], { pond: 'pond', beach: 'beach', grass: 'meadow' }[b.at] || '');
-    if (b.seasons) out.when.push(b.seasons.map((q) => SEASON_NAME[q]).join('·')); out.when.push(b.when === 'night' ? '밤 (저녁 6시부터 아침 6시까지)' : b.when ? `${WHEN[b.when]} 낮` : b.at === 'pond' || b.at === 'beach' ? '낮에도 밤에도' : '낮 (아침 6시부터 저녁 6시까지)');
+    if (b.seasons) out.when.push(b.seasons.map((q) => SEASON_NAME[q]).join('·')); out.when.push(b.when === 'night' ? night() : b.when ? `${WHEN[b.when]} 낮` : b.at === 'pond' || b.at === 'beach' ? '낮에도 밤에도' : daytime());
     out.rare = rank(b.luck / 30); out.now = awake(b, sky); if (b.when === 'snow' && sky.sky !== 'snow') out.more = next('snow');
   }
   if (k === 'sign') {
-    const s = SIGNS[id].season, all = Object.keys(SEASON_NAME), before = all[(all.indexOf(s) + 3) % 4], see = seenSky(); say('별빛 천문대의 망원경으로 별을 이어요', isOpen('observatory') ? 'observatory' : ''); out.when.push(`${SEASON_NAME[s]} 저녁, 또는 ${SEASON_NAME[before]} 자정부터 아침 6시까지. 맑은 밤에만`);
+    const s = SIGNS[id].season, all = Object.keys(SEASON_NAME), before = all[(all.indexOf(s) + 3) % 4], see = seenSky(); say('별빛 천문대의 망원경으로 별을 이어요', isOpen('observatory') ? 'observatory' : ''); out.when.push(`${SEASON_NAME[s]} 저녁, 또는 ${SEASON_NAME[before]} 자정부터 해가 뜨기 전까지. 맑은 밤에만`);
     const up = signsUp(see).includes(id) && see.night; out.now = up && see.sky === 'sunny' && isOpen('observatory'); if (!isOpen('observatory')) out.more = '천문대는 마을사무소에서 다 함께 지어요'; else if (up && see.sky !== 'sunny') out.more = '지금은 구름이 가렸어요. 폭죽을 쏘면 잠깐 하늘이 열려요';
   }
   if (k === 'flake') { say('들판에 떨어져 있어요', fits('snow', sky) ? 'flake' : ''); out.rare = rank(inList(WILD.flake.pick, id)); time(); }

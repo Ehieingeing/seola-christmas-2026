@@ -1,4 +1,5 @@
 /* 저장: 캐릭터마다 이 기기에 바로 저장해요. 서버에 올리고 이어받는 일은 sync.js가 해요 */
+import { CAST } from '../../js/config.js';
 import { BAG, BOX, ITEMS, inStash } from './data.js';
 
 const params = new URLSearchParams(location.search);
@@ -19,7 +20,7 @@ export const PASSBOOK = ['bank', 'bank:from', 'bank:till', 'bank:grown', 'bank:p
 export function trimCoins(s) { if (s.met[CUT]) return 0; const had = s.coins; s.met[CUT] = 1; s.coins = Math.floor(had / 3); return had; }
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
-export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, luck: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {} }, pet: null, title: '', box: [], pos: null, at: 0 });
+export const fresh = () => ({ v: 1, key: newKey(), name: '', stash: {}, wear: { head: null, hand: null }, visit: {}, boost: 0, luck: 0, who: null, coins: 0, bag: [], cap: BAG.start, rod: 0, shoes: 0, seen: {}, next: {}, wild: {}, met: { [CUT]: 1 }, goals: {}, count: {}, kit: 0, star: 1, errand: {}, mail: {}, mill: { best: 0, medal: 0, cup: 0, day: '', n: 0, got: {} }, study: { done: {}, all: 0, day: '', best: 0 }, contest: { day: '', best: {}, sent: 0, done: 0, top: {}, gift: {}, cup: {}, got: {}, wins: {} }, pet: null, title: '', box: [], pos: null, at: 0 });
 /* 저장한 내용이 깨졌거나 옛 버전이어도 안전하게 읽어요 */
 export function clean(raw) {
   const s = fresh();
@@ -48,7 +49,9 @@ export function clean(raw) {
   const h = obj(raw.study); s.study = { done: Object.fromEntries(Object.keys(obj(h.done)).filter((e) => /^[a-z]{2,12}$/.test(e)).slice(0, 40).map((e) => [e, 1])), all: num(h.all, 0, 1), day: typeof h.day === 'string' ? h.day.slice(0, 10) : '', best: num(h.best, 0, 10) };
   /* 주말 대회: 그날의 기록(이름과 mm), 서버에 올린 점수, 참가상, 최고 기록, 받은 기념품과 트로피, 순위 상품을 받은 날 */
   const c = obj(raw.contest), two = (o, max) => Object.fromEntries(['fish', 'bug'].filter((k) => num(obj(o)[k], 0)).map((k) => [k, num(o[k], 0, max)]));
-  s.contest = { day: typeof c.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day : '', best: Object.fromEntries(Object.entries(obj(c.best)).filter(([id, v]) => Object.hasOwn(ITEMS, id) && num(v, 0)).slice(0, 8).map(([id, v]) => [id, num(v, 0, 9999)])), sent: num(c.sent, 0, 99999), done: num(c.done, 0, 1), top: two(c.top, 99999), gift: two(c.gift, 1), cup: two(c.cup, 1), got: Object.fromEntries(Object.keys(obj(c.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])) };
+  s.contest = { day: typeof c.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(c.day) ? c.day : '', best: Object.fromEntries(Object.entries(obj(c.best)).filter(([id, v]) => Object.hasOwn(ITEMS, id) && num(v, 0)).slice(0, 8).map(([id, v]) => [id, num(v, 0, 9999)])), sent: num(c.sent, 0, 99999), done: num(c.done, 0, 1), top: two(c.top, 99999), gift: two(c.gift, 1), cup: two(c.cup, 1), got: Object.fromEntries(Object.keys(obj(c.got)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d)).sort().slice(-20).map((d) => [d, 1])),
+    /* wins: 본 적이 있는 대회 1등 (winners.js) */
+    wins: Object.fromEntries(Object.entries(obj(c.wins)).filter(([d, q]) => /^\d{4}-\d\d-\d\d$/.test(d) && Object.hasOwn(CAST, obj(q).w) && Object.hasOwn(ITEMS, obj(q).i)).sort(([p], [q]) => (p < q ? -1 : 1)).slice(-20).map(([d, q]) => [d, { w: q.w, n: typeof q.n === 'string' && q.n.slice(0, 8) || CAST[q.w].name, s: num(q.s, 0, 99999), i: q.i }])) };
   /* 반려동물: 종류, 색, 이름, 친한 정도, 마지막으로 밥 먹은 때와 쓰다듬은 때, 오늘 찾아 준 보물 */
   const p = obj(raw.pet); if (['dog', 'cat'].includes(p.kind)) s.pet = { kind: p.kind, look: num(p.look, 0, 3), name: (typeof p.name === 'string' && [...p.name.trim()].slice(0, 8).join('')) || (p.kind === 'dog' ? '멍멍이' : '야옹이'), love: num(p.love, 0, 9999), fed: num(p.fed, 0, 1e14), pat: num(p.pat, 0, 1e14), day: typeof p.day === 'string' ? p.day.slice(0, 10) : '', found: num(p.found, 0, 99), home: num(p.home, 0, 1), since: num(p.since, 0, 1e14) };
   if (typeof raw.title === 'string' && /^[a-z]{2,12}$/.test(raw.title)) s.title = raw.title;      /* 이름 옆에 단 칭호 (titles.js) */

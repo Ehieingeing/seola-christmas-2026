@@ -10,7 +10,7 @@ import { skyNow, clearLeft } from './weather.js';
 /* 실제로 빛깔이 뚜렷한 별 */
 const TINT = { 'z-ori:0': '#FFB48A', 'z-ori:7': '#CFE3FF', 'z-sco:4': '#FF9C86', 'z-tau:5': '#FFBE8A', 'z-boo:0': '#FFC78C', 'z-gem:4': '#FFDDAE', 'z-aur:0': '#FFEFAE', 'z-lyr:0': '#DCEBFF', 'z-cma:0': '#E4F0FF', 'z-vir:0': '#CFE0FF', 'z-aql:3': '#F2F6FF', 'z-cyg:0': '#EAF2FF', 'z-leo:0': '#DCE9FF' };
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b), TAU = Math.PI * 2, rand = Math.random;
-export const seasonUp = (air) => (air.hour < 6 ? NEXT_SEASON[air.season] : air.season);
+export const seasonUp = (air) => (air.night && air.hour < 12 ? NEXT_SEASON[air.season] : air.season);
 export const signsUp = (air) => Object.keys(SIGNS).filter((id) => SIGNS[id].season === seasonUp(air));
 
 export function createStargaze({ audio, has, onDone, onOn }) {

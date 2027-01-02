@@ -16,6 +16,13 @@ export function moodsOf(MOODS) {
   return out;
 }
 
+/* 해가 뜨고 질 때: 낮빛과 밤빛 사이에 노을빛을 섞어요. light는 0 밤 ~ 1 낮 */
+const GLOW = { top: '#7583C6', mid: '#E9A0A2', low: '#FFC27E', fog: '#F2BDA4', sky: '#FFE6D2', ground: '#D9B58E', hemi: 2.1, sunColor: '#FFB070', sun: 1.75, glow: .45, paper: '#FFEBD9' }; let last = null, lastKey = '';
+export function twilight(day, dusk, sky, light) {
+  const q = Math.round(light * 120) / 120, key = `${sky}:${q}`; if (key === lastKey) return last; const a = new THREE.Color(), b = new THREE.Color(), warm = 4 * q * (1 - q) * ({ sunny: .88, cloudy: .5 }[sky] || .15);
+  lastKey = key; last = Object.fromEntries(Object.entries(day).map(([k, v]) => { const n = dusk[k], g = GLOW[k]; if (typeof v !== 'string') { const m = n + (v - n) * q; return [k, g === undefined ? m : m + (g - m) * warm]; } a.set(n).lerp(b.set(v), q); if (g) a.lerp(b.set(g), warm); return [k, `#${a.getHexString()}`]; })); return last;
+}
+
 const FALL = { spring: ['#F9BFD1', '#FCD6E1', '#FFF1F5'], autumn: ['#E2754A', '#F0B84A', '#C9463F', '#D99A3C'] }, BOX = [36, 13, 28];
 const wrap = (v, c, w) => c + ((((v - c) / w + .5) % 1 + 1) % 1 - .5) * w;
 

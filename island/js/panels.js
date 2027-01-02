@@ -11,7 +11,7 @@ import { stars } from './town.js';
 import { canFound, foundFixed } from './places.js';
 import { WESTMAP, SNOWY } from './winter.js';
 import { pick, TINT, NOW, SEASON_NAME } from './season.js';
-import { SKY, WHEN, forecast, snowCover, clockNow } from './weather.js';
+import { SKY, WHEN, forecast, snowCover, clockNow, sunNow, timeText } from './weather.js';
 import { PAINTINGS, WINGS_OF, givable, artDay } from './paintings.js';
 import { LEAF } from './decor.js';
 import { createStudy } from './study.js';
@@ -211,7 +211,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     const left = ids.filter((id) => !save.seen[id]), today_ = left.filter((id) => findHow(id).now), show_ = new Set(only === 'left' ? left : only === 'now' ? today_ : ids);
     const sift = el('div', 'sift', [['', '전체', ids.length], ['left', '못 찾은 것', left.length], ['now', chapter === 'made' ? '지금 만들거나 살 수 있는 것' : '지금 찾을 수 있는 것', today_.length]].map(([k, name, c]) => { const b = el('button', only === k ? 'on' : '', name, el('small', '', String(c))); b.type = 'button'; b.setAttribute('aria-pressed', String(only === k)); b.addEventListener('click', () => { only = k; audio.pop(); book(); bodyEl.scrollTop = 0; }); return b; }));
     const size = (id, s) => (SEEN[ITEMS[id].kind] ? SEEN[ITEMS[id].kind](s) : s.max ? `최고 ${s.max}${ITEMS[id].kind === 'bug' ? 'mm' : 'cm'}` : `${s.n}개`);
-    const TIP = { nature: '나무를 흔들고, 바위를 두드리고, 반짝이는 땅을 파 보세요.', fish: '비 오는 날, 눈 오는 날, 밤(저녁 6시~아침 6시)에만 나오는 물고기도 있어요.', life: '새는 살금살금 다가가서 가만히 지켜보면 적혀요. 가까이 뛰어가면 날아가 버려요.', sky: '별자리는 맑은 밤 천문대에서, 눈 결정은 눈 오는 날, 음반은 노랫소리를 따라가면 만나요.', museum: '화석과 수집품, 식물원 식구들, 느루가 감정한 진짜 그림이에요. 박물관에 기증할 수 있어요.', made: '만들기와 상점, 탐험에서 얻은 것들이에요.' };
+    const TIP = { nature: '나무를 흔들고, 바위를 두드리고, 반짝이는 땅을 파 보세요.', fish: '비 오는 날, 눈 오는 날, 밤(해가 진 뒤부터 뜨기 전까지)에만 나오는 물고기도 있어요.', life: '새는 살금살금 다가가서 가만히 지켜보면 적혀요. 가까이 뛰어가면 날아가 버려요.', sky: '별자리는 맑은 밤 천문대에서, 눈 결정은 눈 오는 날, 음반은 노랫소리를 따라가면 만나요.', museum: '화석과 수집품, 식물원 식구들, 느루가 감정한 진짜 그림이에요. 박물관에 기증할 수 있어요.', made: '만들기와 상점, 탐험에서 얻은 것들이에요.' };
     show(...head('도감', `${all.length}가지 중 ${n}가지를 찾았어요.`), tabs, sift, el('p', 'hint', `${TIP[chapter]} 칸을 누르면 어디서 나오는지 알려 줘요.`), show_.size ? null : el('p', 'empty', only === 'left' ? '여기는 모두 찾았어요!' : '지금은 새로 찾을 수 있는 것이 없어요. 날씨와 시간이 바뀌면 다시 보세요.'), parts.filter(([, list]) => list.some((id) => show_.has(id))).map(([label, list]) => el('section', 'book', el('h3', '', label, el('small', '', ` ${got(list)} / ${list.length}`)), el('div', 'book-grid', list.filter((id) => show_.has(id)).map((id) => {
       const s = save.seen[id], b = el('button', `page${s ? '' : ' unknown'}`, icon(id, 58), el('b', '', s ? ITEMS[id].name : '???'), el('span', hint(ITEMS[id]) ? 'when' : '', s ? size(id, s) : hint(ITEMS[id])));
       b.type = 'button'; if (!s) b.setAttribute('aria-label', `아직 못 찾은 ${label}. 길잡이 보기`); b.addEventListener('click', () => { kept = bodyEl.scrollTop; audio.paper(); clue(id); bodyEl.scrollTop = 0; }); return b;
@@ -270,9 +270,11 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     label('과수원', -26, 6, '#5B4636', 3); label('치즈네 숲', -13, -20, '#5B4636', 3); label('연못', POND.x, POND.z, '#5B4636', 2); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4, '#5B4636', 2); label('거북이', -26, 20, '#2F6FB0'); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636', 0)); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3, '#5B4636', 2); bridges().forEach((t) => label(spanDone(t) ? BRIDGES[t.data.f].name : '공사 중', t.x, t.z, '#2F6FB0', 2)); label('꽃들판', 29, -2, '#5B4636', 3); { const d = artDay(clockNow()); label(d.open ? '그림 장수' : d.left === 3 ? '순무 장수' : '장터', MARKET.x, MARKET.z, '#8E4F9E'); } label('바닷가', -20, 21.6, '#5B4636', 4); label('비행기', 5.6, 28); write();
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
+    /* 한국 시간과 오늘 해가 뜨고 지는 때 */
+    const sunline = () => { const s = sunNow(), now = clockNow(); return el('p', 'sunline', el('b', '', `지금 ${timeText(Math.floor(now / 6e4) * 6e4)}`), el('span', '', `해 뜨는 때 ${timeText(s.rise)}`), el('span', '', `해 지는 때 ${timeText(s.set)}`)); };
     /* 오늘과 내일의 날씨 */
     const sky = el('div', 'skies', forecast().map((day, i) => el('div', 'skyday', el('b', '', ['오늘', '내일'][i]), day.map((q) => el('div', q.now ? 'now' : '', icon(`sky-${q.sky === 'sunny' && q.name === '저녁' || q.sky === 'sunny' && q.name === '새벽' ? 'moon' : q.sky}`, 40), el('span', '', q.name), el('i', '', SKY[q.sky].name))))));
-    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('span', 'lbl top', `${SEASON_NAME[NOW]} 날씨`), sky, el('p', 'hint', '토요일은 낚시 대회, 일요일은 곤충 대회! 광장의 대회장에서 순위를 볼 수 있어요.'), el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)));
+    show(...head('섬 지도', '빨간 점이 나, 파란 점이 친구예요.'), c, el('span', 'lbl top', `${SEASON_NAME[NOW]} 날씨`), sky, sunline(), el('p', 'hint', '토요일은 낚시 대회, 일요일은 곤충 대회! 광장의 대회장에서 순위를 볼 수 있어요.'), el('div', 'row-wrap mapline', el('span', 'hint', '길이 막혔거나 갇혔나요?'), btn('사무소 앞으로 가기', 'plain', onRescue)));
   }
 
   /* ---------- 마을사무소: 마을 사업 ---------- */

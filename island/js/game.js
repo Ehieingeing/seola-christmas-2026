@@ -13,7 +13,7 @@ import { XMAS, DAY, XMAS_TALK, XMAS_TUNE, TREE_GIFT, NEWYEAR, NEWYEAR_GIFT } fro
 import { decorateNewYear, createNewYear } from './newyear.js';
 import { decorate } from './xmas.js';
 import { skyNow, seenSky, snowCover, meteors, clockNow, fits, liking, SKY, WHEN, WEATHER_TALK } from './weather.js';
-import { createSky, moodsOf } from './skyfx.js';
+import { createSky, moodsOf, twilight } from './skyfx.js';
 import { LEAF } from './decor.js';
 import { MOVE } from './lux.js';
 import { SEATS, EATS, USES, TREATS } from './plays.js';
@@ -154,7 +154,7 @@ async function start() {
   /* 해가 지면 저절로 저녁이 돼요. 하늘 버튼으로 직접 바꾼 다음에는 그대로 둬요 */
   let ownSky = params.has('day') || params.has('dusk'), moodName = ownSky ? (params.has('day') ? 'day' : 'dusk') : air.night ? 'dusk' : 'day';
   let away = null;      /* 탐험 섬에 가 있으면 그 섬 (trip.js) */
-  const TONES = moodsOf(MOODS), tone = () => away ? away.mood(moodName) : TONES[XMAS || air.sky === 'sunny' ? moodName : `${moodName}-${air.sky}`];
+  const TONES = moodsOf(MOODS), toneOf = (m) => TONES[XMAS || air.sky === 'sunny' ? m : `${m}-${air.sky}`], tone = () => away ? away.mood(moodName) : !ownSky && air.light > 0 && air.light < 1 ? twilight(toneOf('day'), toneOf('dusk'), XMAS ? 'sunny' : air.sky, air.light) : toneOf(moodName);
   const mood = {}; Object.entries(tone()).forEach(([k, v]) => { mood[k] = typeof v === 'string' ? new THREE.Color(v) : v; });
   const tmpColor = new THREE.Color(), cast = [];
   function applyMood(q) {

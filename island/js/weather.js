@@ -38,10 +38,25 @@ export function snowCover(ms = clockNow()) {
   if (FORCE) return FORCE === 'snow' ? 1 : 0; const n = partNo(ms); let a = 0;
   for (let i = n - 12; i <= n; i++) { const part = i === n ? ((ms + KST) % LONG) / LONG : 1; a = Math.min(1, Math.max(0, a + PILE[skyOf(i)] * part)); } return a;
 }
-/* 지금: { sky, night, rainbow, season } */
+/* ---------- 해 뜨고 지는 때 ----------
+   서울에서 그날 해가 뜨고 지는 진짜 시각을 계산해요 (1분쯤 차이가 날 수 있어요). 그래서 섬의 밤은 겨울에 길고 여름에 짧아요 */
+const SEOUL = { lat: 37.5665, lon: 126.978 }, RAD = Math.PI / 180, suns = {};
+export function sunOf(day) {
+  if (suns[day]) return suns[day]; const sin = (d) => Math.sin(d * RAD), cos = (d) => Math.cos(d * RAD);
+  const n = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.UTC(2000, 0, 1)) / 864e5), j = n - SEOUL.lon / 360, m = (357.5291 + .98560028 * j) % 360, l = m + 1.9148 * sin(m) + .02 * sin(2 * m) + .0003 * sin(3 * m) + 282.9372;
+  const noon = j + .0053 * sin(m) - .0069 * sin(2 * l), tilt = Math.asin(sin(l) * sin(23.4397)) / RAD, half = Math.acos((sin(-.833) - sin(SEOUL.lat) * sin(tilt)) / (cos(SEOUL.lat) * cos(tilt))) / RAD / 360, at = (q) => Date.UTC(2000, 0, 1, 12) + q * 864e5;
+  return (suns[day] = { rise: at(noon - half), set: at(noon + half) });
+}
+const dayAt = (ms) => new Date(ms + KST).toISOString().slice(0, 10);
+export const sunNow = (ms = clockNow()) => sunOf(dayAt(ms));
+/* '오후 5시 25분' */
+export const timeText = (ms) => { const t = Math.round((ms + KST) / 6e4) % 1440, h = Math.floor(t / 60); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시${t % 60 ? ` ${t % 60}분` : ''}`; };
+/* 해가 뜨고 질 때 앞뒤로 25분 동안은 하늘빛이 천천히 바뀌어요. 0 밤 ~ 1 낮 */
+const SOFT = 25 * 6e4, ramp = (q) => { const t = Math.min(1, Math.max(0, q)); return t * t * (3 - 2 * t); };
+/* 지금: { sky, night, rainbow, season, light 햇빛 0~1, dawn 해 뜰 때까지 남은 시간(밤에만) } */
 export function skyNow(ms = clockNow()) {
-  const n = partNo(ms), h = Math.floor((ms + KST) / 3600e3) % 24, sky = FORCE || skyOf(n), night = h >= 18 || h < 6;
-  return { sky, night, hour: h, season: seasonOf(dateOf(n)), rainbow: !night && !FORCE && sky !== 'rain' && sky !== 'snow' && skyOf(n - 1) === 'rain' || params.has('rainbow') && here, left: LONG - (ms + KST) % LONG };
+  const n = partNo(ms), h = Math.floor((ms + KST) / 3600e3) % 24, sky = FORCE || skyOf(n), { rise, set } = sunNow(ms), night = ms < rise || ms >= set;
+  return { sky, night, hour: h, light: Math.min(ramp((ms - rise + SOFT) / SOFT / 2), 1 - ramp((ms - set + SOFT) / SOFT / 2)), dawn: !night ? 0 : ms < rise ? rise - ms : sunNow(ms + 864e5).rise - ms, season: seasonOf(dateOf(n)), rainbow: !night && !FORCE && sky !== 'rain' && sky !== 'snow' && skyOf(n - 1) === 'rain' || params.has('rainbow') && here, left: LONG - (ms + KST) % LONG };
 }
 
 /* 섬에서 보이는 하늘: 폭죽으로 구름을 걷은 동안(skyfire.js)에는 밤하늘이 맑게 보여요. real은 원래 날씨 */
@@ -53,7 +68,7 @@ export const seenSky = (ms = clockNow()) => { const s = skyNow(ms); return s.nig
 /* 별똥별이 쏟아지는 밤: 맑은 밤 셋에 하나쯤. 이름난 유성우가 오는 밤은 구름이 껴도 사이사이로 보여요. 내 컴퓨터에서는 ?meteor 로 미리 볼 수 있어요 */
 const SHOWERS = { '01-03': '사분의자리 유성우', '01-04': '사분의자리 유성우', '08-12': '페르세우스자리 유성우', '08-13': '페르세우스자리 유성우', '12-13': '쌍둥이자리 유성우', '12-14': '쌍둥이자리 유성우' };
 export function meteors(ms = clockNow()) {
-  const s = skyNow(ms); if (!s.night) return null; const eve = new Date(ms + KST - LONG), name = SHOWERS[eve.toISOString().slice(5, 10)];      /* 자정이 지나도 어제저녁과 같은 밤이에요 */
+  const s = skyNow(ms); if (!s.night) return null; const eve = new Date(ms + KST - 2 * LONG), name = SHOWERS[eve.toISOString().slice(5, 10)];      /* 자정이 지나도 어제저녁과 같은 밤이에요 */
   if (here && params.has('meteor')) return name || '별똥별'; if (name) return s.sky === 'sunny' || s.sky === 'cloudy' ? name : null; return s.sky === 'sunny' && roll(Math.floor(eve / 864e5) * 11 + 9) < .36 ? '별똥별' : null;
 }
 

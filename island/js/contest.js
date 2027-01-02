@@ -6,15 +6,13 @@ import { CONTEST, ITEMS, WATERS, ISLAND } from './data.js';
 import { icon } from './icons.js';
 import { save, touch } from './save.js';
 import { me, sendContest, readContest } from './net.js';
-import { kday, dowOf } from './weather.js';
+import { kday } from './weather.js';
+import { kindOf, waterOf, dayName, remember, champions, winnerFrame } from './winners.js';
 import { PLACE, state } from './land.js';
 import { MORE } from './furniture.js';
 import { el, btn, head, won, josa } from './panels.js';
 
-const AT = { x: PLACE.plaza.x - 3.9, z: PLACE.plaza.z - 3.9 }, KINDS = ['fish', 'bug'];
-export const kindOf = (day) => KINDS.find((k) => CONTEST[k].day === dowOf(day)) || null;
-/* 낚시 대회의 물은 주마다 바뀌어요 */
-export const waterOf = (day) => CONTEST.waters[Math.floor((Date.parse(day) / 864e5 + 3) / 7) % CONTEST.waters.length];
+const AT = { x: PLACE.plaza.x - 3.9, z: PLACE.plaza.z - 3.9 };
 
 /* 광장 한쪽의 대회장: 줄무늬 천막과 트로피 */
 export function buildBooth(scene, land) {
@@ -48,14 +46,14 @@ export function createContest({ audio, coins, gain, panels, tip }) {
     sending = true; state_ = 'send'; const r = await sendContest(day, score, Object.entries(C().best).sort((a, b) => b[1] - a[1])[0][0]); sending = false; state_ = r || 'offline';
     if (r === 'ok') { if (C().day === day) { C().sent = score; touch(); } if (total() > score) later(11000); await load(); } else if (r === 'slow') later(11000); else if (r === 'offline') later(45000); else if (panels.is('contest')) page();
   }
-  async function load() { loading = true; const r = await readContest(); loading = false; if (r && typeof r === 'object') ranks = r; else if (!ranks) ranks = null; panels.redraw('contest'); return r; }
+  async function load() { loading = true; const r = await readContest(); loading = false; if (r && typeof r === 'object') { ranks = r; remember(r); } else if (!ranks) ranks = null; panels.redraw('contest'); return r; }
   /* 지난 대회 상품: 3주 안에 와서 받아요 */
   const waiting = () => (ranks ? ranks.prizes.filter((p) => !C().got[p.d] && kindOf(p.d)) : []);
   function claim(p) {
     const k = kindOf(p.d), c = C(); if (c.got[p.d]) return; c.got[p.d] = 1; c.got = Object.fromEntries(Object.keys(c.got).sort().slice(-20).map((d) => [d, 1])); coins(CONTEST.rank[p.r - 1]); audio.fanfare(); let said = `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개를 받았어요!`;
     if (p.r === 1 && !c.cup[k]) { c.cup[k] = 1; gain(CONTEST[k].cup); said = `${josa(ITEMS[CONTEST[k].cup].name, '과', '와')} ${said}`; } touch(); page(said);
   }
-  const dayName = (d) => { const [, m, q] = d.split('-').map(Number); return `${m}월 ${q}일`; }, about = (d) => { const k = kindOf(d); return k === 'fish' ? `${WATERS[waterOf(d)]} 낚시` : '곤충'; };
+  const about = (d) => { const k = kindOf(d); return k === 'fish' ? `${WATERS[waterOf(d)]} 낚시` : '곤충'; };
   /* 다가오는 대회: [며칠 뒤, 날짜] */
   const coming = () => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => [n, kday(-n)]).filter(([, d]) => kindOf(d));
   function mine(k) {
@@ -74,6 +72,7 @@ export function createContest({ audio, coins, gain, panels, tip }) {
     const k = kind(), c = C();
     panels.fill(...head('주말 대회', said || (k ? `오늘은 ${CONTEST[k].name}! 밤 12시에 끝나요.` : '토요일은 낚시, 일요일은 곤충! 신청하지 않아도 저절로 참가해요.')),
       waiting().map((p) => { const q = kindOf(p.d); return el('div', 'good', icon(p.r === 1 ? CONTEST[q].cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${q === 'fish' ? '낚시' : '곤충'} 대회 ${p.r}등`), el('p', '', p.r === 1 && !c.cup[q] ? `${ISLAND.coin} ${CONTEST.rank[0]}개 + ${ITEMS[CONTEST[q].cup].name}` : `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p))); }),
+      el('div', 'win-wall', champions().map(winnerFrame)),
       k ? mine(k) : null,
       coming().filter(([n]) => n || !k).slice(0, 2).map(([n, d]) => el('div', 'good go', icon(CONTEST[kindOf(d)].icon, 50), el('div', '', el('b', '', `${dayName(d)} ${kindOf(d) === 'fish' ? '토요일' : '일요일'}`), el('p', '', `${about(d)} 대회`)), el('span', 'ct-left', n === 1 ? '내일!' : `${n}일 뒤`))),
       table(k),

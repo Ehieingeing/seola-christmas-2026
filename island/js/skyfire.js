@@ -5,7 +5,7 @@ import { ISLAND } from './data.js';
 import { save, touch } from './save.js';
 import { world, live } from './net.js';
 import { jot, others, bookOf, penName } from './share.js';
-import { skyNow, clockNow, clearLeft, openSky } from './weather.js';
+import { skyNow, clockNow, clearLeft, openSky, sunNow, timeText } from './weather.js';
 import { won, josa } from './panels.js';
 
 export const SKYFIRE = { cost: 300, min: 30 };
@@ -21,15 +21,15 @@ export function createSkyfire({ audio, bits, coins, tip, talk, scene_, pos, look
 
   /* 다음에 저절로 맑아지는 밤 */
   function nextClear() {
-    for (let i = 1; i < 29; i++) { const ms = clockNow() + i * 6 * H, s = skyNow(ms); if (!s.night || s.sky !== 'sunny') continue; const t = new Date(ms + KST), day = Math.floor(t / 864e5) - Math.floor((clockNow() + KST) / 864e5); return `${day === 0 ? '오늘' : day === 1 ? '내일' : `${day}일 뒤`} ${t.getUTCHours() < 6 ? '새벽' : '저녁'}`; } return '';
+    for (let i = 1; i < 169; i++) { const ms = clockNow() + i * H, s = skyNow(ms); if (!s.night || s.sky !== 'sunny') continue; const t = new Date(ms + KST), day = Math.floor(t / 864e5) - Math.floor((clockNow() + KST) / 864e5); return `${day === 0 ? '오늘' : day === 1 ? '내일' : `${day}일 뒤`} ${t.getUTCHours() < 12 ? '새벽' : '저녁'}`; } return '';
   }
   const WHY = { cloudy: '구름이 별을 덮고 있구먼. 망원경으로도 이불 속은 못 본다네.', rain: '비구름이 별을 덮고 있구먼. 망원경으로도 이불 속은 못 본다네.', snow: '눈구름이 별을 덮고 있구먼. 망원경으로도 이불 속은 못 본다네.' };
   function lookUp() {
     const s = skyNow(), when = nextClear();
-    if (!s.night) { scene_({ x: 0, z: -.5 }, () => talk.say('owl', ['낮에는 별이 햇빛 이불을 덮고 있다네. 저녁 6시부터 아침 6시까지가 별의 시간이지.', when ? `내 수첩에는 ${when}에 하늘이 맑다고 적혀 있네. 구름이 끼면 내가 구름 걷는 폭죽을 쏘아 줄 수도 있지. 부엉.` : '이번 주는 구름이 많구먼. 그래도 밤에 오면 내가 구름 걷는 폭죽을 쏘아 줄 수 있다네. 부엉.'])); return; }
+    if (!s.night) { scene_({ x: 0, z: -.5 }, () => talk.say('owl', [`낮에는 별이 햇빛 이불을 덮고 있다네. 해가 지고 다시 뜰 때까지가 별의 시간이지. 오늘은 ${timeText(sunNow().set)}에 해가 진다네.`, when ? `내 수첩에는 ${when}에 하늘이 맑다고 적혀 있네. 구름이 끼면 내가 구름 걷는 폭죽을 쏘아 줄 수도 있지. 부엉.` : '이번 주는 구름이 많구먼. 그래도 밤에 오면 내가 구름 걷는 폭죽을 쏘아 줄 수 있다네. 부엉.'])); return; }
     if (s.sky === 'sunny') { look(); return; }
     if (clearLeft()) { look(); return; }      /* 남은 시간은 별 화면 위쪽에 나와요 (stargaze.js) */
-    const dawn = s.hour < 6 ? Math.ceil(s.left / 60e3) : 99, C = ISLAND.coin;
+    const dawn = Math.ceil(s.dawn / 60e3), C = ISLAND.coin;
     scene_({ x: 0, z: -.5 }, async () => {
       const a = await talk.say('owl', [WHY[s.sky], when ? `내 수첩에는 ${when}에 하늘이 맑다고 적혀 있네.` : '이번 주에는 맑은 밤이 없구먼.', `기다리기 어려우면 구름 걷는 폭죽을 쏘아 주겠네. 구름이 깜짝 놀라 ${SKYFIRE.min}분쯤 달아나지. 화약값은 ${C} ${SKYFIRE.cost}개일세.${dawn < SKYFIRE.min ? ` 다만 곧 아침이라 오늘은 ${dawn}분밖에 못 본다네.` : ''}`], [['fire', `폭죽 쏘기 (${SKYFIRE.cost}개)`], ['no', '다음에 볼게요']]);
       if (a !== 'fire') return; if (save.coins < SKYFIRE.cost) { audio.nibble(); await talk.say('owl', [`이런, ${C}이 ${won(SKYFIRE.cost - save.coins)}개 모자라는구먼. 화약은 외상이 안 된다네. 부엉.`]); return; }

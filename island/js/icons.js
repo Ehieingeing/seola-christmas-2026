@@ -245,4 +245,5 @@ export function icon(id, size = 48) {
 export const iconMats = mats;
 const sticker = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.MeshBasicMaterial({ map: t, alphaTest: .5, side: THREE.DoubleSide }); m.defines = { NO_FADE: '' }; return m; };
 export const iconMaterial = (id) => mats[id] || (mats[id] = sticker(iconCanvas(id)));
+const wide = {}; export const bigCanvas = (id) => wide[id] || (wide[id] = paint(id, 2));
 const large = {}; export const bigMaterial = (id) => large[id] || (large[id] = sticker(paint(id, 2)));

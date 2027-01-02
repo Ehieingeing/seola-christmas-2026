@@ -50,7 +50,7 @@ function merge(p, q) {
   if (b.errand.day && (!a.errand.day || Number(b.errand.day) > Number(a.errand.day))) m.errand = b.errand; else if (b.errand.day && b.errand.day === a.errand.day) m.errand = { day: a.errand.day, done: [...new Set([...a.errand.done, ...b.errand.done])] };
   /* 주말 대회: 나중 날의 기록을 쓰고, 같은 날이면 큰 것끼리 모아 다시 올려요 */
   const u = a.contest, v = b.contest, day = u.day >= v.day ? u : v;
-  m.contest = { ...day, ...(u.day === v.day ? { best: most(u.best, v.best), sent: Math.min(u.sent, v.sent), done: Math.max(u.done, v.done) } : {}), top: most(u.top, v.top), gift: most(u.gift, v.gift), cup: most(u.cup, v.cup), got: { ...u.got, ...v.got } };
+  m.contest = { ...day, ...(u.day === v.day ? { best: most(u.best, v.best), sent: Math.min(u.sent, v.sent), done: Math.max(u.done, v.done) } : {}), top: most(u.top, v.top), gift: most(u.gift, v.gift), cup: most(u.cup, v.cup), got: { ...u.got, ...v.got }, wins: { ...u.wins, ...v.wins } };
   /* 반려동물: 같은 친구면 더 친한 쪽, 다르면 요즘 기록 쪽 */
   if (a.pet && b.pet && a.pet.since === b.pet.since) m.pet = { ...a.pet, love: Math.max(a.pet.love, b.pet.love), fed: Math.max(a.pet.fed, b.pet.fed), pat: Math.max(a.pet.pat, b.pet.pat) }; else m.pet = a.pet || b.pet;
   const sum = (list) => list.reduce((o, x) => ({ ...o, [x.id]: (o[x.id] || 0) + x.n }), {});
