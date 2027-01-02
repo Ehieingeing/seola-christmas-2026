@@ -1,5 +1,6 @@
 /* 곰실 상점: 위쪽 탭(전체 · 씨앗 · 가구 …)을 누르면 진열대가 바뀌어요. 물건 목록은 goods.js, 씨앗과 도구는 data.js, 리미티드는 limited.js */
-import { ITEMS, GROUPS, SHOP, SEEDS, inSale, onSale, costOf, ISLAND } from './data.js';
+import { ITEMS, GROUPS, SHOP, SEEDS, CROPS, spanText, inSale, onSale, costOf, ISLAND } from './data.js';
+import { kday } from './weather.js';
 import { save, touch, addItem, countOf } from './save.js';
 import { myHouse } from './net.js';
 import { NOW, SEASON_NAME } from './season.js';
@@ -13,13 +14,19 @@ const price = (n) => el('span', 'price', icon('coin', 22), won(n)), isSurface = 
 /* 탭: [이름, 그림, 한마디] */
 const TABS = {
   all: ['전체', 'bouquet', '상점 물건을 한눈에 모두 보여 줘요. 위의 탭을 누르면 한 가지만 골라 볼 수 있어요.'],
-  seed: ['씨앗', 's-carrot', `밭과 마당에 심어요. 봄, 여름, 가을, 겨울마다 다른 씨앗이 두 가지씩 들어와요. 지금은 ${SEASON_NAME[NOW]} 씨앗이에요!`],
+  seed: ['씨앗', 's-carrot', `오래 자라는 작물일수록 비싸게 팔려요. 금색 띠 봉투는 날마다 조금씩만 들어와요. 지금은 ${SEASON_NAME[NOW]} 씨앗도 팔아요!`],
   furn: [GROUPS.furn, 'sofa', '집에 놓을 큰 가구예요.'], prop: [GROUPS.prop, 'bearplush', '집 안을 아기자기하게 꾸며요.'], wall: [GROUPS.wall, 'wallclock', '벽 장식은 집 안 벽에 걸고, 깔개는 밟고 다녀요.'],
   paper: ['벽지', 'paper:3', '한 번 사면 언제든 다시 바를 수 있어요.'], floor: ['바닥재', 'floor:2', '한 번 사면 언제든 다시 깔 수 있어요.'], yard: [GROUPS.yard, 'parasol', '마당과 섬 어디에나 놓아요.'],
   lux: [GROUPS.lux, 'goldcone', '오래오래 모아서 사는 꿈의 물건이에요. 탈 수 있는 것도 있어요!'], wear: ['멋·간식', 'strawhat', '쓰고 들고 먹는 것들이에요.'], grocery: ['요리 재료', 'egg', '만들기의 요리에 써요. 식품관 부엌에서도 요리할 수 있어요.'], tool: ['도구', 'shovel', '섬살이에 도움이 되는 물건이에요.']
 };
 const forSale = Object.keys(ITEMS).filter((id) => ITEMS[id].cost && !ITEMS[id].limited);
-const shelf = (k) => (k === 'seed' ? Object.keys(SEEDS).filter((id) => inSale(id)) : k === 'tool' ? SHOP : forSale.filter((id) => { const it = ITEMS[id]; return k === 'lux' ? it.lux : it.lux ? false : k === 'wear' ? ['wear', 'food'].includes(it.kind) : isSurface(id) || it.kind === 'grocery' ? it.kind === k : it.group === k; }));
+/* 씨앗은 빨리 자라는 것부터, 묘목은 맨 뒤에 */
+const secOf = (id) => (ITEMS[id].crop ? CROPS[ITEMS[id].crop].sec : 1e9);
+/* 하루에 몇 개만 파는 씨앗: 오늘 산 개수를 met에 날짜와 함께 적어요 (20270103 뒤에 두 자리). 늘기만 하는 수라서 기록이 합쳐져도 더 살 수 없어요 */
+const seedKey = (id) => `seed:${ITEMS[id].crop}`, dayNo = () => Number(kday().replaceAll('-', '')) * 100;
+const boughtToday = (id) => { const v = save.met[seedKey(id)] || 0, d = dayNo(); return v > d && v < d + 100 ? v - d : 0; };
+const seedLeft = (id) => { const c = CROPS[ITEMS[id].crop]; return c && c.day ? Math.max(0, c.day - boughtToday(id)) : Infinity; };
+const shelf = (k) => (k === 'seed' ? Object.keys(SEEDS).filter((id) => inSale(id)).sort((a, b) => secOf(a) - secOf(b)) : k === 'tool' ? SHOP : forSale.filter((id) => { const it = ITEMS[id]; return k === 'lux' ? it.lux : it.lux ? false : k === 'wear' ? ['wear', 'food'].includes(it.kind) : isSurface(id) || it.kind === 'grocery' ? it.kind === k : it.group === k; }));
 
 /* show, bodyEl: 창 · on: 소리와 할 일 · amount, many, reset: 개수 고르기 (panels.js) */
 export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, claim, onGot, onCoins, onLook, onDecor, close, audio, tip, is, wait }) {
@@ -43,8 +50,10 @@ export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, cl
   }
   const tryOn = (id) => { const s = ITEMS[id].slot, more = ITEMS[id].limited ? ' 하고서 폴짝 뛰면 특별한 일이 생겨요!' : ''; if (save.wear[s]) return `가방의 꾸미개 탭에서 바꿔 쓸 수 있어요.${more}`; save.wear[s] = id; touch(); onLook(); return more ? `바로 해 봤어요! 폴짝 뛰면 특별한 일이 생겨요.` : '바로 써 봤어요!'; };
   function seed(id) {
-    const cost = SEEDS[id], has = countOf(id), b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { if (save.coins < cost) { short(cost); return; } const n = Math.min(many(id), Math.floor(save.coins / cost)); onCoins(-cost * n); for (let i = 0; i < n; i++) addItem(id); reset(id); audio.pick(); say(`${josa(ITEMS[id].name, '을', '를')}${n > 1 ? ` ${n}개` : ''} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); });
-    b.setAttribute('aria-label', `${ITEMS[id].name} 사기`); return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), price(cost)), amount(id, Math.floor(save.coins / cost), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }));
+    const cost = SEEDS[id], has = countOf(id), crop = ITEMS[id].crop, left = seedLeft(id), grow = crop && el('p', '', `${spanText(CROPS[crop].sec)} · 팔면 ${won(ITEMS[crop].price)}`);
+    if (!left) { const b = btn('다 샀어요', 'plain', () => {}); b.disabled = true; return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), grow, el('p', '', '내일 또 들어와요')), b); }
+    const b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { if (save.coins < cost) { short(cost); return; } const n = Math.min(many(id), Math.floor(save.coins / cost), seedLeft(id)); if (!n) { draw(); return; } onCoins(-cost * n); if (left < Infinity) { save.met[seedKey(id)] = dayNo() + boughtToday(id) + n; touch(); } for (let i = 0; i < n; i++) addItem(id); reset(id); audio.pick(); say(`${josa(ITEMS[id].name, '을', '를')}${n > 1 ? ` ${n}개` : ''} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); });
+    b.setAttribute('aria-label', `${ITEMS[id].name} 사기`); return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), grow, el('span', 'cost', price(cost), left < Infinity ? el('small', '', `오늘 ${left}개 남음`) : null)), amount(id, Math.min(left, Math.floor(save.coins / cost)), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }));
   }
   function tool(g) {
     const has = g.has(save), locked = !has && g.need && !g.need(save), b = btn(has ? '샀어요' : locked ? '아직' : '사기', has || locked || save.coins < g.price ? 'plain' : 'green', () => { if (save.coins < g.price) { short(g.price); return; } onCoins(-g.price); g.buy(save); touch(); audio.fanfare(); say(`${josa(g.name, '을', '를')} 샀어요!`); });

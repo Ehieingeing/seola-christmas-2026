@@ -1,6 +1,6 @@
 /* 도감 길잡이: 물건마다 어디서, 언제, 얼마나 귀하게 나오는지. 확률과 날씨 목록에서 바로 읽어서, 목록을 고치면 길잡이도 저절로 맞아요 */
 import { planOf } from './weekend.js';
-import { ITEMS, KINDS, RECIPES, CATCH, WATERS, WILD, MINERALS, FINDS, DIG_FOSSIL, RARITY, DINOS, BIRDS, SIGNS, MILL, CONTEST, CROPS, inSale, costOf, ISLAND } from './data.js';
+import { ITEMS, KINDS, RECIPES, CATCH, WATERS, WILD, MINERALS, FINDS, DIG_FOSSIL, RARITY, DINOS, BIRDS, SIGNS, MILL, CONTEST, CROPS, spanText, inSale, costOf, ISLAND } from './data.js';
 import { BUGS } from './relics.js';
 import { SEASON_NAME } from './season.js';
 import { WHEN, LIKES, fits, skyNow, seenSky, clockNow, forecast, kday, sunNow, timeText } from './weather.js';
@@ -63,7 +63,7 @@ export function findHow(id) {
   if (k === 'flower') { const east = !wild('meadow'); say(east ? '다리 건너 꽃들판에 피어요' : '들판에 피어 있어요', east ? 'east' : 'meadow'); if (east) out.now = bridgeBuilt(); }
   if (k === 'mix') { const p = it.from.map((f) => (save.seen[f] ? ITEMS[f].name : '아직 못 찾은 꽃')); say(`${it.from[0] === it.from[1] ? `${p[0]} 두 송이를 나란히` : p[0] === p[1] ? '아직 못 찾은 꽃 두 가지를 나란히' : to(`${p[0]} 옆에 ${p[1]}`)} 심고 물을 주면 다음 날 피어요`); out.now = it.from.every((f) => save.seen[f]); out.more = '꽃은 꾸미기에서 심어요'; }
   if (k === 'rock') { say('바위를 두드리면 나와요', 'rock'); if (id === 'crystal') { out.rare = '아주 드물어요 · 다리 건너 바위에서 더 잘 나와요'; } else if (id !== 'stone') out.rare = rank(inList(MINERALS, id, RARITY) * .3); }
-  if (k === 'crop') { const s = CROPS[id].season; say('밭에 씨앗을 심어서 거둬요. 씨앗은 곰실 상점에서 팔아요', 'shop'); if (s) { out.when.push(`씨앗은 ${SEASON_NAME[s]}에만 팔아요`); out.now = inSale(`s-${id}`); } }
+  if (k === 'crop') { const s = CROPS[id].season; say(`밭에 씨앗을 심으면 ${spanText(CROPS[id].sec)} 뒤에 거둬요. 씨앗은 곰실 상점에서 ${CROPS[id].day ? `하루에 ${CROPS[id].day}개씩 팔아요` : '팔아요'}`, 'shop'); if (s) { out.when.push(`씨앗은 ${SEASON_NAME[s]}에만 팔아요`); out.now = inSale(`s-${id}`); } }
   if (k === 'ranch') { say(id === 'goldegg' ? '햇살 목장에서 하트 세 개를 채운 닭이 아주 가끔 낳아요' : '햇살 목장에서 양을 키우면 얻어요', 'ranch'); out.now = isOpen('ranch'); if (!out.now) { out.go = ''; out.more = '햇살 목장은 마을사무소에서 다 함께 지어요'; } }
   if (k === 'fossil') { say('반짝이는 땅을 삽으로 파면 나와요'); out.rare = rank(inList(DIG_FOSSIL, id, RARITY)); }
   if (k === 'bone') { say(`반짝이는 땅을 삽으로 파면 나와요. ${DINOS[it.dino].name}의 뼈예요`); if (world.museum[it.dino] && !Object.keys(DINOS).every((d) => world.museum[d])) out.more = '이 공룡은 벌써 화석관에 서 있어서, 다른 공룡을 다 세운 다음에 다시 나와요'; }

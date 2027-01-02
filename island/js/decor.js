@@ -14,6 +14,7 @@ import { NEW } from './furniture2.js';
 import { MADE } from './furniture3.js';
 import { MADE4 } from './furniture4.js';
 import { MADE5, RIPE5, mixBed } from './furniture5.js';
+import { RIPE6 } from './cropart.js';
 import { TRINKET_ART } from './trinketart.js';
 import { PRANK_ART } from './prankart.js';
 import { growVaseArt } from './vaseart.js';
@@ -132,7 +133,7 @@ const RIPE = {
   tomato(k) { [-.24, .24].forEach((x, i) => { k.stick([x, .1, 0], [x, .95, 0], .03, PAPER.bark); [[0, .4], [.1, .62], [-.08, .82]].forEach(([a, y]) => k.ball(.17, i ? '#62BC62' : '#4FAE55', { p: [x + a, y, -.04], s: [1, .8, .8], n: 7, m: 6, bucket: 'snow' })); [[-.12, .38], [.13, .5], [-.03, .72]].forEach(([a, y]) => k.ball(.1, '#EC5448', { p: [x + a, y, .13], n: 8, m: 6 })); }); },
   pumpkin(k) { LEAVES(k); k.push([.02, .1, .1]); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; k.ball(.17, i % 2 ? '#F28A2E' : '#F79A3E', { p: [Math.cos(a) * .15, .2, Math.sin(a) * .15], s: [1, 1.25, 1], n: 8, m: 7 }); } k.stick([0, .38, 0], [.05, .54, 0], .04, '#5DAF55').pop(); }
 };
-Object.assign(RIPE, RIPE5);
+Object.assign(RIPE, RIPE5, RIPE6);
 /* 아직 덜 자란 묘목 */
 const SAPLING = (k) => { k.stick([0, 0, 0], [0, .5, 0], .05, PAPER.bark); [-1, 1].forEach((q) => k.sheet([[0, 0], [.2 * q, .1], [.3 * q, .32], [.06 * q, .22]], '#7CCB6A', { t: .04, p: [0, .42, 0], wobble: 0 })); k.sheet([[-.07, 0], [.07, 0], [.1, .22], [0, .36], [-.1, .22]], '#62BC62', { t: .04, p: [0, .46, .02], wobble: 0 }); };
 

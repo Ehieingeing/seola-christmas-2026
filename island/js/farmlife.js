@@ -31,14 +31,24 @@ export const MIX = { near: 1.6, wet: 85, dry: 30, max: 4 };
 /* ---------- 계절 작물 8가지: 씨앗은 그 계절에만 팔아요. sec는 design/supabase-farmlife.sql의 값과 같아야 해요 ---------- */
 export const SEASON_CROPS = { radish: { sec: 900, season: 'winter' }, spinach: { sec: 720, season: 'winter' }, potato: { sec: 1200, season: 'spring' }, pea: { sec: 900, season: 'spring' }, corn: { sec: 1500, season: 'summer' }, watermelon: { sec: 2400, season: 'summer' }, sweetpotato: { sec: 1500, season: 'autumn' }, peanut: { sec: 1200, season: 'autumn' } };
 export const SEASON_SEEDS = { 's-radish': 20, 's-spinach': 15, 's-potato': 25, 's-pea': 20, 's-corn': 30, 's-watermelon': 50, 's-sweetpotato': 30, 's-peanut': 25 };
+/* ---------- 천천히 자라는 작물 12가지: 오래 걸릴수록 비싸게 팔려요. day는 하루에 살 수 있는 씨앗 개수예요 (없으면 마음껏). sec는 design/supabase-crops.sql의 값과 같아야 해요 ---------- */
+export const LONG_CROPS = {
+  lettuce: { sec: 300 }, eggplant: { sec: 2400 }, onion: { sec: 3600 }, grape: { sec: 7200, day: 8 }, napa: { sec: 10800, day: 6, season: 'winter' }, asparagus: { sec: 10800, day: 6, season: 'spring' }, chamoe: { sec: 10800, day: 6, season: 'summer' }, beet: { sec: 10800, day: 6, season: 'autumn' },
+  blueberry: { sec: 14400, day: 5 }, pineapple: { sec: 28800, day: 3 }, melon: { sec: 43200, day: 3 }, ginseng: { sec: 86400, day: 2 }
+};
+export const LONG_SEEDS = { 's-lettuce': 5, 's-eggplant': 55, 's-onion': 65, 's-grape': 100, 's-napa': 115, 's-asparagus': 115, 's-chamoe': 115, 's-beet': 115, 's-blueberry': 140, 's-pineapple': 200, 's-melon': 270, 's-ginseng': 450 };
+const GROWS = { ...SEASON_CROPS, ...LONG_CROPS };
 const VEG = {
+  lettuce: ['상추', 40, '뜯고 나면 또 나고, 뜯고 나면 또 나요.'], eggplant: ['가지', 260, '보라색 옷에 초록 모자. 섬에서 제일 멋쟁이예요.'], onion: ['양파', 320, '까도 까도 또 나와요. 괜히 눈물도 나요.'], grape: ['포도', 480, '한 알만 먹어야지 하다가 한 송이를 다 먹어요.'],
+  napa: ['배추', 560, '속이 꽉 찼어요. 김장하는 날이 기다려져요.'], asparagus: ['아스파라거스', 560, '땅에서 연필처럼 쏙쏙 올라와요.'], chamoe: ['참외', 560, '하얀 줄무늬가 또렷할수록 달아요.'], beet: ['비트', 560, '썰면 손까지 빨갛게 물들어요.'],
+  blueberry: ['블루베리', 680, '알마다 작은 왕관을 썼어요.'], pineapple: ['파인애플', 960, '겉은 까칠까칠, 속은 새콤달콤!'], melon: ['멜론', 1280, '그물 옷을 촘촘히 입을수록 향이 좋아요.'], ginseng: ['인삼', 2000, '하루를 꼬박 기다려서 만난 귀한 뿌리예요.'],
   radish: ['대파', 90, '겨울 대파는 추울수록 달아져요. 국에도 송송, 김치로도 쏙!'], spinach: ['시금치', 75, '추위를 이겨 내서 힘이 세요. 불끈!'],
   potato: ['감자', 110, '흙을 파 보면 보물찾기처럼 줄줄이 나와요.'], pea: ['완두콩', 90, '한 집에 여섯 쌍둥이가 살아요.'],
   corn: ['옥수수', 140, '수염이 길수록 알이 많대요. 에헴.'], watermelon: ['수박', 240, '통통 두드려서 맑은 소리가 나면 잘 익은 거예요.'],
   sweetpotato: ['고구마', 140, '줄기를 당기면 식구가 모두 따라 나와요.'], peanut: ['땅콩', 115, '땅콩은 정말로 땅속에서 열려요.']
 };
-const MINUTES = (sec) => `${Math.round(sec / 60)}분`;
-const CROP_ITEMS = Object.fromEntries(Object.entries(VEG).flatMap(([id, [name, price, note]]) => [[id, { name, kind: 'crop', price, season: SEASON_CROPS[id].season, note }], [`s-${id}`, { name: `${name} 씨앗`, kind: 'seed', crop: id, note: `밭에 심으면 ${MINUTES(SEASON_CROPS[id].sec)} 뒤에 자라요.` }]]));
+export const spanText = (sec) => { const m = Math.max(1, Math.ceil(sec / 60)), h = Math.floor(m / 60); return h ? `${h}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; };
+const CROP_ITEMS = Object.fromEntries(Object.entries(VEG).flatMap(([id, [name, price, note]]) => [[id, { name, kind: 'crop', price, season: GROWS[id].season, note }], [`s-${id}`, { name: `${name} 씨앗`, kind: 'seed', crop: id, note: `밭에 심으면 ${spanText(GROWS[id].sec)} 뒤에 자라요.` }]]));
 
 /* ---------- 요리: [이름, 설명, 재료]. 값은 data.js에서 재료 값에 맞춰요 ---------- */
 const DISH = {

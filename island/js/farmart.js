@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { canvas } from '../../js/paper.js';
 import { PAPER } from '../../js/config.js';
-import { MIXED, SEASON_CROPS, ANIMALS } from './farmlife.js';
+import { MIXED, SEASON_CROPS, LONG_CROPS, ANIMALS } from './farmlife.js';
+import { cropArt } from './cropart.js';
 
 export function farmArt({ P, ink, dot, oval, shine, INK }) {
   const A = {}, MILK = '#FFFDF6';
@@ -46,7 +47,9 @@ export function farmArt({ P, ink, dot, oval, shine, INK }) {
     sweetpotato(g) { ink(g, 'M8 66 Q20 34 52 26 Q82 18 94 30 Q88 54 62 68 Q32 84 8 66Z', '#B9476B'); line(g, 'M28 56 q6 4 12 2 M52 40 q7 4 13 1 M44 62 q5 2 9 0 M70 32 q5 3 9 1', '#8C2F50', 3); shine(g, 'M22 54 Q34 40 48 35'); ink(g, 'M30 74 Q44 62 62 68 Q82 74 84 86 Q62 96 42 90 Q30 84 30 74Z', '#C95A7E'); ink(g, oval(33, 79, 9, 11, .2), '#FFD971', 3); line(g, 'M58 78 q5 3 9 1', '#8C2F50', 3); },
     peanut(g) { const p = (x, y, a, s) => at(g, x, y, a, s, () => { ink(g, 'M0 -38 Q20 -38 20 -19 Q20 -7 13 -1 Q23 6 23 20 Q22 40 0 40 Q-22 40 -23 20 Q-23 6 -13 -1 Q-20 -7 -20 -19 Q-20 -38 0 -38Z', '#E0BC84'); line(g, 'M-8 -28 V-10 M6 -30 V-12 M-12 10 V28 M0 8 V32 M12 10 V28', '#B98A4E', 3); }); p(36, 46, -.45, .98); p(68, 60, .5, .86); }
   });
-  Object.keys(SEASON_CROPS).forEach((c) => { const tint = { winter: '#8FC7F2', spring: '#F9A9BE', summer: '#6FC06A', autumn: '#F2A33C' }[SEASON_CROPS[c].season]; A[`s-${c}`] = (g) => { ink(g, 'M18 12 L26 18 L34 12 L42 18 L50 12 L58 18 L66 12 L74 18 L82 12 V94 H18Z', '#FFF3D0'); ink(g, 'M18 76 H82 V94 H18Z', tint); at(g, 26, 26, 0, .48, () => A[c](g)); }; });
+  Object.assign(A, cropArt({ ink, dot, oval, shine, INK, line, fill, inside, at }));
+  /* 봉투 띠: 계절 작물은 계절 색, 하루에 몇 개만 파는 귀한 씨앗은 금색 */
+  const grows = { ...SEASON_CROPS, ...LONG_CROPS }; Object.keys(grows).forEach((c) => { const own = { winter: '#8FC7F2', spring: '#F9A9BE', summer: '#6FC06A', autumn: '#F2A33C' }[grows[c].season], tint = grows[c].day ? '#F2C14B' : own || '#7CCB6A'; A[`s-${c}`] = (g) => { ink(g, 'M18 12 L26 18 L34 12 L42 18 L50 12 L58 18 L66 12 L74 18 L82 12 V94 H18Z', '#FFF3D0'); ink(g, 'M18 76 H82 V94 H18Z', tint); if (own && grows[c].day) ink(g, 'M18 86 H82 V94 H18Z', own); at(g, 26, 26, 0, .48, () => A[c](g)); }; });
 
   /* ---------- 요리 ---------- */
   const bowl = (g, c, soup) => { ink(g, 'M6 48 H94 Q92 84 68 92 H32 Q8 84 6 48Z', c); ink(g, oval(50, 48, 44, 16), MILK); ink(g, oval(50, 48, 37, 12), soup, 3); }, plate = (g) => { ink(g, oval(50, 72, 46, 19), MILK); ink(g, oval(50, 69, 35, 12), '#EFE8DA', 2.4); }, steam = (g) => ['M34 24 q-6 -8 0 -15', 'M52 20 q-6 -8 0 -15', 'M70 24 q-6 -8 0 -15'].forEach((d) => line(g, d, 'rgba(120,110,120,.55)', 4));

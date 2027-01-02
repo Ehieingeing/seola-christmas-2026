@@ -19,7 +19,7 @@ import { MOVE } from './lux.js';
 import { SEATS, EATS, USES, TREATS } from './plays.js';
 import { pose, startPose, endPose, slip, pickSeat, seatWire, serve, eating } from './pose.js';
 import { WATER, takeOff, followPlane, openCurtain, liftCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { HOME, newPlan, homeItems, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HALLS, HELLO, today } from './data.js';
+import { CROPS, spanText, HOME, newPlan, homeItems, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HALLS, HELLO, today } from './data.js';
 import { save, slots, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit, push, cloud } from './sync.js';
 import { packPlan, readPlan, world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
@@ -919,13 +919,13 @@ async function start() {
     if (!t) return; const c = cropOf(t.data), mine = t.o === me.id, at = [t.x, .6, t.z], patch = patchOf(t);
     if (!c) {
       if (!mine) { tip(`${t.n}님의 밭이에요`); return; } const bag = Object.keys(save.stash).filter((id) => ITEMS[id] && ITEMS[id].kind === 'seed'); if (!bag.length) { audio.nibble(); tip('씨앗이 없어요! 곰실 상점에서 사 오세요'); return; }
-      const empty = patch.filter((f) => !cropOf(f.data)), max = (id) => Math.min(empty.length, countOf(id)); let seed = bag.length === 1 ? bag[0] : '', n = 1; bag.sort((a, b) => (b === lastSeed) - (a === lastSeed));
+      const grow = (id) => CROPS[ITEMS[id].crop].sec, empty = patch.filter((f) => !cropOf(f.data)), max = (id) => Math.min(empty.length, countOf(id)); let seed = bag.length === 1 ? bag[0] : '', n = 1; bag.sort((a, b) => (b === lastSeed) - (a === lastSeed) || grow(a) - grow(b));
       if (!seed || max(seed) > 1) await scene_({ x: t.x, z: t.z }, async () => {
-        if (!seed) seed = await talk.say('밭', ['어떤 씨앗을 심을까요?'], [...bag.map((id) => [id, `${ITEMS[id].name.replace(' 씨앗', '')} (${countOf(id)})`]), ['no', '다음에']]); if (!seed || seed === 'no' || max(seed) < 2) return;
+        if (!seed) seed = await talk.say('밭', ['어떤 씨앗을 심을까요?'], [...bag.map((id) => [id, `${ITEMS[id].name.replace(' 씨앗', '')} ${spanText(grow(id))} (${countOf(id)})`]), ['no', '다음에']]); if (!seed || seed === 'no' || max(seed) < 2) return;
         const many = await talk.say('밭', [`이어진 빈 밭이 ${empty.length}칸이에요. ${ITEMS[seed].name}은 ${countOf(seed)}개 있어요.`], [['all', `${max(seed)}칸에 모두 심기`], ['one', '이 한 칸만'], ['no', '다음에']]); if (many === 'all') n = max(seed); else if (many !== 'one') seed = 'no';
       }); if (!seed || seed === 'no') return;
       lastSeed = seed; const list = empty.slice(0, n); if (!spend(seed, list.length)) return; audio.pop(); player.hop(.35); list.forEach((f) => bits.burst([f.x, .6, f.z], list.length > 6 ? 5 : 10, ['#B07B4F', '#7CCB6A'], { speed: 1.6, life: .8 }));
-      const res = await Promise.all(list.map((f) => edit({ op: 'sow', id: f.id, c: ITEMS[seed].crop }))), ok = res.filter((r) => r === 'ok').length; for (let i = ok; i < list.length; i++) addItem(seed); if (ok) goalStep('farm'); if (ok < list.length) tip(ok ? `${ok}칸에 심었어요. ${list.length - ok}칸은 심지 못해서 씨앗을 돌려받았어요` : failText(res.find((r) => r !== 'ok'))); else if (ok > 1) tip(`${ok}칸에 ${josa(ITEMS[ITEMS[seed].crop].name, '을', '를')} 심었어요! 물을 주면 더 빨리 자라요`); return;
+      const res = await Promise.all(list.map((f) => edit({ op: 'sow', id: f.id, c: ITEMS[seed].crop }))), ok = res.filter((r) => r === 'ok').length; for (let i = ok; i < list.length; i++) addItem(seed); if (ok) goalStep('farm'); if (ok < list.length) tip(ok ? `${ok}칸에 심었어요. ${list.length - ok}칸은 심지 못해서 씨앗을 돌려받았어요` : failText(res.find((r) => r !== 'ok'))); else if (ok > 1) tip(`${ok}칸에 ${josa(ITEMS[ITEMS[seed].crop].name, '을', '를')} 심었어요! 물을 주면 더 빨리 자라요`); else if (ok && grow(seed) >= 3600) tip(`${josa(ITEMS[ITEMS[seed].crop].name, '을', '를')} 심었어요! ${spanText(grow(seed))} 뒤에 만나요. 물을 주면 절반만 기다리면 돼요`, 4600); return;
     }
     if (c.ripe) {
       if (!mine) { await steal(t, c); return; }
@@ -942,7 +942,7 @@ async function start() {
       const res = await Promise.all(dry.map((f) => edit({ op: 'water', id: f.id }))), ok = res.filter((r) => r === 'ok').length; if (!ok) { tip(failText(res[0])); return; } if (!mine) { coins(10 * ok); note('coin', `${ISLAND.coin} ${10 * ok}개`); tip(`${t.n}님의 밭${ok > 1 ? ` ${ok}칸` : ''}에 물을 줬어요. 풍작이 될 확률이 많이 올랐어요!`); return; }
       if (ok > 1) { tip(`이어진 밭 ${ok}칸에 물을 줬어요! 더 빨리 자라요`); return; }
     }
-    const k = cropOf((world.things.get(t.id) || t).data); if (k) tip(`${ITEMS[t.data.c].name} 자라는 중! ${k.left > 60 ? `${Math.ceil(k.left / 60)}분` : `${Math.ceil(k.left)}초`} 남았어요`);
+    const k = cropOf((world.things.get(t.id) || t).data); if (k) tip(`${ITEMS[t.data.c].name} 자라는 중! ${k.left > 60 ? spanText(k.left) : `${Math.ceil(k.left)}초`} 남았어요`);
   }
 
   /* ---------- 우리 집 · 놀러 가기 ---------- */

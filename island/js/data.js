@@ -8,9 +8,9 @@ import { SIGNS } from './signs.js';
 import './trinkets.js';
 import { growVases } from './vases.js';
 import './lots.js';
-import { FARMLIFE, FARMLIFE_KINDS, MIXED, SEASON_CROPS, SEASON_SEEDS, FARM_DISHES, WILD_FLOWERS } from './farmlife.js';
+import { FARMLIFE, FARMLIFE_KINDS, MIXED, SEASON_CROPS, SEASON_SEEDS, LONG_CROPS, LONG_SEEDS, FARM_DISHES, WILD_FLOWERS } from './farmlife.js';
 import { NOW } from './season.js';
-export { MIXED, MIX, mixOf, isNewMix, ANIMALS, RANCH, SEASON_SEEDS } from './farmlife.js';
+export { MIXED, MIX, mixOf, isNewMix, ANIMALS, RANCH, SEASON_SEEDS, spanText } from './farmlife.js';
 export { BIRDS, FLAKES, MATS, SONGS, WORKS, PAINTS, PAINT_LIST, PLAYERS, SETS, setOf, setsIn } from './plenty.js';
 export { SIGNS, NEXT_SEASON, chart } from './signs.js';
 export { GROUPS } from './goods.js';
@@ -149,8 +149,8 @@ export const inStash = (id) => ['wear', 'decor', 'seed', 'sapling', 'paper', 'fl
 
 /* ---------- 마을 꾸미기 ---------- */
 /* 밭: 물을 한 번 주면 남은 시간이 절반이 돼요. sec는 심고 나서 다 자랄 때까지(초) */
-/* 다 자라는 데 걸리는 시간(초). 물을 주면 남은 시간이 절반이 돼요. design/supabase-farm.sql의 값과 같아야 해요 */
-export const CROPS = { carrot: { sec: 600 }, strawberry: { sec: 900 }, tomato: { sec: 1200 }, pumpkin: { sec: 1800 }, ...SEASON_CROPS };
+/* 다 자라는 데 걸리는 시간(초). 물을 주면 남은 시간이 절반이 돼요. design/supabase-crops.sql의 값과 같아야 해요 */
+export const CROPS = { carrot: { sec: 600 }, strawberry: { sec: 900 }, tomato: { sec: 1200 }, pumpkin: { sec: 1800 }, ...SEASON_CROPS, ...LONG_CROPS };
 /* 수확: n 보통, rich 풍작 · steal: 친구들이 서리할 수 있는 개수 [보통, 풍작] · luck: 풍작이 될 확률(%) [물을 안 줌, 주인이 줌, 친구가 줌]. 서버와 같아야 해요 */
 export const FARM = { n: 3, rich: 5, steal: [1, 2], luck: [15, 25, 40] };
 export const TREE_GROW = 180;
@@ -228,7 +228,7 @@ export const DONATE_REWARD = 60, DINO_REWARD = 600;
 export const STARS = [0, 40, 110, 220, 380];
 export const POINTS = { house: 15, site: 40, bridge: 40, tree: 3, decor: 3, fence: .5, path: .3, field: 2, flower: 1, museum: 4 };
 /* 상점에서 파는 씨앗과 묘목 */
-export const SEEDS = { 's-carrot': 15, 's-strawberry': 20, 's-tomato': 25, 's-pumpkin': 40, ...SEASON_SEEDS, 't-apple': 80, 't-orange': 80, 't-peach': 100, 't-pine': 60, 't-cherry': 160 };
+export const SEEDS = { 's-carrot': 15, 's-strawberry': 20, 's-tomato': 25, 's-pumpkin': 40, ...SEASON_SEEDS, ...LONG_SEEDS, 't-apple': 80, 't-orange': 80, 't-peach': 100, 't-pine': 60, 't-cherry': 160 };
 /* 만들기: 재료는 가방에서 바로 빠져요 */
 /* 계절 작물의 씨앗은 그 계절에만 팔아요 */
 export const inSale = (id) => { const c = ITEMS[id].crop; return !c || !CROPS[c].season || CROPS[c].season === NOW; };
