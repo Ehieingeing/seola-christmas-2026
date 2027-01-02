@@ -1,5 +1,5 @@
 /* 건물마다 하나씩 더 있는 즐길 거리. 물건의 모양과 자리는 CORNERS, 하는 일은 createCorners에 있어요 (rooms.js가 방을 지을 때 CORNERS를 불러요)
-   마을사무소 출근 도장·신문대 · 상점 캡슐 기계·시식대 · 박물관 유물 솔질 · 미술관 조각 맞추기 · 수족관 물고기 퀴즈 · 찻집 일손 · 공방 재료 바꾸기 · 온천 입욕제·체중계 · 천문대 별점·행성 · 목장 소리 따라 하기 */
+   마을사무소 출근 도장·신문대·은행 기계(atm.js) · 상점 캡슐 기계·시식대 · 박물관 유물 솔질 · 미술관 조각 맞추기 · 수족관 물고기 퀴즈 · 찻집 일손 · 공방 재료 바꾸기 · 온천 입욕제·체중계 · 천문대 별점·행성 · 목장 소리 따라 하기 */
 import { rect, starPts } from '../../js/paper.js';
 import { ITEMS, ISLAND, WATERS } from './data.js';
 import { icon, iconCanvas } from './icons.js';
@@ -15,6 +15,7 @@ import { FIGS } from './trinkets.js';
 import { capsuleMachine, TRINKET_ART } from './trinketart.js';
 import { PAINTINGS, real } from './paintings.js';
 import { paintInto, artFonts } from './artpic.js';
+import { atmMachine } from './atm.js';
 import { el, btn, head, won, josa } from './panels.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', K = { bucket: 'kraft' }, C = { bucket: 'crayon' }, FONT = { font: '"Single Day"', weight: 400 };
@@ -32,6 +33,7 @@ export const CORNERS = {
   office({ k, c, names, room }) {
     table(k, -3.35, -.2, .8, .6, .72, '#E3B982'); at(k, -3.35, .76, -.2, .5, TRINKET_ART.stampset, .62); c.round(-3.35, -.2, .42); tag(k, names, '출근 도장', .6, -3.35, .58, .13, '#B33429'); room.spots.push({ corner: 'stamp', x: -2.5, z: .05, h: 1.7, r: 1.05, label: '출근 도장 찍기' });
     at(k, -3.35, 0, 2.15, .55, (q) => { [0, 1, 2].forEach((i) => q.box(.86, .05, .3, '#C98A4B', { p: [0, .25 + i * .36, -i * .1], r: [.5, 0, 0], ...K }).box(.72, .34, .04, i % 2 ? '#F2E6CC' : '#FFF8E6', { p: [0, .45 + i * .36, .04 - i * .1], r: [-.28, 0, 0] }).box(.5, .05, .02, '#3B2A1E', { p: [0, .55 + i * .36, .045 - i * .1], r: [-.28, 0, 0] }).box(.24, .13, .02, '#8FC7F2', { p: [-.15, .43 + i * .36, .085 - i * .1], r: [-.28, 0, 0], ...C })); [-.45, .45].forEach((x) => q.box(.05, 1.35, .4, '#A8703F', { p: [x, .67, -.1], ...K })); }); c.round(-3.35, 2.15, .42); names.push(['신문', .6, -3.27, 1.56, 2.2, { size: 84, color: '#B33429', ...FONT }]); room.spots.push({ corner: 'news', x: -2.85, z: 2.1, h: 1.9, r: 1.05, label: '종이섬 신문 읽기' });
+    atmMachine(k, names, 3.3, 1.85); c.box(3.3, 1.85, .54, .33); room.spots.push({ corner: 'atm', x: 3.1, z: 2.55, h: 2.5, r: 1.1, label: '저금과 이체 하기' });
   },
   shop({ k, c, names, room }) {
     at(k, 3.15, 0, 2.15, 0, (q) => capsuleMachine(q, 1)); c.round(3.15, 2.15, .42); names.push(['종이 인형', .62, 3.15, .72, 2.53, { size: 64, color: '#B33429', ...FONT }]); room.spots.push({ corner: 'capsule', x: 2.6, z: 2.25, h: 2.1, r: 1.1, label: '캡슐 뽑기' });

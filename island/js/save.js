@@ -14,6 +14,8 @@ const newKey = () => [...crypto.getRandomValues(new Uint8Array(20))].map((b) => 
 /* 2027년 1월 값 조정: 그 전에 모은 솔방울은 캐릭터마다 한 번만 3분의 1로 줄여요. 줄였으면 줄이기 전 개수를 돌려줘요.
    했다는 표시는 met에 적어요. 옛 화면이 다시 저장해도 met은 그대로 남아서 두 번 줄지 않아요 */
 const CUT = 'cut27';
+/* 통장 (bank.js): 저금, 이번 이자 셈을 시작한 때, 어디까지 셌는지, 이자의 밑돈, 지금까지 받은 이자, 개설 기념 선물을 받았는지. 옛 화면이 저장해도 안 지워지게 met에 적어요 */
+export const PASSBOOK = ['bank', 'bank:from', 'bank:till', 'bank:grown', 'bank:paid', 'bank:gift'];
 export function trimCoins(s) { if (s.met[CUT]) return 0; const had = s.coins; s.met[CUT] = 1; s.coins = Math.floor(had / 3); return had; }
 
 /* key: 내 집·내 글을 알아보는 열쇠 · stash: 꾸미개·가구·씨앗·묘목 보관함 · wear: 지금 쓴 것 · kit: 입주 신고를 하고 삽과 물뿌리개를 받았는지 · star: 선물을 받은 섬 별점 · errand: 오늘 들어준 부탁 · mail: 받은 편지마다 1 읽음, 2 선물 받음, 4 버림 */
@@ -73,6 +75,7 @@ if (first) save.who = first;
 /* 다른 곳에서 save를 그대로 보고 있어서, 새로 만들지 않고 내용만 바꿔요 */
 export function become(who, data) { Object.keys(save).forEach((k) => { delete save[k]; }); Object.assign(save, data, { who }); }
 let timer = 0, blocked = false, touched = () => {};
+export const locked = () => blocked;
 export const onTouch = (fn) => { touched = fn; };
 export const lock = () => { blocked = true; clearTimeout(timer); };
 export function flush() {

@@ -1,7 +1,7 @@
 /* 캐릭터별 이어하기: 고른 캐릭터의 기록을 서버에 두고, 어느 폰이나 브라우저에서 들어와도 이어서 해요 */
 import { CAST } from '../../js/config.js';
 import { BAG } from './data.js';
-import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, startOver, onTouch, trimCoins } from './save.js';
+import { save, here, local, SUFFIX, clean, fresh, become, readSlot, retire, flush, lock, forgetWho, startOver, onTouch, trimCoins, PASSBOOK } from './save.js';
 import { rpc, world } from './net.js';
 export { firstVisit } from './save.js';
 
@@ -41,6 +41,8 @@ function merge(p, q) {
   const [a, b] = p.at >= q.at ? [p, q] : [q, p], m = clean(a);
   ['coins', 'cap', 'rod', 'shoes', 'boost', 'luck', 'kit', 'star'].forEach((k) => { m[k] = Math.max(a[k], b[k]); });
   ['stash', 'next', 'met', 'goals', 'count'].forEach((k) => { m[k] = most(a[k], b[k]); });
+  /* 통장을 쓰는 사람: 저금하기 전과 뒤의 기록이 만나도 솔방울이 두 배가 되지 않게, 둘을 더한 것이 많은 쪽을 통째로 써요 */
+  if (PASSBOOK.some((k) => a.met[k] || b.met[k])) { const worth = (s) => s.coins + (s.met.bank || 0), r = worth(b) > worth(a) ? b : a; m.coins = r.coins; PASSBOOK.forEach((k) => { if (k in r.met) m.met[k] = r.met[k]; else delete m.met[k]; }); }
   Object.entries(b.mail).forEach(([id, v]) => { m.mail[id] = (m.mail[id] || 0) | v; });
   m.name = a.name || b.name; m.title = a.title || b.title; m.wear = { head: a.wear.head || b.wear.head, hand: a.wear.hand || b.wear.hand };
   Object.entries(b.visit).forEach(([k, v]) => { if (!(Number(m.visit[k]) >= Number(v))) m.visit[k] = v; });

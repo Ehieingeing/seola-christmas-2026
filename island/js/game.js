@@ -77,6 +77,8 @@ import { createIceFish } from './icefish.js';
 import { createNews, sightOf } from './news.js';
 import { createTearoom } from './tearoom.js';
 import { createCorners } from './corners.js';
+import { createAtm } from './atm.js';
+import { checkBank } from './bank.js';
 import { createBlossom } from './blossom.js';
 import { buildIsland, walkable, firm, groundY, onSand, PLACE, DOORS, POND, SAND, riverX, riverHalf, inside, terrain, state as ground } from './land.js';
 
@@ -723,6 +725,7 @@ async function start() {
   /* 신문·찻집 일손·건물마다 하나씩 더 있는 즐길 거리 */
   const news = createNews({ panels, audio, coins, gain, note, face: (id, s) => book.face(id, s), photo: newsPhoto }), tearoom = createTearoom({ panels, audio, coins, gain, note, face: (id, s) => book.face(id, s) });
   const corners = createCorners({ panels, audio, bits, tip, note, coins, gain, snack, face: (id, s) => book.face(id, s), pos, hop: (h) => player.hop(h), still: reduceMotion, confetti: CONFETTI, news, tearoom }); corners.onBath(() => tidyRoom());
+  const atm = createAtm({ panels, audio, coins, tip, note, busy: panels.wait }); atm.ready(() => mode === 'play' && !panels.open && !talk.open && !busy);
   /* 신문 사진: 섬의 한 곳을 비스듬히 내려다보고 찍어요 */
   const shots = new Map();
   function newsPhoto(w) {
@@ -811,6 +814,10 @@ async function start() {
         next = await talk.say('squirrel', ['콩콩! 마침 잘 오셨어요. 새 소식이 있어요!', `새 마을 사업이 생겼어요! ${josa(names, '을', '를')} 지을 수 있게 됐어요.`, '자리를 정하고 다 같이 솔방울을 모으면 문을 열어요. 설계도를 같이 볼까요?'], [['town', '설계도 볼래요'], ['later', '조금 이따가요']]);
         news.forEach((f) => { save.met[`news:${f}`] = 1; }); touch(); if (next === 'town') return;
       }
+      /* 은행 기계 소식 */
+      if (!save.met['news:atm']) {
+        save.met['news:atm'] = 1; touch(); n.hop(.9, true); audio.pick(); next = await talk.say('squirrel', ['콩콩! 사무소에 새 기계가 들어왔어요. 저기 오른쪽 초록색 기계 보이시죠?', `종이섬 은행이에요! ${ISLAND.coin}을 넣어 두면 5일마다 이자가 3%씩 붙어요.`, '친구에게 솔방울을 보낼 수도 있어요. 친구가 섬에 없어도 도착한답니다!', '문을 연 기념으로 통장에 500개를 넣어 두었으니까 꼭 확인해 보세요!'], [['atm', '써 볼래요'], ['later', '조금 이따가요']]); if (next === 'atm') return;
+      }
       /* 방 늘리기 소식도 캐릭터마다 한 번. 집이 있는 친구에게만 */
       const own = myHouse(); if (own && !own.temp && !save.met['news:annex'] && !Object.keys(HOME.rooms).some((p) => own.data[p])) {
         save.met['news:annex'] = 1; touch(); n.hop(.9, true); audio.pick(); const two = own.data.lv > 1;
@@ -819,10 +826,10 @@ async function start() {
       if (await book.greet('squirrel')) { next = null; return; }
       const s = stars(); if (s.stars > save.star) { const got = s.stars * 150; await talk.say('squirrel', [`축하해요! 섬 별점이 ${s.stars}개가 됐어요! 콩콩!`, `섬을 가꿔 준 선물로 ${ISLAND.coin} ${got}개를 드릴게요.`]); save.star = s.stars; coins(got); audio.fanfare(); note('coin', `${ISLAND.coin} ${got}개`); player.hop(.9, true); }
       const saving = Object.keys(TOWN).filter((f) => siteOf(f) && !isOpen(f)), f = saving[0], move = ['house', myHouse() ? '이사할래요' : '텐트 칠래요'];
-      next = await talk.say('squirrel', [f ? `어서 오세요! ${TOWN[f].name}에 ${ISLAND.coin}이 ${won(TOWN[f].cost - siteOf(f).data.paid)}개 더 필요해요. 무엇을 도와드릴까요?` : '어서 오세요! 무엇을 도와드릴까요?'], [...(myHouse() ? [] : [move]), ['town', '마을 사업 상담'], ['rooms', '주민 방 꾸며 주기'], ['errand', '오늘의 부탁'], ...(myHouse() ? [['home', '집과 방 늘리기'], move] : []), ...present('squirrel'), ['chat', '얘기하자'], ['bye', '다음에']]);
+      next = await talk.say('squirrel', [f ? `어서 오세요! ${TOWN[f].name}에 ${ISLAND.coin}이 ${won(TOWN[f].cost - siteOf(f).data.paid)}개 더 필요해요. 무엇을 도와드릴까요?` : '어서 오세요! 무엇을 도와드릴까요?'], [...(myHouse() ? [] : [move]), ['town', '마을 사업 상담'], ['rooms', '주민 방 꾸며 주기'], ['errand', '오늘의 부탁'], ['atm', '저금과 이체'], ...(myHouse() ? [['home', '집과 방 늘리기'], move] : []), ...present('squirrel'), ['chat', '얘기하자'], ['bye', '다음에']]);
       if (next === 'pal') book.gift('squirrel'); if (next === 'chat') await talk.say('squirrel', chatOf('squirrel'));
     });
-    if (next === 'west') panels.show('town', { tab: 'bridge', f: 'winter' }); if (next === 'house') startMove(); if (next === 'home') panels.show('home'); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
+    if (next === 'atm') panels.show('atm', { tab: 'in' }); if (next === 'west') panels.show('town', { tab: 'bridge', f: 'winter' }); if (next === 'house') startMove(); if (next === 'home') panels.show('home'); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
   }
   /* 집 자리 고르기, 시설 자리 고르기: 밖으로 나가서 바로 시작해요 */
   const outdoors = (fn) => { panels.close(); if (!save.kit) { audio.nibble(); tip('먼저 다람에게 말을 걸어 입주 신고를 해 주세요'); return; } if (room) leaveRoom(fn); else fn(); };
@@ -1136,7 +1143,7 @@ async function start() {
   };
   watchWorld(worldChanged);
   let firstWorld = true;
-  let shareTick = 0; const lookMail = () => { if (player && !leaving) { checkMail(); if (shareTick++ % 2) loadShare(); } };
+  let shareTick = 0; const lookMail = () => { if (player && !leaving) { checkMail(); if (shareTick++ % 2) { loadShare(); checkBank(); } } };
   setInterval(() => { if (!document.hidden && world.mode !== 'device') { loadWorld(); lookMail(); } }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadWorld(); lookMail(); } });
 
@@ -1600,7 +1607,7 @@ async function start() {
     });
     rainwear(); turnip.arrive(); gallery.arrive(); winter.arrive();
     social = createSocial({ onWow(p, id, m) { shows.play(id, p.name + p.who, ITEMS[id].kind === 'wear' ? () => { const q = p.sticker.root.position; return [q.x, Math.max(0, q.y), q.z]; } : [m.x, m.y, m.z], { wear: ITEMS[id].kind === 'wear', quiet: 1 }); }, getSeat: () => seatWire(posing), onFeed: (at) => { if (room && room.feed && (!room.dive || watch.wet)) room.feed(at); }, onEat: (p, id) => serve(p.sticker, id, (n, sip) => { if (!room || p.room === room.id) munch(p.sticker, n, sip, (TREATS[id] || {}).fill); }), pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onSky: (name, till) => skyfire.heard(name, till), onFire(name) { if (newyear) { tip(`${josa(name, '이', '가')} 불꽃을 쏘아 올렸어요!`); newyear.fireworks(); } }, onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
-    $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal(); checkMail(); loadShare();
+    $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal(); checkMail(); loadShare(); atm.arrive();
     if (arrive && !reduceMotion) { mode = 'fly'; landed = false; flyT = 0; eye.set(-6, 10, 52); look.set(-16, 9, 10); audio.plane(FLY); setTimeout(() => { if (mode === 'fly' && !landed) $('skipBtn').hidden = false; }, 1200); return; }
     if (!arrive && save.pos && walkable(...save.pos)) [pos.x, pos.z] = save.pos;
     mode = 'play'; document.body.classList.remove('on-cover'); cameraFor(pos, 1); eye.copy(wantEye); look.copy(wantLook); footY = groundY(pos.x, pos.z); welcome();
