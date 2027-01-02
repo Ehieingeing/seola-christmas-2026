@@ -6,6 +6,7 @@ import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './reli
 import { PLENTY, PLENTY_KINDS, FLAKES } from './plenty.js';
 import { SIGNS } from './signs.js';
 import './trinkets.js';
+import './lots.js';
 import { FARMLIFE, FARMLIFE_KINDS, MIXED, SEASON_CROPS, SEASON_SEEDS, FARM_DISHES, WILD_FLOWERS } from './farmlife.js';
 import { NOW } from './season.js';
 export { MIXED, MIX, mixOf, isNewMix, ANIMALS, RANCH, SEASON_SEEDS } from './farmlife.js';
@@ -138,7 +139,7 @@ Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE, PLENTY, SIGNS, FARMLIFE, 
 Object.assign(KINDS, NEW_KINDS, PLENTY_KINDS);
 /* 섞인 꽃은 꽃 다음에, 목장은 농작물 다음에 나오게 */
 { const all = { ...KINDS }; Object.keys(all).forEach((k) => { delete KINDS[k]; }); Object.entries(all).forEach(([k, v]) => { KINDS[k] = v; if (k === 'flower') KINDS.mix = FARMLIFE_KINDS.mix; if (k === 'crop') KINDS.ranch = FARMLIFE_KINDS.ranch; }); }
-export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery', 'mat'].includes(ITEMS[id].kind) && !ITEMS[id].event && !ITEMS[id].fake);
+export const BOOK = Object.keys(ITEMS).filter((id) => !['seed', 'sapling', 'paper', 'floor', 'grocery', 'mat'].includes(ITEMS[id].kind) && !ITEMS[id].event && !ITEMS[id].fake && !ITEMS[id].limited);      /* 리미티드는 온 섬에 하나뿐이라 도감에 넣지 않아요 (상점의 리미티드 도록에서 봐요) */
 /* 새와 별자리, 음반은 들고 다니지 않고 도감에만 적어요. 눈 결정과 재료는 가방 칸을 차지하지 않아요 */
 export const SEEN_ONLY = ['bird', 'sign', 'song'];
 export const isKeepsake = (id) => KEEPSAKE.includes(ITEMS[id].kind);

@@ -8,6 +8,7 @@ import { awake } from './birds.js';
 import { artDay } from './paintings.js';
 import { TRIPS, tripToday, tripFinds, dayNo } from './trip.js';
 import { world, isOpen, bridgeBuilt } from './net.js';
+import { special } from './limited.js';
 import { save, stockOf } from './save.js';
 
 const won = (n) => n.toLocaleString('ko-KR');
@@ -39,6 +40,7 @@ export function findHow(id) {
   const say = (t, go) => { out.how.push(t); if (go && !out.go) out.go = go; };
   const time = () => { if (it.when) { out.when.push(it.when === 'night' ? '밤 (저녁 6시부터 아침 6시까지)' : `${WHEN[it.when]}에만`); out.now = out.now && fits(it.when, sky); if (!out.now && (it.when === 'rain' || it.when === 'snow')) out.more = next(it.when); } else if (LIKES[id]) out.when.push(`언제나. ${WHEN[LIKES[id]]}에는 더 잘 나와요`); };
   if (RECIPES[id]) { out.craft = out.open = true; say(k === 'food' ? '만들기의 요리에서 직접 만들어요' : '만들기에서 직접 만들어요'); out.now = Object.entries(RECIPES[id]).every(([x, n]) => stockOf(x) >= n); return out; }
+  if (it.limited === 2) { const s = world.sold[id], on = special().list.includes(id); out.open = true; say(s ? `온 섬에 하나뿐인 특별 리미티드예요. 벌써 ${s.n} 님이 주인이에요` : on ? `곰실 상점 특별전에서 ${special().last}까지 팔아요. ${ISLAND.coin} ${won(it.cost)}개예요` : '3일마다 바뀌는 곰실 상점 특별전에 나와요', s ? '' : 'shop'); out.now = !s && on && save.coins >= it.cost; return out; }
   if (it.limited) { const s = world.sold[id]; out.open = true; say(s ? `온 섬에 하나뿐인 리미티드예요. 벌써 ${s.n} 님이 주인이에요` : `곰실 상점의 리미티드예요. 온 섬에 하나뿐이고 ${ISLAND.coin} ${won(it.cost)}개예요`, s ? '' : 'shop'); out.now = !s && save.coins >= it.cost; return out; }
   if (it.cost) { const c = costOf(id); out.open = true; say(`곰실 상점에서 ${ISLAND.coin} ${won(c)}개에 팔아요`, 'shop'); if (c < it.cost) out.more = '오늘은 반값이에요!'; out.now = save.coins >= c; return out; }
   const won_ = PRIZE()[id]; if (won_) { say(won_[0], won_[2]); if (won_[1]) { out.when.push(won_[1]); out.now = dowOf(kday()) === won_[3]; } if (won_[2] === 'mill') out.now = bridgeBuilt(); return out; }

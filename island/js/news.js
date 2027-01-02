@@ -13,6 +13,7 @@ import { weekNo } from './sled.js';
 import { kindOf, waterOf } from './contest.js';
 import { weekOf } from './turnip.js';
 import { artDay, stockOf } from './paintings.js';
+import { special } from './limited.js';
 import { drawMan } from './winter.js';
 import { WORDS, FACTS, CHATS, ADS, HELLO } from './newsdesk.js';
 import { el, btn, head, won, josa } from './panels.js';
@@ -34,7 +35,8 @@ export function createNews({ panels, audio, coins, gain, note, face, photo }) {
     const wins = ranks && ranks.last ? ranks.last.filter((l) => in_(Date.parse(l.d) / DAY) && l.rows.length).sort((p, q) => (p.d < q.d ? -1 : 1)) : [];
     const posts = world.posts.filter((p) => p.at && in_(Math.floor((p.at + KST) / DAY)));
     const build = Object.keys(TOWN).filter((f) => { const s = siteOf(f); return s && !isOpen(f); });
-    return { w, mon, a, b, gifts, best, wins, posts, build };
+    const rare = Object.entries(world.sold).filter(([id, m]) => ITEMS[id] && m.at && in_(dayOf(m.at))).sort((p, q) => p[1].at - q[1].at);
+    return { w, mon, a, b, gifts, best, wins, posts, build, rare };
   }
   /* 첫 기사: 지난주에 가장 눈에 띈 일 */
   function lead(q) {
@@ -81,6 +83,7 @@ export function createNews({ panels, audio, coins, gain, note, face, photo }) {
     const sleds = WHO.map((v) => [v, bookOf(v).sled]).filter(([, s]) => s).sort((m, n) => m[1].t - n[1].t), men = live ? WHO.map((v) => [v, bookOf(v).snow]).filter(([, s]) => s) : [];
     const cols = [
       q.wins.length ? art('주말 대회', ...q.wins.map((l) => { const k = kindOf(l.d), r = l.rows[0]; return el('div', 'nw-win', Object.assign(new Image(40, 40), { src: CAST[r.w].src, alt: '' }), el('p', '', `${CONTEST[k].name} 1등은 ${r.n}님! 기록은 ${CONTEST[k].text(r.s)}입니다.`), r.i ? icon(r.i, 42) : null); })) : null,
+      q.rare.length || live && special().free.length ? art('곰실 상점 특별전', ...q.rare.slice(0, 4).map(([id, m]) => el('div', 'nw-win', icon(id, 42), el('p', '', `온 섬에 하나뿐인 ${josa(ITEMS[id].name, '이', '가')} ${m.n}님 품으로 갔습니다.`))), live && special().free.length ? para(`지금 특별전은 '${special().name}'. ${special().last}까지입니다. 곰실 씨는 "망설이면 늦어!"라고 말했습니다.`) : null) : null,
       art('이번 주 날씨', el('div', 'nw-sky', [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = q.mon + i, s = sky(d); return el('div', live && d === dayNo() ? 'now' : '', el('span', '', WEEK[(d + 4) % 7]), icon(`sky-${s}`, 32), el('small', '', SKY[s].name)); }))),
       art('장터와 대회', para(`수요일에는 그림 장수 족자비가 옵니다.${paint.week >= 0 ? ` "「${ITEMS[stockOf(paint.week)[0]].name.replace(/[「」]/g, '')}」도 가져갑니다"라고 귀띔했습니다.` : ''}`), para(`토요일 낚시 대회는 ${josa(WATERS[waterOf(sat)], '이', '가')} 대회장, 일요일은 곤충 대회입니다. 순무 장수 두둑도 일요일에 옵니다.`), numberOf(w) > 1 ? para(`지난주 순무는 ${WEEK[Math.floor(high / 2) + 1]}요일 ${high % 2 ? '오후' : '오전'}에 ${old.price[high]}${ISLAND.coin}로 가장 비쌌습니다. (일요일 값은 ${old.buy})`) : null),
       q.build.length && live ? art('마을 사업', ...q.build.map((f) => { const p = siteOf(f).data.paid, c = TOWN[f].cost; return el('div', 'nw-bar', el('p', '', `${TOWN[f].name} ${won(p)} / ${won(c)}`), el('div', 'thinbar', Object.assign(el('i'), { style: `width:${Math.min(100, Math.round(p / c * 100))}%` }))); }), para('다람 씨는 "한 개도 큰 힘이 돼요, 콩콩!" 하고 말했습니다.')) : null,

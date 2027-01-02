@@ -4,7 +4,9 @@ import { save, touch, addItem, countOf } from './save.js';
 import { myHouse } from './net.js';
 import { NOW, SEASON_NAME } from './season.js';
 import { icon } from './icons.js';
-import { onShelf, LIMITED } from './limited.js';
+import { onShelf, LIMITED, DAYS, special, leftText, caseKey, known, lotDay } from './limited.js';
+import { LOTS } from './lots.js';
+import { world } from './net.js';
 import { el, btn, head, won, josa } from './panels.js';
 
 const price = (n) => el('span', 'price', icon('coin', 22), won(n)), isSurface = (id) => ['paper', 'floor'].includes(ITEMS[id].kind);
@@ -21,7 +23,8 @@ const shelf = (k) => (k === 'seed' ? Object.keys(SEEDS).filter((id) => inSale(id
 
 /* show, bodyEl: 창 · on: 소리와 할 일 · amount, many, reset: 개수 고르기 (panels.js) */
 export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, claim, onGot, onCoins, onLook, onDecor, close, audio, tip, is, wait }) {
-  let tab = 'all', sure = null, line = null, sold = '';
+  let tab = 'all', sure = null, line = null, sold = '', listing = false;      /* listing: 리미티드 도록을 펴 놓았는지 */
+  const shown = () => `${onShelf().join()}|${caseKey()}`;
   /* 창을 내려서 보고 있으면 맨 위의 한마디가 안 보이니까 쪽지로도 알려 줘요 */
   const say = (t) => { draw(t); if (bodyEl.scrollTop > 40) tip(t, 4200); }, short = (n) => { audio.nibble(); say(`${ISLAND.coin}이 ${won(n - save.coins)}개 모자라요.`); };
 
@@ -38,7 +41,7 @@ export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, cl
     }); b.disabled = !!done; b.setAttribute('aria-label', `${it.name} ${done ? '샀어요' : '사기'}`);
     return el('div', `good${done ? ' has' : ''}`, icon(id, 60), el('div', '', el('b', '', it.name, has && !once ? el('small', '', ` ${has}개 있음`) : null), el('p', '', it.note), el('span', 'cost', price(cost), cost < it.cost ? el('s', '', won(it.cost)) : null, cost < it.cost ? el('em', '', '반값') : null)), ['grocery', 'food'].includes(it.kind) ? amount(id, Math.floor(save.coins / cost), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }) : b);
   }
-  const tryOn = (id) => { const s = ITEMS[id].slot; if (save.wear[s]) return '가방의 꾸미개 탭에서 바꿔 쓸 수 있어요.'; save.wear[s] = id; touch(); onLook(); return '바로 써 봤어요!'; };
+  const tryOn = (id) => { const s = ITEMS[id].slot, more = ITEMS[id].limited ? ' 하고서 폴짝 뛰면 특별한 일이 생겨요!' : ''; if (save.wear[s]) return `가방의 꾸미개 탭에서 바꿔 쓸 수 있어요.${more}`; save.wear[s] = id; touch(); onLook(); return more ? `바로 해 봤어요! 폴짝 뛰면 특별한 일이 생겨요.` : '바로 써 봤어요!'; };
   function seed(id) {
     const cost = SEEDS[id], has = countOf(id), b = btn('사기', save.coins < cost ? 'plain' : 'green', () => { if (save.coins < cost) { short(cost); return; } const n = Math.min(many(id), Math.floor(save.coins / cost)); onCoins(-cost * n); for (let i = 0; i < n; i++) addItem(id); reset(id); audio.pick(); say(`${josa(ITEMS[id].name, '을', '를')}${n > 1 ? ` ${n}개` : ''} 샀어요! ${ITEMS[id].kind === 'seed' ? '밭 앞에서 심어 보세요.' : '꾸미기의 나무에서 심어 보세요.'}`); });
     b.setAttribute('aria-label', `${ITEMS[id].name} 사기`); return el('div', 'good', icon(id, 50), el('div', '', el('b', '', ITEMS[id].name, has ? el('small', '', ` ${has}개`) : null), price(cost)), amount(id, Math.floor(save.coins / cost), b, (n) => { b.textContent = n > 1 ? `${n}개 사기` : '사기'; }));
@@ -47,21 +50,34 @@ export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, cl
     const has = g.has(save), locked = !has && g.need && !g.need(save), b = btn(has ? '샀어요' : locked ? '아직' : '사기', has || locked || save.coins < g.price ? 'plain' : 'green', () => { if (save.coins < g.price) { short(g.price); return; } onCoins(-g.price); g.buy(save); touch(); audio.fanfare(); say(`${josa(g.name, '을', '를')} 샀어요!`); });
     b.disabled = !!(has || locked); return el('div', `good${has ? ' has' : ''}`, icon(g.id, 60), el('div', '', el('b', '', g.name), el('p', '', locked ? (g.id === 'rod2' ? '먼저 뒤뚱에게 낚싯대를 받아야 해요.' : '먼저 가방 주머니를 사야 해요.') : g.note), price(g.price)), b);
   }
-  /* 온 섬에 하나뿐인 명품: 팔린 것은 아예 안 보여요 */
+  /* 온 섬에 하나뿐인 명품: 늘 있는 것은 팔리면 아예 안 보이고, 특별전에 나온 것은 그 차례가 끝날 때까지 누가 샀는지 보여요 */
   function only(id) {
-    const it = ITEMS[id], b = btn(sure === id ? '정말 살래요' : '사기', save.coins < it.cost ? 'plain' : 'green', async () => {
+    const it = ITEMS[id], gone = world.sold[id]; if (gone) return el('div', 'good only gone', icon(id, 84), el('div', '', el('b', '', it.name), el('p', '', gone.v === save.who ? '내가 주인이에요!' : `${gone.n}님이 주인이 됐어요.`)), el('span', 'sold-mark', '팔렸어요'));
+    const b = btn(sure === id ? '정말 살래요' : '사기', save.coins < it.cost ? 'plain' : 'green', async () => {
       if (save.coins < it.cost) { short(it.cost); return; } if (sure !== id) { sure = id; audio.pop(); say(`${josa(it.name, '은', '는')} 온 섬에 하나뿐이에요. ${ISLAND.coin} ${won(it.cost)}개예요. 한 번 더 누르면 내 것이 돼요!`); return; }
-      sure = null; const r = await wait(() => claim(id)); if (r === 'ok') audio.fanfare(); else audio.nibble(); const more = r === 'ok' && it.kind === 'wear' ? tryOn(id) : it.ride ? '꾸미기에서 섬에 놓고 다가가면 탈 수 있어요!' : it.out ? '꾸미기에서 섬에 놓아 보세요.' : '꾸미기에서 집이나 섬에 놓아 보세요.', text = r === 'ok' ? `축하해요! 온 섬에 하나뿐인 ${it.name}의 주인이 됐어요. ${more}` : r === 'taken' ? `앗, 한발 늦었어요! ${josa(it.name, '은', '는')} 방금 다른 친구가 샀어요.` : r === 'poor' ? `${ISLAND.coin}이 모자라요.` : '지금은 연결이 안 돼요. 잠시 뒤에 다시 눌러 주세요.'; if (is()) say(text); else tip(text, 5000);
+      sure = null; const r = await wait(() => claim(id)); if (r === 'ok') audio.fanfare(); else audio.nibble(); const more = r === 'ok' && it.kind === 'wear' ? tryOn(id) : it.ride ? '꾸미기에서 섬에 놓고 다가가면 탈 수 있어요!' : it.out ? '꾸미기에서 섬에 놓아 보세요.' : '꾸미기에서 집이나 섬에 놓아 보세요.', text = r === 'ok' ? `축하해요! 온 섬에 하나뿐인 ${it.name}의 주인이 됐어요. ${more}` : r === 'taken' ? `앗, 한발 늦었어요! ${josa(it.name, '은', '는')} 방금 다른 친구가 샀어요.` : r === 'gone' ? '앗, 그사이 특별전이 바뀌었어요! 새로 들어온 물건을 구경해 보세요.' : r === 'poor' ? `${ISLAND.coin}이 모자라요.` : '지금은 연결이 안 돼요. 잠시 뒤에 다시 눌러 주세요.'; if (is()) say(text); else tip(text, 5000);
     }); b.setAttribute('aria-label', `${it.name} 사기`); return el('div', 'good only', icon(id, 84), el('div', '', el('b', '', it.name), el('p', '', it.note), el('span', 'cost', price(it.cost))), b);
   }
-  const rare = () => { const left = onShelf(); return left.length ? el('section', 'limited', el('header', '', el('b', '', '리미티드'), el('span', '', `섬에 딱 하나씩! 먼저 산 사람이 주인이에요. ${left.length}개\u00a0남았어요.`)), tab === 'lux' ? el('div', 'shop-list two', left.map(only)) : el('div', 'rare-row', left.map(peek))) : null; };
+  const rare = () => { const left = onShelf(); return left.length ? el('section', 'limited', el('header', '', el('b', '', '리미티드 명품'), el('span', '', `섬에 딱 하나씩! 써 보면 저마다 특별한 공연이 펼쳐져요. ${left.length}개\u00a0남았어요.`)), tab === 'lux' ? el('div', 'shop-list two', left.map(only)) : el('div', 'rare-row', left.map(peek))) : null; };
   /* 전체 탭에서는 작게 보여 주고, 누르면 명품 탭에서 자세히 봐요 */
-  const peek = (id) => { const b = el('button', 'rare', icon(id, 64), el('b', '', ITEMS[id].name), price(ITEMS[id].cost)); b.type = 'button'; b.addEventListener('click', () => turn('lux')); return b; };
-  const turn = (k) => { tab = k; sure = null; line = null; audio.paper(); draw(); bodyEl.scrollTop = 0; };
+  const peek = (id) => { const gone = world.sold[id], b = el('button', `rare${gone ? ' gone' : ''}`, icon(id, 64), el('b', '', ITEMS[id].name), gone ? el('span', 'sold-mark', '팔렸어요') : price(ITEMS[id].cost)); b.type = 'button'; b.addEventListener('click', () => turn('lux')); return b; };
+  /* ---------- 3일마다 바뀌는 특별전 ---------- */
+  function event() {
+    const s = special(); if (!s.list.length) return null; const big = tab === 'lux';
+    return el('section', 'limited event', el('header', '', el('b', '', `${DAYS}일 특별전 · ${s.name}`), el('span', 'until', `${s.last}까지 · ${leftText(s.left)} 남음`), big ? el('span', '', `곰실: "${s.say}"`) : null), big ? el('div', 'shop-list two', s.list.map(only)) : el('div', 'rare-row', s.list.map(peek)),
+      big ? el('div', 'coming', s.next.length ? el('div', 'shades', s.next.map((id) => icon(id, 48))) : null, el('p', '', s.next.length ? `다음 특별전: ${s.soon}. 안 팔린 물건은 한참 뒤에 다시 만날 수 있어요.` : '준비한 물건이 모두 주인을 만났어요!'), btn('리미티드 도록', 'mini', () => { listing = true; audio.paper(); draw(); bodyEl.scrollTop = 0; })) : null);
+  }
+  /* 리미티드 도록: 온 섬의 리미티드가 지금 누구에게 있는지 */
+  function catalog() {
+    const s = special(), have = LIMITED.filter((id) => world.sold[id]).length, cell = (id) => { const on = known(id), w = world.sold[id]; return el('div', `lot-cell${w ? ' own' : ''}${on ? '' : ' dark'}`, icon(id, 64), el('b', '', on ? ITEMS[id].name : '???'), el('small', '', w ? (w.v === save.who ? '내 것!' : `${w.n}님`) : !on ? '비밀' : s.list.includes(id) ? '지금 판매 중' : ITEMS[id].limited === 1 ? '판매 중' : '다시 올 거예요')); };
+    const back = () => { const b = btn('상점으로 돌아가기', 'plain', () => { listing = false; audio.paper(); draw(); bodyEl.scrollTop = 0; }); return b; }, part = (name, note, ids) => el('section', 'lot', el('h3', '', name, el('small', '', note)), el('div', 'lot-row', ids.map(cell)));
+    show(...head('리미티드 도록', '온 섬에 하나뿐인 물건과 그 주인을 적어 둔 책이에요.'), el('p', 'lot-sum', `주인을 만난 물건 ${have} / ${LIMITED.length}`), back(), part('늘 있는 명품', '팔릴 때까지 상점에 있어요', LIMITED.filter((id) => ITEMS[id].limited === 1)), LOTS.map((l, i) => (known(l.ids[0]) ? part(l.name, l.ids.some((id) => s.list.includes(id)) ? `지금 특별전 · ${s.last}까지` : '', l.ids) : part('비밀의 특별전', `${lotDay(i)} 공개`, l.ids))), back());
+  }
+  const turn = (k) => { tab = k; listing = false; sure = null; line = null; audio.paper(); draw(); bodyEl.scrollTop = 0; };
 
   /* ---------- 진열대 ---------- */
   function draw(said) {
-    const y = said ? bodyEl.scrollTop : 0, seen = said && line ? line.n : 0; sold = onShelf().join();
+    sold = shown(); if (listing) { catalog(); return; } const y = said ? bodyEl.scrollTop : 0, seen = said && line ? line.n : 0;
     const bar = el('div', 'aisles', el('div', 'aisle-tabs', Object.entries(TABS).map(([k, [name, pic]]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, icon(pic, 28), el('span', '', name)); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => turn(k)); return b; })));
     const sale = onSale(), mine = myHouse(), home = ['furn', 'prop', 'wall', 'paper', 'floor'], lists = el('div', 'shelf-list');
     const go = mine && home.includes(tab) && el('div', 'good go', icon(tab === 'paper' || tab === 'floor' ? `${tab}:${mine.data[tab]}` : 'tent', 48), el('div', '', el('b', '', '우리 집 인테리어'), el('p', '', '집에 가서 방에 입혀 보고 골라요.')), btn('바꾸러 가기', 'green', () => { const t = ['paper', 'floor'].includes(tab) ? tab : Object.keys(save.stash).some((id) => ITEMS[id] && ITEMS[id].kind === 'decor') ? 'decor' : 'paper'; close(); onDecor(t); }));
@@ -69,14 +85,14 @@ export function createShop({ show, bodyEl, purse, amount, many, reset, layOn, cl
     /* 전체는 물건이 많아서, 내려가는 만큼만 차례차례 펼쳐요 */
     const wait_ = (tab === 'all' ? Object.keys(TABS).slice(1) : [tab]).flatMap((k) => { const list = shelf(k).filter((q) => k === 'seed' || k === 'tool' || !sale.includes(q) || !cheap), make = k === 'seed' ? seed : k === 'tool' ? tool : card; return list.map((q, i) => ({ make, q, title: tab === 'all' && !i ? [TABS[k][0], list.length] : null, first: !i })); });
     let grid = null; const mine_ = line = { n: 0, more(n) { while (n-- > 0 && wait_.length) { const w = wait_.shift(); if (w.first) { grid = el('div', 'shop-list two'); lists.append(el('section', 'aisle', w.title ? el('h3', '', w.title[0], el('small', '', `${w.title[1]}가지`)) : null, grid)); } grid.append(w.make(w.q)); mine_.n++; } return wait_.length; } };
-    line.more(Math.max(24, seen)); show(...head('곰실 상점', said || TABS[tab][2]), purse(), bar, go, ['all', 'lux'].includes(tab) ? rare() : null, cheap, lists, el('p', 'hint', '여기에 없는 가구와 꾸미개는 만들기에서 직접 만들 수 있어요!')); if (said) bodyEl.scrollTop = y; fill();
+    line.more(Math.max(24, seen)); show(...head('곰실 상점', said || TABS[tab][2]), purse(), bar, go, ['all', 'lux'].includes(tab) ? event() : null, ['all', 'lux'].includes(tab) ? rare() : null, cheap, lists, el('p', 'hint', '여기에 없는 가구와 꾸미개는 만들기에서 직접 만들 수 있어요!')); if (said) bodyEl.scrollTop = y; fill();
   }
   function fill() { if (!is() || !line) return; while (bodyEl.scrollTop + bodyEl.clientHeight > bodyEl.scrollHeight - 700 && line.more(16)); }
   bodyEl.addEventListener('scroll', fill, { passive: true });
   return {
-    draw(a) { if (TABS[a]) { tab = a; line = null; } draw(); }, say,
-    /* 보고 있는 동안 리미티드가 팔리면 바로 빠져요 */
-    sync() { if (is() && ['all', 'lux'].includes(tab) && sold !== onShelf().join()) { const y = bodyEl.scrollTop, n = line.n; sure = null; draw(); line.more(n); bodyEl.scrollTop = y; } }
+    draw(a) { listing = a === 'lots'; if (TABS[a]) { tab = a; line = null; } draw(); }, say,
+    /* 보고 있는 동안 리미티드가 팔리거나 특별전이 바뀌면 바로 고쳐 그려요 */
+    sync() { if (is() && (listing || ['all', 'lux'].includes(tab)) && sold !== shown()) { const y = bodyEl.scrollTop, n = line ? line.n : 0; sure = null; draw(); if (!listing) line.more(n); bodyEl.scrollTop = y; } }
   };
 }
 export const limitedCount = LIMITED.length;
