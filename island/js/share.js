@@ -7,6 +7,8 @@ import { live, line, tidyHome, myName } from './net.js';
 import { call } from './sync.js';
 import { WHO } from './mail.js';
 import { tidyMe } from './profile.js';
+import { tidyPranks } from './prankbook.js';
+import { tidyVotes } from './votebook.js';
 
 const codeOf = (who) => `${here ? 'TSHO' : 'SHOW'}${who.toUpperCase()}`.padEnd(12, '2'), backupKey = (who) => `seola-island-show${SUFFIX}-${who}`;
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
@@ -29,6 +31,10 @@ function tidy(raw) {
     sled: obj(d.sled).t ? { t: whole(d.sled.t, 500, 99999), d: whole(d.sled.d, 0, 1e6), w: whole(d.sled.w, 0, 1e6), b: whole(d.sled.b, 0, 99999), h: Object.fromEntries(Object.entries(obj(d.sled.h)).filter(([k, v]) => /^\d{4,5}$/.test(k) && num(v, 500, 99999, 0)).slice(-120).map(([k, v]) => [k, Math.round(v)])) } : null, bath: obj(d.bath).at ? { c: whole(d.bath.c, 0, 9), at: num(d.bath.at, 0, 1e14) } : null,
     /* me: 수첩에 보이는 내 소개 (people.js) */
     me: tidyMe(d.me),
+    /* 친구끼리 친 장난 (pranks.js) */
+    ...tidyPranks(d),
+    /* votes: 주말 대회 투표 (weekend.js) */
+    votes: tidyVotes(d.votes),
     rev: whole(d.rev, 0, 1e9), n: line(d.n, TEXT.name), rooms, likes: mark(d.likes, 60), found: mark(d.found, 80), pats: mark(d.pats, 30),
     hides: (Array.isArray(d.hides) ? d.hides : []).map(obj).filter((h) => typeof h.id === 'string' && /^[a-z0-9-]{6,32}$/.test(h.id) && typeof h.i === 'string' && own(ITEMS, h.i) && num(h.x, -45, 45, 99) !== 99 && num(h.z, -32, 32, 99) !== 99).slice(-LIMIT.hides).map((h) => ({ id: h.id, i: h.i, x: h.x, z: h.z, t: line(h.t, LIMIT.hint), at: num(h.at, 0, 1e14) })),
     farm: (Array.isArray(d.farm) ? d.farm : []).map(obj).filter((a) => KIND.includes(a.k) && typeof a.id === 'string' && /^[a-z0-9]{3,16}$/.test(a.id)).slice(0, LIMIT.animals).map((a) => ({ id: a.id, k: a.k, n: line(a.n, LIMIT.pet) || '몽실이', c: whole(a.c, 0, 3), fed: num(a.fed, 0, 1e14), love: whole(a.love, 0, 9999) }))

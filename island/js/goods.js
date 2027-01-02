@@ -56,8 +56,8 @@ export const FURNITURE = {
     minimill: { name: '꼬마 풍차', note: '풍차 방앗간 대회 금메달 상품이에요. 진짜 풍차랑 똑 닮았죠?' },
     /* cased: 트로피는 가방에 들어가지 않고 진열장(trophycase)에 저절로 놓여요 */
     millcup: { name: '황금 풍차 트로피', cased: 1, note: '하루 1등만 받는 트로피예요. 집의 트로피 진열장에 저절로 놓여요.' },
-    fishcup: { name: '황금 물고기 트로피', cased: 1, note: '토요 낚시 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
-    bugcup: { name: '황금 나비 트로피', cased: 1, note: '일요 곤충 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
+    fishcup: { name: '황금 물고기 트로피', cased: 1, note: '주말 낚시 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
+    bugcup: { name: '황금 나비 트로피', cased: 1, note: '주말 곤충 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
     lavalamp: { name: '방울 램프', cost: 280, use: ['바라보기', '몽글... 몽글... 마음이 느긋해져요', 'love'], note: '방울이 올라갔다가 내려갔다가. 끝이 없어요.' },
     fossilstand: { name: '화석 진열대', make: { ammonite: 1, stone: 2 }, note: '우리 집이 곧 박물관이에요.' }
   }),
@@ -73,8 +73,8 @@ export const FURNITURE = {
     moonlamp: { name: '달 조명', wall: 1, cost: 220, note: '우리 집에만 뜨는 달이에요.' },
     wallwreath: { name: '솔잎 리스', wall: 1, make: { branch: 2, acorn: 2 }, note: '문을 열 때마다 숲 냄새가 나요.' },
     dreamcatcher: { name: '드림캐처', wall: 1, make: { branch: 1, shell: 2 }, note: '무서운 꿈은 여기서 걸러져요.' },
-    rodrack: { name: '낚싯대 걸이', wall: 1, w: 1.5, note: '토요 낚시 대회 참가 기념품이에요. 다음 토요일이 기다려져요.' },
-    bugcase: { name: '곤충 표본 액자', wall: 1, note: '일요 곤충 대회 참가 기념품이에요. 모두 종이로 접은 거예요.' },
+    rodrack: { name: '낚싯대 걸이', wall: 1, w: 1.5, note: '주말 낚시 대회 참가 기념품이에요. 다음 대회가 기다려져요.' },
+    bugcase: { name: '곤충 표본 액자', wall: 1, note: '주말 곤충 대회 참가 기념품이에요. 모두 종이로 접은 거예요.' },
     fishprint: { name: '월척 어탁', wall: 1, make: { carp: 1, branch: 1 }, note: '낚시꾼의 자랑! 뒤뚱이 부러워해요.' },
     shellframe: { name: '조개 액자', wall: 1, make: { shell: 3, starfish: 1 }, note: '여름을 액자에 넣어 뒀어요.' },
     rugcheck: { name: '체크 카펫', w: 3, d: 2, flat: 1, cost: 160, note: '넓어서 뒹굴기 좋아요.' },

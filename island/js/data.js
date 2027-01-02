@@ -297,12 +297,16 @@ export const plansOf = (d) => [['', '1층', d], ...(d.lv > 1 ? [['2', '2층', d.
 export const homeItems = (d) => [...d.items, ...d.up.items, ...Object.keys(HOME.rooms).flatMap((p) => (d[p] ? d[p].items : []))];
 /* 새로 만든 방의 첫 모습 */
 export const newPlan = (p) => { const l = HOME.rooms[p].look, at = (list, v) => (typeof v === 'string' ? list.findIndex((q) => q.id === v) : v || 0); return { paper: at(PAPERS, l.paper), floor: at(FLOORS, l.floor), curtain: 0, light: l.light || 0, items: [] }; };
-/* 주말 대회. day: 0 일요일, 6 토요일 · best: 서로 다른 몇 가지의 크기를 더하는지 · rank: 1·2·3등 솔방울 · cup: 첫 우승 트로피 · gift: 기록을 다 채우면 받는 기념품(처음 한 번)
-   점수는 모두 mm로 세요. 요일과 점수 범위는 design/supabase-contest.sql과 같아야 해요 */
+/* 주말 대회. 어느 날 무엇을 하는지는 투표로 정해요 (weekend.js) · best: 서로 다른 몇 가지의 크기를 더하는지 · rank: 1·2·3등 솔방울 · cup: 우승 트로피 · gift: 기록을 다 채우거나 문제를 다 풀면 받는 기념품(처음 한 번)
+   잡는 대회의 점수는 mm로 세고, 퀴즈(quiz)는 점수 × 1000 + 빠르기예요 (quiz.js). 대회는 토요일과 일요일에만, 점수는 99999까지 올릴 수 있어요 (design/supabase-contest.sql) */
+const quizText = (s) => `${Math.floor(s / 1000)}점`;
 export const CONTEST = {
   rank: [500, 300, 200], join: 150, waters: ['river', 'sea', 'pond', 'deep'],
-  fish: { name: '토요 낚시 대회', day: 6, best: 3, host: 'penguin', cup: 'fishcup', gift: 'rodrack', icon: 'carp', text: (s) => `${(s / 10).toFixed(1)}cm` },
-  bug: { name: '일요 곤충 대회', day: 0, best: 5, host: 'bunny', cup: 'bugcup', gift: 'bugcase', icon: 'swallowtail', text: (s) => `${s.toLocaleString('ko-KR')}mm` }
+  fish: { name: '낚시 대회', short: '낚시', about: '정해진 물에서 큰 물고기 세 가지를 낚아요', best: 3, host: 'penguin', cup: 'fishcup', gift: 'rodrack', icon: 'carp', text: (s) => `${(s / 10).toFixed(1)}cm` },
+  bug: { name: '곤충 대회', short: '곤충', about: '서로 다른 곤충 다섯 가지를 잡아요', best: 5, host: 'bunny', cup: 'bugcup', gift: 'bugcase', icon: 'swallowtail', text: (s) => `${s.toLocaleString('ko-KR')}mm` },
+  hist: { name: '한국사 퀴즈', short: '한국사', about: '우리 역사 문제 열 개를 풀어요', quiz: 1, host: 'turtle', cup: 'histcup', gift: 'palacescreen', icon: 'histcup', text: quizText },
+  word: { name: '우리말 겨루기', short: '우리말', about: '맞춤법, 예쁜 우리말, 속담 열 문제를 풀어요', quiz: 1, host: 'rooster', cup: 'wordcup', gift: 'hangulblocks', icon: 'hangulblocks', text: quizText },
+  shade: { name: '그림자 맞히기', short: '그림자', about: '그림자만 보고 무엇인지 맞혀요', quiz: 1, host: 'cat', cup: 'shadecup', gift: 'shadowlamp', icon: 'shadowlamp', text: quizText }
 };
 export const NOTE_COLORS = ['#FFF3B8', '#FFD9DF', '#D8ECFA', '#DDF2D0', '#E9DDF6'];
 export const TEXT = { name: 8, post: 100, chat: 40, letter: 200 };

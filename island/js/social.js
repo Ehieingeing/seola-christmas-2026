@@ -39,7 +39,7 @@ export function dress(sticker, art, wear) {
   });
 }
 
-export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire, onSky }) {
+export function createSocial({ tricks, contest, getSeat, getLine, angler, onEat, onFeed, onWow, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire, onSky }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -50,7 +50,7 @@ export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, p
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {
     if (!isPlaying() || document.hidden) return;
-    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title, p: getSeat(), f: getLine() }, key = JSON.stringify(s);
+    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title, p: getSeat(), f: getLine(), k: tricks.wire() }, key = JSON.stringify(s);
     const moved = key !== lastSent, gap = !peers.size ? 5 : moved ? .25 : 4;
     if (!force && clock - sentAt < gap) return;
     sentAt = clock; lastSent = key; live.send('s', s);
@@ -167,9 +167,9 @@ export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, p
   /* ---------- 친구에게 말 걸기 ---------- */
   async function meet(p) {
     let pick = null; p.sticker.hop(.5);
-    await scene_({ x: (pos.x + p.x) / 2, z: (pos.z + p.z) / 2 }, async () => { pick = await talk.say(p.name, [`${josa(p.name, '과', '와')} 무엇을 할까요?`], [['hi', '인사하기'], ['five', '하이파이브'], ['gift', '선물하기'], ['bye', '다음에']]); });
+    await scene_({ x: (pos.x + p.x) / 2, z: (pos.z + p.z) / 2 }, async () => { pick = await talk.say(p.name, [`${josa(p.name, '과', '와')} 무엇을 할까요?`], [['hi', '인사하기'], ['five', '하이파이브'], ['gift', '선물하기'], ...(tricks.can(p) ? [['trick', '장난치기']] : []), ['bye', '다음에']]); });
     if (!pick || pick === 'bye') return; if (!peers.has(p.id)) { tip(`${josa(p.name, '이', '가')} 방금 섬을 떠났어요`); return; }
-    if (pick === 'hi') say(null, 'hi'); if (pick === 'five') { five(p); live.send('five', { to: p.id }); }
+    if (pick === 'trick') { tricks.meet(p); return; } if (pick === 'hi') say(null, 'hi'); if (pick === 'five') { five(p); live.send('five', { to: p.id }); }
     if (pick === 'gift') panels.show('gift', { name: p.name, send: (id) => give(p, id) });
 
   }
@@ -190,11 +190,11 @@ export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, p
       const seat = readSeat(m.p), now_ = p.sticker.pose; if (!seat) endPose(p.sticker); else if (!now_ || seatWire(now_).join() !== seatWire(seat).join()) { endPose(p.sticker); startPose(p.sticker, seat, isNew ? { x: seat.x, y: 0, z: seat.z } : null); }
       Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16), line: readLine(m.f, x, z) });
       const name = line(m.n, TEXT.name) || CAST[p.who].name, title = titleOf(m.ti); if (name !== p.name || title !== p.titled) { p.name = name; p.titled = title; p.title = title ? m.ti : ''; p.tag.replaceChildren(...(title ? [Object.assign(document.createElement('i'), { textContent: title })] : []), name); }
-      const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a));
+      const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a)); tricks.wore(p, m.k);
       if (isNew) { if (clock > 3) tip(`${josa(p.name, '이', '가')} 섬에 왔어요!`, 3000); audio.pick(); if (clock - helloAt > .4) { helloAt = clock; tell(true); } }
       return;
     }
-    if (!p) return; p.heard = clock;
+    if (!p) return; p.heard = clock; if (tricks.hear(p, m) || contest.hear(p, m)) return;
     if (m.t === 'say') { if (clock - p.said < .6) return; p.said = clock; if (typeof m.e === 'string') { emote(p, p.sticker, p, m.e, m.k); return; } const text = line(m.v, TEXT.chat); if (text) { log.add(p.who, p.name, text, m.k); if (!near(p)) return;      /* 다른 곳에 있는 친구의 말은 기록에만 남아요 */
       bubble(p, text, 3200 + text.length * 110); p.sticker.talking = Math.min(2, text.length * .09); for (let i = 0; i < Math.min(5, text.length); i++) setTimeout(() => audio.blip(CAST[p.who].pitch), i * 90); } return; }
     if (m.t === 'steal') { const id = typeof m.i === 'string' && Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'crop' ? m.i : null; if (id && line(m.o, 16) === me.id && clock - (p.stole || -99) > 1) { p.stole = clock; audio.nibble(); tip(`앗! ${josa(p.name, '이', '가')} 우리 밭에서 ${josa(ITEMS[id].name, '을', '를')} 서리해 갔어요!`, 4200); } return; }
@@ -284,5 +284,5 @@ export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, p
     });
 
   }
-  return { update, peers, toggle, say, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room, title: p.title, pose: p.sticker.pose ? p.sticker.pose.id : '', at: p.sticker.root.position, go: Math.hypot(p.vx || 0, p.vz || 0) > .4, wear: p.sticker.dressed || '' })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
+  return { update, peers, toggle, say, ask: askCard, get spots() { return [...peers.values()].filter(near).map((p) => p.spot); }, get list() { return [...peers.values()].map((p) => ({ name: p.name, who: p.who, x: p.x, z: p.z, room: p.room, title: p.title, pose: p.sticker.pose ? p.sticker.pose.id : '', at: p.sticker.root.position, go: Math.hypot(p.vx || 0, p.vz || 0) > .4, wear: p.sticker.dressed || '' })); }, moved() { sentAt = -9; hangUp(); if (game) { live.send('rps-no', { to: game.p.id }); endGame(); } reply(null); }, refresh() { lastSent = ''; tell(true); } };
 }

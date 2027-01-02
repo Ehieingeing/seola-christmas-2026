@@ -10,6 +10,7 @@ import { WHO } from './mail.js';
 import { dayNo } from './trip.js';
 import { skyOf, SKY } from './weather.js';
 import { weekNo } from './sled.js';
+import { START, choices } from './weekend.js';
 import { kindOf, waterOf, dayName, remember, winsIn, winnerPhoto, holding } from './winners.js';
 import { weekOf } from './turnip.js';
 import { artDay, stockOf } from './paintings.js';
@@ -45,11 +46,11 @@ export function createNews({ panels, audio, coins, gain, note, face, photo }) {
     return { calm: true, title: '바람도 쉬어 간 한 주', text: `${say(q.a)}부터 ${say(q.b)}까지 종이섬은 조용했습니다. 냐옹 씨는 "이런 주가 제일 좋다냥"이라고 말했습니다.`, items: [] };
   }
   /* 주말 대회가 있었던 주에는 1등 사진이 첫 기사예요 */
-  const CHEER = { fish: ['펭! 낚싯대 잡는 손부터 달랐어!', '펭! 그 큰 걸 보고 나도 모르게 박수를 쳤어!', '펭! 다음 주엔 더 큰 놈이 올지도 몰라!'], bug: ['깡충! 나보다 높이 뛰는 줄 알았어!', '잡았다는 소리에 귀가 쫑긋했다니까!', '깡충! 살금살금 걷는 법을 배워야겠어!'] };
+  const CHEER = { fish: ['펭! 낚싯대 잡는 손부터 달랐어!', '펭! 그 큰 걸 보고 나도 모르게 박수를 쳤어!', '펭! 다음 주엔 더 큰 놈이 올지도 몰라!'], bug: ['깡충! 나보다 높이 뛰는 줄 알았어!', '잡았다는 소리에 귀가 쫑긋했다니까!', '깡충! 살금살금 걷는 법을 배워야겠어!'], hist: ['허허, 나보다 오래된 일도 척척 알더군.', '허허, 전시관 설명을 맡겨도 되겠어.', '허허, 공부는 느려도 괜찮다네. 빨라서 놀랐지만.'], word: ['이 몸의 기사도 고쳐 달라고 해야겠어!', '꼬끼오! 맞춤법 기자로 모셔 가고 싶어!', '속담까지 척척, 홰를 치며 박수했지!'], shade: ['내 낮잠 자는 그림자도 맞힐 기세다냥.', '눈이 나보다 좋다냥. 조금 분하다냥.', '불을 끄고도 다 맞힐 것 같다냥.'] };
   function cup(q) {
     const list = winsIn(iso(q.a), iso(q.b)); if (!list.length) return null; const [p, r] = list, name = (x) => `${CONTEST[x.k].name}`;
-    const title = !r ? `${p.n}, ${name(p)} 우승!` : p.w === r.w ? `${p.n}, 낚시와 곤충 대회 모두 우승!` : `${p.n} · ${r.n}, 주말 대회 우승!`;
-    const text = list.map((x) => { const all = q.wins.find((l) => l.d === x.d), two = all && all.rows[1], t = CONTEST[x.k].text, gap = two && x.s - two.s; return `${dayName(x.d)} ${x.k === 'fish' ? `${WATERS[waterOf(x.d)]}에서 열린 ` : ''}${name(x)}에서는 ${x.n}님이 합계 ${josa(t(x.s), '으로', '로')} 1등을 했습니다. 가장 큰 ${x.k === 'fish' ? '물고기는' : '곤충은'} ${josa(ITEMS[x.i].name, '이었', '였')}습니다.${two ? gap ? ` 2등 ${two.n}님과는 ${t(gap)} 차이였습니다.` : ` 2등 ${two.n}님과 기록이 똑같아서 먼저 올린 쪽이 이겼습니다.` : ''} ${josa(pal(CONTEST[x.k].host), '은', '는')} "${at(CHEER[x.k], q.w)}"라고 말했습니다.`; });
+    const title = !r ? `${p.n}, ${name(p)} 우승!` : p.w === r.w ? `${p.n}, 주말 대회를 모두 휩쓸다!` : `${p.n} · ${r.n}, 주말 대회 우승!`;
+    const text = list.map((x) => { const all = q.wins.find((l) => l.d === x.d), two = all && all.rows[1], t = CONTEST[x.k].text, gap = two && x.s - two.s, far = two && Math.floor(x.s / 1000) - Math.floor(two.s / 1000), say_ = ` ${josa(pal(CONTEST[x.k].host), '은', '는')} "${at(CHEER[x.k], q.w)}"라고 말했습니다.`; if (CONTEST[x.k].quiz) return `${dayName(x.d)} ${name(x)}에서는 ${x.n}님이 ${josa(t(x.s), '으로', '로')} 1등을 했습니다.${two ? far ? ` 2등 ${two.n}님과는 ${far}점 차이였습니다.` : ` 2등 ${two.n}님과 점수는 같았지만 더 빨리 풀었습니다.` : ''}${say_}`; return `${dayName(x.d)} ${x.k === 'fish' ? `${WATERS[waterOf(x.d)]}에서 열린 ` : ''}${name(x)}에서는 ${x.n}님이 합계 ${josa(t(x.s), '으로', '로')} 1등을 했습니다. 가장 큰 ${x.k === 'fish' ? '물고기는' : '곤충은'} ${josa(ITEMS[x.i].name, '이었', '였')}습니다.${two ? gap ? ` 2등 ${two.n}님과는 ${t(gap)} 차이였습니다.` : ` 2등 ${two.n}님과 기록이 똑같아서 먼저 올린 쪽이 이겼습니다.` : ''}${say_}`; });
     return { title, text, list };
   }
   const art = (title, ...body) => el('section', 'nw-art', el('h4', '', title), ...body), para = (t) => el('p', '', t);
@@ -94,7 +95,7 @@ export function createNews({ panels, audio, coins, gain, note, face, photo }) {
       q.wins.some((l) => l.rows.length > 1) ? art('대회 순위', ...q.wins.map((l) => { const k = kindOf(l.d); return el('div', 'nw-rank', el('b', '', `${dayName(l.d)} ${CONTEST[k].name}`), ...l.rows.slice(0, 3).map((r, i) => el('p', '', `${i + 1}등 ${r.n}`, el('span', '', CONTEST[k].text(r.s))))); })) : null,
       q.rare.length || live && special().free.length ? art('곰실 상점 특별전', ...q.rare.slice(0, 4).map(([id, m]) => el('div', 'nw-win', icon(id, 42), el('p', '', `온 섬에 하나뿐인 ${josa(ITEMS[id].name, '이', '가')} ${m.n}님 품으로 갔습니다.`))), live && special().free.length ? para(`지금 특별전은 '${special().name}'. ${special().last}까지입니다. 곰실 씨는 "망설이면 늦어!"라고 말했습니다.`) : null) : null,
       art('이번 주 날씨', el('div', 'nw-sky', [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = q.mon + i, s = sky(d); return el('div', live && d === dayNo() ? 'now' : '', el('span', '', WEEK[(d + 4) % 7]), icon(`sky-${s}`, 32), el('small', '', SKY[s].name)); }))),
-      art('장터와 대회', para(`수요일에는 그림 장수 족자비가 옵니다.${paint.week >= 0 ? ` "「${ITEMS[stockOf(paint.week)[0]].name.replace(/[「」]/g, '')}」도 가져갑니다"라고 귀띔했습니다.` : ''}`), para(`토요일 낚시 대회는 ${josa(WATERS[waterOf(sat)], '이', '가')} 대회장, 일요일은 곤충 대회입니다. 순무 장수 두둑도 일요일에 옵니다.`), numberOf(w) > 1 ? para(`지난주 순무는 ${WEEK[Math.floor(high / 2) + 1]}요일 ${high % 2 ? '오후' : '오전'}에 ${old.price[high]}${ISLAND.coin}로 가장 비쌌습니다. (일요일 값은 ${old.buy})`) : null),
+      art('장터와 대회', para(`수요일에는 그림 장수 족자비가 옵니다.${paint.week >= 0 ? ` "「${ITEMS[stockOf(paint.week)[0]].name.replace(/[「」]/g, '')}」도 가져갑니다"라고 귀띔했습니다.` : ''}`), para(`${w < START ? `토요일 낚시 대회는 ${josa(WATERS[waterOf(sat)], '이', '가')} 대회장, 일요일은 곤충 대회입니다.` : `이번 주말 대회 후보는 ${choices(w).map((k) => CONTEST[k].name).join(', ')}입니다. 금요일까지 광장의 대회장에서 투표하면 두 가지가 열립니다.`} 순무 장수 두둑도 일요일에 옵니다.`), numberOf(w) > 1 ? para(`지난주 순무는 ${WEEK[Math.floor(high / 2) + 1]}요일 ${high % 2 ? '오후' : '오전'}에 ${old.price[high]}${ISLAND.coin}로 가장 비쌌습니다. (일요일 값은 ${old.buy})`) : null),
       q.build.length && live ? art('마을 사업', ...q.build.map((f) => { const p = siteOf(f).data.paid, c = TOWN[f].cost; return el('div', 'nw-bar', el('p', '', `${TOWN[f].name} ${won(p)} / ${won(c)}`), el('div', 'thinbar', Object.assign(el('i'), { style: `width:${Math.min(100, Math.round(p / c * 100))}%` }))); }), para('다람 씨는 "한 개도 큰 힘이 돼요, 콩콩!" 하고 말했습니다.')) : null,
       live && (sleds.length || men.length) ? art('겨울 놀이터', men.length ? el('div', 'nw-men', men.map(([v, s]) => { const c = el('canvas'); c.width = 150; c.height = 170; drawMan(c.getContext('2d'), s, 150, 170); return el('div', '', c, el('small', '', `${s.t} (${penName(v)})`)); })) : null, sleds.length ? para(`눈썰매에서 가장 빠른 친구는 ${penName(sleds[0][0])}님, 기록은 ${(sleds[0][1].t / 100).toFixed(2)}초입니다.`) : null) : null,
       q.posts.length ? art('게시판에서', ...q.posts.slice(0, 2).map((p) => { const b = el('blockquote', '', el('p', '', p.body), el('cite', '', p.name)); b.style.background = NOTE_COLORS[p.color]; return b; })) : null,

@@ -21,7 +21,7 @@ export function pouch(k) {
   k.sheet(circle(.2, 18), '#FFE27A', { t: .03, p: [0, .34, .29], r: [-.08, 0, 0], wobble: 0 }); bloom(k, 0, .35, .33, .13, PAPER.pink, '#FFFDF6'); [-1, 1].forEach((q) => k.stick([q * .1, .64, .14], [q * .24, .42, .32], .02, PAPER.yellow).ball(.045, PAPER.yellow, { p: [q * .24, .4, .33], n: 7, m: 5 }).stick([q * .24, .38, .33], [q * .25, .24, .34], .03, '#4C8AC8'));
 }
 /* 트로피 받침과 컵 */
-function cupBase(k, ribbon) {
+export function cupBase(k, ribbon) {
   const Y = '#F9C93C', D = '#E3A21F'; k.box(.52, .16, .52, OAK, { p: [0, .08, 0], ...K }).box(.4, .1, .4, DARK, { p: [0, .21, 0], ...K }).box(.26, .09, .02, SNOW, { p: [0, .09, .27] }).cyl(.07, .16, .16, D, { p: [0, .34, 0], n: 12, ...C }).cyl(.28, .1, .34, Y, { p: [0, .58, 0], n: 15, ...C }).ring(.28, .035, D, { p: [0, .75, 0], r: [HALF, 0, 0], n: 20 });
   [-1, 1].forEach((q) => { k.ring(.12, .03, D, { p: [q * .31, .6, 0], n: 14 }); k.sheet([[-.045, 0], [.045, 0], [.05, -.24], [0, -.2], [-.05, -.24]], ribbon, { t: .02, p: [q * .06, .46, .2], r: [0, 0, q * .22], wobble: 0 }); }); k.stick([0, .7, 0], [0, .95, 0], .035, D);
 }

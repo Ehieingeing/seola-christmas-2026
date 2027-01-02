@@ -84,6 +84,10 @@ export function createAudio(onChange, tune) {
     blip: fx((t, pitch) => tone(fxOut, pitch * (.9 + Math.random() * .3), t, .16, .07, 'triangle', .92)),
     step: fx((t, ice) => hiss(ice ? 3800 : 1500, .06, .07, t, .7)),
     pop: fx((t) => tone(fxOut, 320, t, .3, .14, 'sine', 2.2)),
+    /* 장난: 꿀밤, 용수철, 방귀 */
+    bonk: fx((t) => { tone(fxOut, 340, t, .5, .13, 'triangle', .5); tone(fxOut, 900, t, .18, .08, 'square', .6); hiss(2200, .35, .05, t, 1); [0, .16, .32].forEach((d, i) => tone(fxOut, 1500 + i * 180, t + .16 + d, .07, .16, 'sine', 1.2)); }),
+    boing: fx((t) => { for (let i = 0; i < 7; i++) tone(fxOut, (i % 2 ? 420 : 250) * (1 + i * .05), t + i * .075, .3 - i * .035, .11, 'triangle', i % 2 ? .6 : 1.7); hiss(3200, .3, .12, t, .6); }),
+    toot: fx((t) => { for (let i = 0; i < 15; i++) { const d = i * .052 * (1 + i * .016); tone(fxOut, 112 - i * 2.4 + Math.random() * 16, t + d, .24 * (1 - i / 22), .066, 'sawtooth', .8); } tone(fxOut, 96, t + .95, .14, .2, 'sawtooth', 1.5); }),
     bark: fx((t) => [0, .17].forEach((d, i) => { tone(fxOut, i ? 520 : 460, t + d, .16, .1, 'square', .55); hiss(1300, .16, .06, t + d, .8); })),
     meow: fx((t) => { tone(fxOut, 620, t, .2, .14, 'triangle', 1.4); tone(fxOut, 860, t + .12, .2, .28, 'triangle', .6); }),
     cluck: fx((t) => { [0, .13, .26].forEach((d) => tone(fxOut, 560, t + d, .12, .07, 'square', .7)); tone(fxOut, 640, t + .42, .15, .26, 'square', 1.55); }),
