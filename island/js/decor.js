@@ -23,6 +23,8 @@ import { LUX, still } from './lux.js';
 import { TINY } from './perch.js';
 import { GRAND } from './grand.js';
 import { tinted } from './dye.js';
+import { cupsOf } from './champs.js';
+import { save } from './save.js';
 import { ART_DECOR } from './artpic.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', TAU = Math.PI * 2;
@@ -163,6 +165,6 @@ export function preview(kind, data, cargo) {
   if (kind === 'bridge') return bridgeKit(data.f, 6.4);
   if (kind === 'tree') return kitFor(data.small ? 'sapling' : data.k === 'pine' ? 'pine' : `leafy:${data.k}`);
   if (kind === 'decor' && fixtureOf(data.i)) return fixtureKit(data.i);
-  if (kind === 'decor') { const k = new Kit(), full = cargo && cargo.length; k.bare = !!full; k.tank = data.f; tinted(k, DECOR[data.i], data.i, data.c); still(k, data.i); k.bare = false; if (full) cargo.forEach(([i, x, y, z, a, c, f]) => { k.push([x, y, z], [0, -a, 0], TINY); k.tank = f; tinted(k, DECOR[i], i, c); still(k, i); k.pop(); }); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);
+  if (kind === 'decor') { const k = new Kit(), full = cargo && cargo.length; k.bare = !!full; k.tank = data.f; if (data.i === 'trophycase') k.cups = cupsOf(save.who); tinted(k, DECOR[data.i], data.i, data.c); still(k, data.i); k.bare = false; if (full) cargo.forEach(([i, x, y, z, a, c, f]) => { k.push([x, y, z], [0, -a, 0], TINY); k.tank = f; tinted(k, DECOR[i], i, c); still(k, i); k.pop(); }); return k; } if (kind === 'flower') return kitFor(`flower:${data.i}`);
   if (kind === 'field') return kitFor('field:0'); return kitFor(`${kind}:${data.s}`);
 }

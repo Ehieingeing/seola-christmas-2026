@@ -4,12 +4,12 @@
 import { CAST, PAPER } from '../../js/config.js';
 import { CONTEST, ITEMS, WATERS } from './data.js';
 import { save, touch } from './save.js';
+import { KINDS, kindOf, winOf, days } from './champs.js';
 import { bigCanvas } from './icons.js';
-import { dowOf } from './weather.js';
-import { el, josa } from './panels.js';
 
-const KINDS = ['fish', 'bug'], KEEP = 20, W = 520, H = 410, TAU = Math.PI * 2;
-export const kindOf = (day) => KINDS.find((k) => CONTEST[k].day === dowOf(day)) || null;
+export { kindOf };import { el, josa } from './panels.js';
+
+const KEEP = 20, W = 520, H = 410, TAU = Math.PI * 2;
 /* 낚시 대회의 물은 주마다 바뀌어요 */
 export const waterOf = (day) => CONTEST.waters[Math.floor((Date.parse(day) / 864e5 + 3) / 7) % CONTEST.waters.length];
 export const dayName = (d) => { const [, m, q] = d.split('-').map(Number); return `${m}월 ${q}일`; };
@@ -19,7 +19,6 @@ export function remember(ranks) {
   const mine = save.contest.wins || {}, next = { ...mine }; (ranks && ranks.last || []).forEach((l) => { const r = l.rows[0]; if (r && r.i && kindOf(l.d)) next[l.d] = { w: r.w, n: r.n, s: r.s, i: r.i }; });
   const kept = Object.fromEntries(Object.keys(next).sort().slice(-KEEP).map((d) => [d, next[d]])); if (JSON.stringify(kept) !== JSON.stringify(mine)) { save.contest.wins = kept; touch(); }
 }
-const winOf = (d) => ({ d, k: kindOf(d), ...save.contest.wins[d] }), days = () => Object.keys(save.contest.wins || {}).filter(kindOf).sort();
 /* a일부터 b일까지의 1등 */
 export const winsIn = (a, b) => days().filter((d) => d >= a && d <= b).map(winOf);
 /* 대회마다 가장 최근 1등 */

@@ -1,6 +1,7 @@
 /* 다섯 번째 가구 묶음의 모양: 섞인 꽃, 양털, 목장, 주민 방 선물 (이름과 재료는 farmlife.js). 섬에 심는 섞인 꽃과 다 자란 계절 작물의 모양도 여기 있어요 */
 import * as THREE from 'three';
 import { rect, circle, starPts, seeded } from '../../js/paper.js';
+import { MORE } from './furniture.js';
 import { MIXED } from './farmlife.js';
 import { legs, flat, bloom, line, horn, eyes, cheeks, leaf, frame, disc } from './furniture3.js';
 
@@ -42,7 +43,24 @@ export const RIPE5 = {
   peanut(k) { SPOTS.forEach(([x, z]) => tuft(k, x, z, .36, '#7CCB6A', '#5DB56B', 5)); [[-.4, .02, .4], [-.02, .02, -.5], [.4, .2, .9], [.08, .36, .1], [-.3, .42, -.8]].forEach(([x, z, a]) => k.push([x, .16, z], [0, a, 0]).ball(.075, '#E0BC84', { p: [-.055, 0, 0], n: 10, m: 7, ...C }).ball(.083, '#E0BC84', { p: [.06, 0, 0], n: 10, m: 7, ...C }).pop()); [[-.25, -.14], [.3, .12]].forEach(([x, z]) => bloom(k, x, .46, z + .05, .06, '#FFD23F')); }
 };
 
+/* 진열장 속 트로피 자리와, 아직 1등을 못 한 대회의 빈 자리에 붙는 컵 그림자 */
+const CUP_AT = [['fish', 'fishcup', 0, .1], ['bug', 'bugcup', -.74, 0], ['mill', 'millcup', .74, 0]];
+const GHOST = [[-.14, 0], [.14, 0], [.14, .07], [.04, .11], [.04, .24], [.15, .34], [.23, .5], [.25, .74], [-.25, .74], [-.23, .5], [-.15, .34], [-.04, .24], [-.04, .11], [-.14, .07]];
 export const MADE5 = {
+  /* 트로피 진열장: k.cups는 대회마다 1등 한 횟수 (champs.js의 cupsOf). 없으면 다 채운 모습 */
+  trophycase(k) {
+    const n = k.cups || { fish: 3, bug: 2, mill: 4 }, W = '#B3743C', D = '#8C5E3C', GOLD = '#F2B93B', WINE = '#8F3B45', CREAM = '#FFF3DC';
+    k.box(2.36, .1, .84, D, { p: [0, .05, 0], ...K }).box(2.26, .5, .76, W, { p: [0, .35, 0], ...C }).box(2.36, .07, .84, GOLD, { p: [0, .63, 0], ...C }).box(2.2, .03, .72, WINE, { p: [0, .675, 0], ...C });
+    k.box(2.22, 1.36, .05, WINE, { p: [0, 1.33, -.36], ...C }); [-1.12, 1.12].forEach((x) => [-.36, .36].forEach((z) => k.cyl(.04, .04, 1.36, GOLD, { p: [x, 1.33, z], n: 9, ...C })));
+    k.box(2.36, .1, .84, W, { p: [0, 2.05, 0], ...C }).box(2.42, .05, .9, GOLD, { p: [0, 2.12, 0], ...C }).sheet([[-.9, 0], [.9, 0], [.82, .16], [.4, .22], [0, .34], [-.4, .22], [-.82, .16]], W, { t: .08, p: [0, 2.13, .3], ...C }).sheet(starPts(.12), '#FFE27A', { t: .05, p: [0, 2.27, .37], bucket: 'glow' }); [-.9, -.45, 0, .45, .9].forEach((x) => k.ball(.035, '#FFF3B8', { p: [x, 1.97, .36], n: 7, m: 5, bucket: 'glow' }));
+    CUP_AT.forEach(([key, cup, x, y]) => {
+      k.cyl(.3, .33, .08 + y, CREAM, { p: [x, .69 + (.08 + y) / 2, 0], n: 20, ...C }).cyl(.31, .31, .025, GOLD, { p: [x, .78 + y, 0], n: 20 });
+      if (n[key]) { k.push([x, .79 + y, 0], [0, -x * .15, 0], .78); MORE[cup](k); k.pop(); } else k.sheet(GHOST, '#A8525D', { t: .02, p: [x, .8 + y, -.32], wobble: 0, ...C });
+      /* 1등 한 횟수만큼 금별. 열 번은 큰 별 하나 */
+      k.sheet(rect(.68, .36), '#FFF8E6', { t: .025, p: [x, .17, .385], wobble: 0, ...C }); const big = Math.min(4, Math.floor(n[key] / 10)), all = [...Array(big).fill(1), ...Array(n[key] % 10).fill(0)], line = all.length > 5 ? [all.slice(0, Math.ceil(all.length / 2)), all.slice(Math.ceil(all.length / 2))] : [all];
+      line.forEach((l, j) => l.forEach((q, i) => k.sheet(starPts(q ? .085 : line.length > 1 ? .055 : .068, .5), q ? '#F2863C' : GOLD, { t: .025, p: [x + (i - (l.length - 1) / 2) * Math.min(.14, .62 / l.length), .35 + (line.length > 1 ? .075 - j * .15 : 0), .415], r: [0, 0, (i % 2 ? .12 : -.1)], wobble: 0, bucket: 'glow' })));
+    });
+  },
   /* ---------- 섞인 꽃 ---------- */
   mixpot(k) {
     k.cyl(.36, .27, .4, '#F7F1E6', { p: [0, .2, 0], n: 22, ...C }).cyl(.39, .39, .09, '#F39BB8', { p: [0, .41, 0], n: 22, ...C }).cyl(.33, .33, .03, '#8A5A3A', { p: [0, .455, 0], n: 20 }); ['#F0697F', '#FFD23F', '#6FC06A', '#4E8FE0', '#9B6FD6'].forEach((c, i) => k.ball(.045, c, { p: [(i - 2) * .125, .22, .33 - Math.abs(i - 2) * .035], s: [1, 1, .5], n: 9, m: 6, ...C }));

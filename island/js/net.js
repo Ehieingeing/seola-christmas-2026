@@ -118,6 +118,9 @@ const device = {
     for (let i = 1; i <= 21; i++) { const d = kday(i), l = of(d), dow = dowOf(d); if (i <= 7 && (dow === 6 || dow === 0)) last.push({ d, rows: l.slice(0, 10) }); const r = l.findIndex((q) => q.o === me.id) + 1; if (r && r < 4) prizes.push({ d, r }); }
     return { today: of(kday()).slice(0, 10), last, prizes };
   },
+  island_champions() {
+    const w = this.read(), top = (l) => { const o = {}; (l || []).filter((q) => q.d < kday()).forEach((q) => { const p = o[q.d]; if (!p || q.s > p.s || q.s === p.s && q.t < p.t) o[q.d] = q; }); return Object.values(o).sort((a, b) => (a.d < b.d ? 1 : -1)); }; return { contests: top(w.contests), mill: top(w.scores) };
+  },
   island_give(b) { const w = this.read(); let n; if (!b.p_id) n = w.bridge = Math.min(BRIDGE_COST, w.bridge + b.p_n); else { const t = w.things.find((q) => q.id === b.p_id && q.k === 'site'); if (!t) return null; n = t.data.paid = Math.min(TOWN[t.data.f].cost, t.data.paid + b.p_n); } this.write(w); return n; },
   island_fund(b) {
     const w = this.read(), t = w.things.find((q) => q.id === b.p_id && q.k === 'bridge'); if (!t) return null;
@@ -233,6 +236,14 @@ export async function readContest() {
   try {
     const w = await ask('island_contest_ranks', { p_key: save.key }), list = (v, n) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r === 'object').slice(0, n), rows = (v) => list(v, 10).map((r) => ({ o: line(r.o, 16), w: who(r.w), n: line(r.n, TEXT.name) || '친구', s: int(r.s, 0, 99999), i: typeof r.i === 'string' && Object.hasOwn(ITEMS, r.i) ? r.i : null }));
     return { today: rows(w && w.today), last: list(w && w.last, 2).filter((q) => day(q.d)).map((q) => ({ d: q.d, rows: rows(q.rows) })), prizes: list(w && w.prizes, 9).filter((p) => day(p.d) && int(p.r, 1, 3, 0)).map((p) => ({ d: p.d, r: p.r })) };
+  } catch (e) { if (e.status === 404) return 'none'; console.warn(e); return 'offline'; }
+}
+/* 지금까지 끝난 대회의 1등 모두 (트로피 진열장과 역대 우승자). 서버에 아직 없으면 'none' (design/supabase-trophy.sql) */
+export async function readChampions() {
+  if (world.mode === 'offline') return 'offline';
+  try {
+    const w = await ask('island_champions'), list = (v, max) => (Array.isArray(v) ? v : []).filter((r) => r && typeof r === 'object' && typeof r.d === 'string' && /^\d{4}-\d\d-\d\d$/.test(r.d)).slice(0, 400).map((r) => ({ d: r.d, w: who(r.w), n: line(r.n, TEXT.name) || '친구', s: int(r.s, 0, max), i: r.i }));
+    return { contests: list(w && w.contests, 99999).filter((r) => typeof r.i === 'string' && Object.hasOwn(ITEMS, r.i)), mill: list(w && w.mill, 9999) };
   } catch (e) { if (e.status === 404) return 'none'; console.warn(e); return 'offline'; }
 }
 /* 주고받은 말. 서버에 대화 저장소(design/supabase-talk-mill.sql)가 아직 없으면 null */

@@ -25,7 +25,7 @@ export function buildBooth(scene, land) {
   land.colliders.push({ x, z: z + .05, hx: 1.25, hz: .55, a: 0 }); state.props.push([x, z + .6, 1.7, 1.6, '대회장 앞은 비워 주세요']);
 }
 
-export function createContest({ audio, coins, gain, panels, tip }) {
+export function createContest({ audio, coins, gain, panels, tip, trophies }) {
   const C = () => save.contest, total = () => Object.values(C().best).reduce((a, b) => a + b, 0), kind = () => kindOf(kday()), text = (k, s) => CONTEST[k].text(s);
   let ranks = null, loading = false, tab = 'today', sending = false, timer = 0, state_ = 'ok';
   /* 날이 바뀌면 오늘의 기록을 새로 시작해요 */
@@ -72,7 +72,7 @@ export function createContest({ audio, coins, gain, panels, tip }) {
     const k = kind(), c = C();
     panels.fill(...head('주말 대회', said || (k ? `오늘은 ${CONTEST[k].name}! 밤 12시에 끝나요.` : '토요일은 낚시, 일요일은 곤충! 신청하지 않아도 저절로 참가해요.')),
       waiting().map((p) => { const q = kindOf(p.d); return el('div', 'good', icon(p.r === 1 ? CONTEST[q].cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${q === 'fish' ? '낚시' : '곤충'} 대회 ${p.r}등`), el('p', '', p.r === 1 && !c.cup[q] ? `${ISLAND.coin} ${CONTEST.rank[0]}개 + ${ITEMS[CONTEST[q].cup].name}` : `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p))); }),
-      el('div', 'win-wall', champions().map(winnerFrame)),
+      el('div', 'win-wall', champions().map(winnerFrame)), el('div', 'btns', btn('지난 1등 모두 보기', 'plain', () => trophies({ tab: k || 'fish' }))),
       k ? mine(k) : null,
       coming().filter(([n]) => n || !k).slice(0, 2).map(([n, d]) => el('div', 'good go', icon(CONTEST[kindOf(d)].icon, 50), el('div', '', el('b', '', `${dayName(d)} ${kindOf(d) === 'fish' ? '토요일' : '일요일'}`), el('p', '', `${about(d)} 대회`)), el('span', 'ct-left', n === 1 ? '내일!' : `${n}일 뒤`))),
       table(k),

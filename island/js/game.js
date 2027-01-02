@@ -42,6 +42,7 @@ import { createPlaces, failText } from './places.js';
 import { createSure } from './sure.js';
 import { createMill } from './mill.js';
 import { createContest, buildBooth } from './contest.js';
+import { createTrophies } from './trophies.js';
 import { createTurnip } from './turnip.js';
 import { createArt } from './art.js';
 import { createSkyfire } from './skyfire.js';
@@ -307,7 +308,7 @@ async function start() {
   const mill = createMill({ played: () => tally('mill'), audio, coins, gain, panels, tip, onOn(on) { busy = on; if (on) release(); else canvasEl.focus({ preventScroll: true }); } });
 
   /* ---------- 주말 대회 (contest.js) ---------- */
-  const contest = createContest({ audio, coins, gain, panels, tip });
+  const trophies = createTrophies({ panels, audio, onNew: () => { if (room) room.refresh(); } }), contest = createContest({ audio, coins, gain, panels, tip, trophies: trophies.open });
   /* ---------- 수요일의 그림 장수와 미술관 (art.js) ---------- */
   const gallery = createArt({ scene, land, panels, audio, bits, coins, tip, talk, scene_, pos, cast, onDonate() { player.hop(.9, true); } });
   /* ---------- 순무 장사 (turnip.js) ---------- */
@@ -505,7 +506,7 @@ async function start() {
   }
   function enterRoom(id, byStair) {
     if (posing || watch.on) standUp(true); player.slip = null; if (room && room.rest) room.rest(); if (room && room.quit) room.quit(); places.homePlace.past.clear(); places.guestPlace.past.clear(); hold.close(); hold.hideUndo();
-    if (id && !room) { out.x = pos.x; out.z = pos.z; }
+    if (id) trophies.load(); if (id && !room) { out.x = pos.x; out.z = pos.z; }
     const from = room && room.id; if (id) { if (!rooms.has(id)) { const r = id.startsWith('trip:') ? makeTrip(id) : id.startsWith('sea:') ? makeSea(id) : createRoom(id), again = r.refresh; if (r.wild || r.own) rooms.set(id, r); else { r.refresh = () => { again(); r.spots.forEach((s) => { s.run = () => roomSpot(s); }); }; rooms.set(id, r); } } room = rooms.get(id); tidyRoom(); const s = typeof byStair === 'function' ? byStair(room) : byStair && (room.doors ? room.doors[from] : room.stair); pos.x = s ? s.x : room.outX || 0; pos.z = s ? s.z + .5 : room.d / 2 - 1.1; const free_ = s && walk.escape(pos.x, pos.z); if (free_) { pos.x = free_.x; pos.z = free_.z; } } else { room = null; pos.x = out.x; pos.z = out.z; viewDirty = true; }
     /* 탐험 섬에는 하늘, 바다, 햇빛, 비행기를 그대로 가지고 가요 */
     const was = away; away = room && room.wild ? room : null; if (away) { if (!(away.doors && away.doors[from])) { pos.x = away.dock.x; pos.z = away.dock.z; } away.scene.fog = scene.fog; land.heaven.moon.visible = land.heaven.halo.visible = true; } if (away || was) { (away || { scene }).scene.add(...(away && away.sea ? LENT.slice(0, 4) : LENT)); applyMood(1); air.at = 0; } if (was && !away && !inSea()) { rooms.delete(was.id); was.dispose(); } if (away || was) drawGoal();
@@ -663,7 +664,7 @@ async function start() {
   /* 우리 집 어항: 주인은 물고기를 고르고, 놀러 온 친구는 바로 구경해요 */
   function aquaSpot(q) { if (room.homeOwner === me.id) { audio.splash(); panels.show('tankfish', { part: room.part, q }); return; } if (readTank(q[0], q[5]).fish.length) peer(q); else if (q[0] === 'fishbowl') playWith({ use: 'fishbowl', x: q[1], z: q[2], y: 0 }); else { audio.nibble(); tip('아직 비어 있는 수조예요. 어떤 친구가 이사 올까요?'); } }
   function roomSpot(s) {
-    if (s.corner) { corners.run(s); return; } if (s.box) { openBox(); return; } if (s.aqua) { aquaSpot(s.aqua); return; } if (s.bloom) { pluck(s); return; }
+    if (s.corner) { corners.run(s); return; } if (s.box) { openBox(); return; } if (s.cups) { trophies.open({ who: s.cups }); return; } if (s.aqua) { aquaSpot(s.aqua); return; } if (s.bloom) { pluck(s); return; }
     if (s.glow) { room.dark = !room.dark; audio.pop(); player.hop(.25); tidyRoom(); tip(room.dark ? '불을 껐더니 숨은 그림이 빛나요!' : '다시 환해졌어요', 3000); return; }
     if (s.exit) { leaveRoom(); return; } if (s.to) { goRoom(s.to, null, true); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town', { tab: 'build' }); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
@@ -1124,7 +1125,7 @@ async function start() {
     audio, pick: thingAt, onOpen() { goal = null; openMenu(false); }, mark: (h, on) => spotMark.show(h.x, room && ITEMS[h.data.i].wall && !(h.r % 2) ? .5 - room.d / 2 : h.z, on, room && !guestroom.own ? places.homePlace.lift(h) : 0),
     ready() { if (save.kit || atHome() || guestroom.own) return true; audio.nibble(); tip('먼저 마을사무소에 들어가 입주 신고를 해 주세요'); return false; },
     begin(p, h) { if (h.k === 'house') { startMove(); return; } build.start(p, h.x, h.z, 'move', null, { move: true, done: (how) => hold.offer(p, `${nameOfThing(h).name}: ${how === 'erase' ? p.keeps(h) ? '가방에 넣었어요' : '치웠어요' : '옮겼어요'}`) }); build.grab(h); },
-    acts: (p, h) => (h.k === 'house' ? [['들어가기', () => enterHome(h)], ...(h.o === me.id ? [['외관 바꾸기', () => exterior()]] : [])] : p.inside && h.data.i === 'storagebox' ? [['열기', openBox]] : [])
+    acts: (p, h) => (h.k === 'house' ? [['들어가기', () => enterHome(h)], ...(h.o === me.id ? [['외관 바꾸기', () => exterior()]] : [])] : p.inside && h.data.i === 'storagebox' ? [['열기', openBox]] : p.inside && h.data.i === 'trophycase' ? [['가까이서 보기', () => trophies.open({ who: save.who })]] : [])
   });
   function toggleBuild() { if (build.on) build.close(); else if (free()) openBuild(); }
   /* 늘린 방은 내 기록에도 적어 둬요. 옛 버전으로 열어 둔 화면이 집을 고치면서 모르는 방을 지우면 여기서 다시 살려요 */
@@ -1577,7 +1578,7 @@ async function start() {
   function tellLot() { const q = special(); if (!save.kit || !q.free.length || save.met.lotip === q.no + 1) return; save.met.lotip = q.no + 1; touch(); audio.paper(); tip(`곰실 상점 특별전이 바뀌었어요! 이번에는 '${q.name}', ${q.last}까지 세 가지를 만날 수 있어요`, 6500); }
   function welcome() {
     setTimeout(() => { if (mode === 'play' && !panels.open && !busy) tellLot(); }, 34000);
-    if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500);
+    if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500); setTimeout(() => trophies.load(), 1500);
     if (save.kit && !XMAS) setTimeout(() => { if (mode === 'play' && !panels.open && !busy && news.unread() && save.met.papert !== news.issueNow()) { save.met.papert = news.issueNow(); touch(); audio.paper(); tip('꼬끼오! 새 종이섬 신문이 나왔어요. 게시판이나 마을사무소에서 읽어 보세요', 6500); } }, 27000);
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode !== 'play') return; const two = turnip.news() && gallery.news(); turnip.tell(); if (two) setTimeout(() => { if (mode === 'play') gallery.tell(); }, 7000); else gallery.tell(); }, 13500);
     if (cloud.cut) { tip(`섬의 물건 값이 새로 정해졌어요. 가진 솔방울도 3분의 1로 바뀌었어요 (${won(cloud.cut)}개 → ${won(save.coins)}개)`, 7000); cloud.cut = 0; return; }
@@ -1659,6 +1660,6 @@ async function start() {
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { golden, angler, get fishing() { return fishing; }, schools, cast_, glass, chance, skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, aloft, winter, sled, icefish, news, tearoom, corners, windRide, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { golden, angler, get fishing() { return fishing; }, schools, cast_, glass, chance, skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, aloft, winter, sled, icefish, news, tearoom, corners, windRide, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, trophies, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });
