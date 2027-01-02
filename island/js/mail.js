@@ -3,18 +3,22 @@
    묶음마다 쓰는 사람이 하나뿐이라 편지가 서로 덮어써지지 않아요. 저장하는 곳은 캐릭터 기록과 같은 표(island_saves)예요 */
 import { CAST } from '../../js/config.js';
 import { homeItems, ITEMS, NOTE_COLORS, TEXT } from './data.js';
-import { save, here, touch, addItem, spend, roomFor } from './save.js';
+import { save, here, touch, flush, addItem, spend, roomForAll } from './save.js';
 import { live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
 import { kday } from './weather.js';
 
 export const WHO = ['bird', 'puppy', 'seola'];
-const READ = 1, TOOK = 2, GONE = 4, KEEP = 40;
+/* KEEP: 묶음에 남기는 편지 수 · FULL: 친구가 아직 안 꺼낸 선물이 많아도 여기까지만 · MANY: 편지 한 통에 넣는 같은 선물 */
+const READ = 1, TOOK = 2, GONE = 4, KEEP = 40, FULL = 60;
+export const MANY = 30;
+/* 선물이 여러 개면 편지 번호 끝에 -x5처럼 적어요. 옛 화면이 묶음을 다시 적어도 번호는 그대로 남아요 */
+const countIn = (id) => { const n = Number((id.match(/-x(\d{1,2})$/) || [])[1]); return n > 1 && n <= MANY ? n : 1; };
 const codeOf = (who) => `${here ? 'TMAI' : 'MAIL'}${who.toUpperCase()}`.padEnd(12, '2');
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 /* 받은 내용은 늘 한 번 걸러요 */
-const letters = (raw) => (raw && typeof raw === 'object' && Array.isArray(raw.list) ? raw.list : []).filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && /^[a-z0-9-]{6,32}$/.test(m.id) && WHO.includes(m.to)).slice(-KEEP).map((m) => ({
-  id: m.id, to: m.to, n: line(m.n, TEXT.name) || '친구', b: paragraph(m.b), c: Number.isInteger(m.c) && NOTE_COLORS[m.c] ? m.c : 0, g: typeof m.g === 'string' && Object.hasOwn(ITEMS, m.g) ? m.g : null, at: Number.isFinite(m.at) ? m.at : 0
+const letters = (raw) => (raw && typeof raw === 'object' && Array.isArray(raw.list) ? raw.list : []).filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && /^[a-z0-9-]{6,32}$/.test(m.id) && WHO.includes(m.to)).slice(-FULL).map((m) => ({
+  id: m.id, to: m.to, n: line(m.n, TEXT.name) || '친구', b: paragraph(m.b), c: Number.isInteger(m.c) && NOTE_COLORS[m.c] ? m.c : 0, g: typeof m.g === 'string' && Object.hasOwn(ITEMS, m.g) ? m.g : null, k: countIn(m.id), at: Number.isFinite(m.at) ? m.at : 0
 })).filter((m) => m.b);
 /* 편지에는 줄바꿈을 남겨요 */
 export const paragraph = (v) => (typeof v === 'string' ? [...v.replace(/\r/g, '').split('\n').slice(0, 12).map((s) => line(s, TEXT.letter)).join('\n').trim()].slice(0, TEXT.letter).join('') : '');
@@ -44,6 +48,7 @@ Object.assign(PALS, {
 });
 Object.assign(PALS, {
   'daram-winter': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 마을사무소 다람이에요. 큰 소식이에요!\n\n섬 왼쪽 바다 건너에 겨울 놀이터를 만들어요. 다 같이 솔방울 8,000개를 모아 다리를 놓으면 열려요. 눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 할 수 있어요!\n\n모으는 곳은 마을사무소의 "다리 놓기"예요. 백 개씩 보태도 큰 힘이 된답니다.\n\n참, 열기구를 타면 이제 섬 전체가 한눈에 보여요. 수첩에는 주민 소개도 생겼어요. 콩콩!' },
+  'daram-gift': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.met['mail:daram-atm'] && Date.now() - save.met['mail:daram-atm'] > 6e4, b: '다람이에요, 콩!\n\n이제 친구에게 물건을 한꺼번에 여러 개 선물할 수 있어요.\n\n가방에서 물건을 누르고 "선물하기"를 고르면 돼요. 우체통에도 선물 칸이 생겼고요. 친구가 섬에 없어도 우체통에 도착해요!\n\n남는 공룡 뼈가 있으면 서로 나눠 보세요. 도토리는 저한테요!' },
   'daram-atm': { from: 'squirrel', n: '다람', c: 2, g: null, when: () => !!save.kit && !!save.met['mail:daram-rooms2'] && Date.now() - save.met['mail:daram-rooms2'] > 6e4, b: '콩콩! 마을사무소 다람이에요.\n\n사무소에 종이섬 은행 기계를 들여놓았어요! 문을 연 기념으로 통장마다 솔방울 500개를 넣어 두었답니다.\n\n· 저금: 5일마다 이자 3%\n· 이체: 친구에게 솔방울 보내기\n\n언제든 찾을 수 있고, 친구가 섬에 없어도 도착해요. 도토리는 안 받아요. 그건 제가 먹어요!' },
   'daram-rooms2': { from: 'squirrel', n: '다람', c: 0, g: null, when: () => !!save.met['mail:daram-winter'] && Date.now() - save.met['mail:daram-winter'] > 6e4, b: '또 다람이에요! 건물마다 즐길 거리가 늘었어요.\n\n· 마을사무소: 출근 도장 찍기\n· 상점: 종이 인형 캡슐, 오늘의 시식\n· 박물관: 유물 솔질, 그림 조각 맞추기\n· 수족관: 바루의 물고기 퀴즈\n· 찻집: 일손 돕기\n· 천문대: 별점과 행성 이야기\n· 풍차: 날개 타기!\n\n비버 공방, 온천, 햇살 목장에도 하나씩 준비해 두었어요. 아직 안 지은 곳은 문을 열면 만날 수 있어요!\n\n하나씩 찾아다니면 하루가 금방 가요. 콩콩!' },
   'dochi-help': { from: 'hedgehog', n: '도치', c: 3, g: null, when: () => isOpen('cafe') && !!save.met['mail:daram-rooms2'] && Date.now() - save.met['mail:daram-rooms2'] > 6e4, b: '...도치야.\n\n손님이 늘었어. 하루에 다섯 분씩. 혼자서는 조금 바빠.\n\n시간 나면 찻집 일손을 도와줘. 찻잎을 고르고, 꿀을 넣고, 잘 우려서, 고명을 올리면 돼.\n\n친구마다 좋아하는 차가 늘 똑같아. 외워 두면... 단골이 되고, 그 친구 찻잔도 받을 거야.\n\n...기다릴게.' },
@@ -77,7 +82,7 @@ export const nameOfWho = (w) => { if (w === save.who) return myName(); const h =
 export const readLetter = (m) => mark(m, READ);
 export const throwAway = (m) => mark(m, READ | GONE);
 /* 'ok' 받음 · 'full' 가방이 꽉 참 */
-export function takeGift(m) { if (!m.g || bits(m) & TOOK) return 'no'; if (!roomFor(m.g) || !addItem(m.g)) return 'full'; mark(m, TOOK); return 'ok'; }
+export function takeGift(m) { const n = m.k || 1; if (!m.g || bits(m) & TOOK) return 'no'; if (!roomForAll(m.g, n)) return 'full'; for (let i = 0; i < n; i++) addItem(m.g); mark(m, TOOK); return 'ok'; }
 
 let changed = () => {}, arrived = () => {}, busy = null;
 export const watchMail = (onChange, onArrive) => { changed = onChange; arrived = onArrive; };
@@ -95,18 +100,25 @@ export function checkMail() {
   })().finally(() => { busy = null; });
   return busy;
 }
-/* 'ok' 보냄 · 'offline' 연결이 안 됨 (선물은 돌려받아요) · 'gift' 선물이 없음 */
-export async function sendLetter(to, body, color, gift) {
-  const b = paragraph(body); if (!b || !WHO.includes(to) || to === save.who) return 'no';
-  if (gift && !spend(gift)) return 'gift';
-  const who = save.who, m = { id: `${who}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, to, n: myName(), b, c: color, ...(gift ? { g: gift } : {}), at: Date.now() };
+/* 묶음이 길어지면 옛 편지부터 지워요. 아직 안 꺼낸 선물이 든 편지는 남겨요 (받는 친구의 기록에서 꺼냈는지 봐요) */
+async function trim(list) {
+  let over = list.length - KEEP; if (over <= 0) return list; const marks = {};
+  await Promise.all(WHO.filter((w) => w !== save.who).map(async (w) => { const d = await within(call('load_island', { p_code: `${here ? 'TEST' : 'CHAR'}${w.toUpperCase()}`.padEnd(12, '2') }), 7000); marks[w] = d && d.mail && typeof d.mail === 'object' ? d.mail : {}; }));
+  return list.filter((m) => !(over > 0 && (!m.g || (marks[m.to] || {})[m.id] & (TOOK | GONE)) && over--));
+}
+/* n: 같은 선물 몇 개 · 'ok' 보냄 · 'offline' 연결이 안 됨 (선물은 그대로예요) · 'gift' 선물이 모자람 · 'many' 친구가 아직 안 꺼낸 선물이 너무 많음 */
+export async function sendLetter(to, body, color, gift, n = 1) {
+  const b = paragraph(body); if (!b || !WHO.includes(to) || to === save.who || !(Number.isInteger(n) && n >= 1 && n <= MANY)) return 'no';
+  const who = save.who; let old; try { old = await trim(await load(who)); } catch (e) { console.warn('island mail', e); return 'offline'; }
+  if (save.who !== who) return 'offline'; if (old.length >= FULL) return 'many'; if (gift && !spend(gift, n)) return 'gift'; if (gift) flush();
+  const m = { id: `${who}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}${gift && n > 1 ? `-x${n}` : ''}`, to, n: myName(), b, c: color, ...(gift ? { g: gift } : {}), at: Date.now() };
   try {
-    const list = [...await load(who), m].slice(-KEEP); await within(call('save_island', { p_code: codeOf(who), p_data: { v: 1, mail: 1, list } }), 9000);
+    const list = [...old, m]; await within(call('save_island', { p_code: codeOf(who), p_data: { v: 1, mail: 1, list } }), 9000);
     boxes[who] = letters({ list }); live.send('mail', { w: to }); changed(); return 'ok';
   } catch (e) {
     console.warn('island mail', e);
     /* 답이 늦었을 뿐 실제로는 갔을 수도 있어서, 한 번 확인하고 나서 선물을 돌려줘요 */
     try { const now = await load(who); if (now.some((q) => q.id === m.id)) { boxes[who] = now; live.send('mail', { w: to }); changed(); return 'ok'; } } catch { /* 연결이 끊겼어요 */ }
-    if (gift) addItem(gift); return 'offline';
+    if (gift) for (let i = 0; i < n; i++) addItem(gift); return 'offline';
   }
 }

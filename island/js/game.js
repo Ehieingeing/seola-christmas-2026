@@ -216,7 +216,7 @@ async function start() {
     onLook() { if (social) social.refresh(); },
     onStamp() { tidyRoom(); if (social) social.refresh(); }, onGoEra: goEra, onGoRelics: goRelics,
     onParty() { player.hop(1, true); bits.burst([pos.x, 2.4, pos.z], 70, CONFETTI, { speed: 3.8, life: 1.8 }); },
-    onGot(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); drawGoal(); },
+    onGot(id, n = 1) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n += n; touch(); drawGoal(); },
     onCraft(id, n = 1) { const fresh = !save.seen[id], s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n += n; touch(); audio.fanfare(); tally(ITEMS[id].kind === 'food' ? 'cook' : 'make', n); goalStep('craft'); drawGoal(); return fresh; },
     friends: () => (social ? social.list.map((p) => ({ ...p, near: p.room === (room ? room.id : ''), go() { goal = { x: p.x, z: p.z + 1.4 }; } })) : []), onOpen() { audio.paper(); release(); }, onClose() { canvasEl.focus({ preventScroll: true }); } });
 

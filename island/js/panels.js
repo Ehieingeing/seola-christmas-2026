@@ -6,7 +6,7 @@ import { save, touch, addItem, countOf, spend, stockOf, useUp } from './save.js'
 import { cloud, push, switchCharacter } from './sync.js';
 import { SAND, GRASS, POND, PLACE, ROADS, riverX, riverHalf, spanAt } from './land.js';
 import { world, me, houses, myHouse, myName, setHome, siteOf, isOpen, bridges, spanDone, canSpan, spansReady, donate as sendDonation, writePost, removePost, bridgeBuilt, live, line } from './net.js';
-import { mail as post, WHO, inbox, outbox, unread, nameOfWho, readLetter, throwAway, takeGift, sendLetter, checkMail, paragraph } from './mail.js';
+import { mail as post, MANY, WHO, inbox, outbox, unread, nameOfWho, readLetter, throwAway, takeGift, sendLetter, checkMail, paragraph } from './mail.js';
 import { stars } from './town.js';
 import { canFound, foundFixed } from './places.js';
 import { WESTMAP, SNOWY } from './winter.js';
@@ -72,7 +72,8 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   }
 
   /* 가방과 팔기는 bag.js에 있어요 */
-  const { bag, sell, box } = createBag({ show, bodyEl, on: {
+  const { bag, sell, box, chooser } = createBag({ show, bodyEl, on: {
+    canGive: (id) => canGive(id, countOf(id)), gift(id) { audio.paper(); page = 'mail'; mailBox({ gift: id }); bodyEl.scrollTop = 0; },
     no: () => audio.nibble(), shift: () => onShift(), look(id) { audio.paper(); page = 'art'; pages.art({ look: id, from: 'bag' }); bodyEl.scrollTop = 0; },
     price: (id) => (isKeepsake(id) ? ITEMS[id].price : priceOf(id)), hot: () => hot(), purse: () => purse(), tools, eat, wear, spots: (id) => onSpots(id), place(id, to) { close(); onBuild(id, to); }, cook() { audio.pop(); tab = 'food'; page = 'craft'; craft('재료를 골라 요리해 보세요.'); bodyEl.scrollTop = 0; },
     where(id) {
@@ -183,7 +184,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rename(); } });
     show(...head('친구들', said || (live.on ? `지금 섬에 ${list.length + 1}명이 있어요.` : '다른 친구들과 연결하는 중이에요...')), el('div', 'rename', el('span', 'lbl', '내 이름'), input, btn('바꾸기', 'green', rename)),
       el('div', 'shop-list', list.map((p) => el('div', 'good', Object.assign(new Image(48, 48), { src: CAST[p.who].src, alt: '', className: 'face' }), el('div', '', el('b', '', p.title ? el('i', 'ttl-in', titleOf(p.title)) : null, p.name), p.near ? null : el('p', '', p.room.startsWith('trip:') ? '탐험 섬에 가 있어요' : p.room ? '건물 안에 있어요' : '바깥에 있어요')), p.near ? btn('만나러 가기', 'green', () => { close(); p.go(); }) : null))),
-      el('p', 'hint', list.length ? '가까이 가면 하이파이브와 선물을 할 수 있어요. 말하기에서 "게임하자"라고 하면 근처 친구와 가위바위보를 해요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'), el('p', 'hint', '섬에 없는 친구에게는 우체통에서 편지를 보내요. 우체통은 집 앞과 마을사무소 옆에 있어요.'), record());
+      el('p', 'hint', list.length ? '가까이 가면 하이파이브와 선물을 할 수 있어요. 말하기에서 "게임하자"라고 하면 근처 친구와 가위바위보를 해요.' : '같은 주소로 친구를 불러 보세요. 들어오면 섬에서 바로 보여요!'), el('p', 'hint', '섬에 없는 친구에게도 편지와 선물을 보낼 수 있어요. 우체통은 집 앞과 마을사무소 옆에 있어요.'), el('div', 'foot people-gift', btn('선물 보내기', 'green', () => { audio.paper(); page = 'mail'; mailBox({ gift: true }); bodyEl.scrollTop = 0; })), record());
   }
   /* 줄 수 있는 것: 지금 쓰고 있는 꾸미개와 벽지·바닥, 섬 친구가 준 물건은 빼요 */
   const canGive = (id, n) => ITEMS[id] && !ITEMS[id].keep && !isSurface(id) && !isBond(id) && (!inStash(id) || n > (save.wear[ITEMS[id].slot] === id ? 1 : 0));
@@ -378,13 +379,14 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   }
 
   /* ---------- 우체통: 받은 편지 · 보낸 편지 · 편지 쓰기 ---------- */
-  const note = { view: 'in', to: null, body: '', color: 0, gift: null, pick: false }; let sending = false;
+  const note = { view: 'in', to: null, body: '', color: 0, gift: null, pick: false, give: null, say: '', shelf: 'all' }; let sending = false;
   const day = (t) => (Date.now() - t < 864e5 ? ago(t) : new Date(t).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }));
   const face = (w, size = 40) => Object.assign(new Image(size, size), { src: CAST[w].src, alt: '', className: 'face' });
-  function mailTabs() { const n = unread(); return el('div', 'tabs', [['in', `받은 편지${n ? ` ${n}` : ''}`], ['out', '보낸 편지'], ['write', '편지 쓰기']].map(([k, t]) => { const b = el('button', `tab${note.view === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(note.view === k)); b.addEventListener('click', () => { audio.paper(); note.view = k; mailBox(); bodyEl.scrollTop = 0; }); return b; })); }
-  /* arg.to: 그 캐릭터에게 바로 쓰기 */
+  function mailTabs() { const n = unread(); return el('div', 'tabs mail-tabs', [['in', `받은 편지${n ? ` ${n}` : ''}`], ['out', '보낸 편지'], ['write', '편지 쓰기'], ['gift', '선물하기']].map(([k, t]) => { const b = el('button', `tab${note.view === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(note.view === k)); b.addEventListener('click', () => { audio.paper(); note.view = k; mailBox(); bodyEl.scrollTop = 0; }); return b; })); }
+  /* arg.to: 그 캐릭터에게 바로 쓰기 · arg.gift: 그 물건 선물하기 (true면 물건부터 골라요) */
   function mailBox(arg, said) {
-    if (arg) { note.view = arg.to ? 'write' : 'in'; if (arg.to) note.to = arg.to; checkMail(); }
+    if (arg) { note.view = arg.gift ? 'gift' : arg.to ? 'write' : 'in'; if (arg.to) note.to = arg.to; if (arg.gift) note.give = arg.gift === true ? null : arg.gift; checkMail(); }
+    if (note.view === 'gift') { giftPage(said); return; }
     if (note.view === 'write') { writeLetter(said); return; } if (typeof note.view === 'object') note.view = 'in';
     const out = note.view === 'out', list = out ? outbox() : inbox(), wait = !post.ready && !post.off;
     show(...head('우체통', said || (post.off && !post.ready ? '지금은 연결이 안 돼요. 잠시 뒤에 다시 열어 주세요.' : wait ? '편지를 가져오는 중이에요...' : out ? '내가 보낸 편지예요.' : list.length ? '편지를 누르면 펼쳐서 읽어요.' : '아직 온 편지가 없어요.')), mailTabs(),
@@ -393,18 +395,33 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
         b.addEventListener('click', () => { audio.paper(); if (!out) readLetter(m); openLetter(m, out); }); return b;
       })) : wait || post.off ? null : el('div', 'foot', btn('친구에게 편지 쓰기', 'green', () => { audio.paper(); note.view = 'write'; mailBox(); })));
   }
+  const manyOf = (id, n) => `${ITEMS[id].name}${n > 1 ? ` ${n}개` : ''}`, spare = (id) => countOf(id) - (save.wear[ITEMS[id].slot] === id ? 1 : 0);
+  const matesRow = (again) => { const mates = WHO.filter((w) => w !== save.who); if (!mates.includes(note.to)) note.to = null; return el('div', 'row-wrap to', el('span', 'lbl', '받는 친구'), mates.map((w) => { const b = el('button', `pill${note.to === w ? ' on' : ''}`, face(w, 38), nameOfWho(w)); b.type = 'button'; b.setAttribute('aria-pressed', String(note.to === w)); b.addEventListener('click', () => { note.to = w; audio.pop(); again(); }); return b; })); };
+  const mailWhy = (r, name) => (r === 'gift' ? '그 선물이 가방에 모자라요. 다시 골라 주세요.' : r === 'many' ? `${name}님이 아직 안 꺼낸 선물이 많아요. 꺼낸 다음에 또 보내 주세요.` : FAIL.offline);
+  /* 선물하기: 물건과 개수, 친구만 고르면 짧은 편지와 함께 우체통으로 가요 */
+  function giftPage(said) {
+    const again = (text) => { const y = bodyEl.scrollTop; giftPage(text); bodyEl.scrollTop = y; }, id = note.give; if (id && !canGive(id, countOf(id))) { note.give = null; giftPage(said); return; }
+    if (!id) { show(...head('선물하기', said || '무엇을 선물할까요? 물건을 골라 주세요.'), mailTabs(), ...chooser(note.shelf, (k) => { note.shelf = k; giftPage(); }, (i) => { note.give = i; counts[`gift:${i}`] = 1; giftPage(); bodyEl.scrollTop = 0; })); return; }
+    const key = `gift:${id}`, top = Math.min(MANY, spare(id)), t = el('input'); t.type = 'text'; t.maxLength = 40; t.placeholder = '한마디 (안 써도 돼요)'; t.value = note.say; t.setAttribute('aria-label', '한마디'); t.addEventListener('input', () => { note.say = t.value; });
+    const send = btn('선물하기', 'green', async () => {
+      if (sending) return; if (!note.to) { audio.nibble(); again('받는 친구를 골라 주세요!'); return; }
+      const n = Math.min(many(key), spare(id)), name = nameOfWho(note.to); sending = true; letter.classList.add('waiting'); const r = await sendLetter(note.to, paragraph(note.say) || '선물이에요! 마음에 들었으면 좋겠어요.', 1, id, n); sending = false; letter.classList.remove('waiting');
+      const text = r === 'ok' ? `${name}님에게 ${josa(manyOf(id, n), '을', '를')} 선물했어요!` : mailWhy(r, name); if (r === 'ok') { note.say = ''; note.give = null; counts[key] = 1; audio.fanfare(); } else audio.nibble(); if (page === 'mail' && note.view === 'gift') { giftPage(text); bodyEl.scrollTop = 0; } else tip(text);
+    });
+    show(...head('선물하기', said || '친구가 지금 섬에 없어도 우체통에 도착해요.'), mailTabs(), el('div', 'good gift-pick', icon(id, 64), el('div', '', el('b', '', ITEMS[id].name), el('p', '', `${won(spare(id))}개 가지고 있어요`)), btn('다른 물건', 'plain', () => { note.give = null; audio.paper(); giftPage(); })), matesRow(again), el('div', 'rename gift-say', t), el('div', 'gift-send', amount(key, top, send, (n) => { send.textContent = n > 1 ? `${n}개 선물하기` : '선물하기'; })), el('p', 'hint', `한 번에 ${MANY}개까지 보낼 수 있어요. 보낸 선물은 되돌릴 수 없어요.`));
+  }
   function openLetter(m, out, said) {
     note.view = m; const w = out ? m.to : m.from, paper = el('article', 'post sheet', el('header', '', m.pal ? faceOf(w, 40) : face(w, 40), el('b', '', out ? `${nameOfWho(w)}에게` : `${nameOfWho(save.who)}에게`)), el('p', '', m.b), el('p', 'from', `${day(m.at)}, ${m.n}`)); paper.style.background = NOTE_COLORS[m.c];
     const back = () => { audio.paper(); note.view = out ? 'out' : 'in'; mailBox(); };
-    const present = m.g && el('div', 'good', icon(m.g, 56), el('div', '', el('b', '', ITEMS[m.g].name), el('p', '', out ? '편지와 함께 보낸 선물' : m.took ? '선물을 받았어요!' : '편지에 선물이 들어 있어요!')), !out && !m.took ? btn('선물 받기', 'green', () => { const r = takeGift(m); if (r === 'ok') { audio.fanfare(); onGot(m.g); openLetter({ ...m, took: true }, false, `${josa(ITEMS[m.g].name, '을', '를')} 받았어요!${ITEMS[m.g].keep ? ' 이제 집에 놓아 보세요.' : ''}`); } else { audio.nibble(); openLetter(m, false, '가방이 꽉 찼어요. 자리를 비우고 다시 와 주세요.'); } }) : !out && ITEMS[m.g].keep && countOf(m.g) ? btn('집에 놓기', 'green', () => { close(); onBuild(m.g); }) : null);
+    const present = m.g && el('div', 'good', icon(m.g, 56), el('div', '', el('b', '', manyOf(m.g, m.k)), el('p', '', out ? '편지와 함께 보낸 선물' : m.took ? '선물을 받았어요!' : '편지에 선물이 들어 있어요!')), !out && !m.took ? btn('선물 받기', 'green', () => { const r = takeGift(m); if (r === 'ok') { audio.fanfare(); onGot(m.g, m.k); openLetter({ ...m, took: true }, false, `${josa(manyOf(m.g, m.k), '을', '를')} 받았어요!${ITEMS[m.g].keep ? ' 이제 집에 놓아 보세요.' : ''}`); } else { audio.nibble(); openLetter(m, false, m.k > 1 ? `가방에 ${m.k}개를 넣을 자리가 모자라요. 자리를 비우고 다시 와 주세요.` : '가방이 꽉 찼어요. 자리를 비우고 다시 와 주세요.'); } }) : !out && ITEMS[m.g].keep && countOf(m.g) ? btn('집에 놓기', 'green', () => { close(); onBuild(m.g); }) : null);
     show(...head(out ? '보낸 편지' : `${m.n}에게서 온 편지`, said), paper, present, el('div', 'foot', btn('목록으로', 'plain', back), !out && (!m.g || m.took) ? btn('버리기', 'plain', () => { throwAway(m); back(); }) : null, !out && !m.pal ? btn('답장하기', 'green', () => { audio.paper(); note.to = w; note.view = 'write'; mailBox(); }) : null));
     letter.focus({ preventScroll: true }); bodyEl.scrollTop = 0;
   }
   function writeLetter(said) {
-    const mates = WHO.filter((w) => w !== save.who); if (!mates.includes(note.to)) note.to = null; if (note.gift && !canGive(note.gift, countOf(note.gift))) note.gift = null;
+    if (note.gift && !canGive(note.gift, countOf(note.gift))) note.gift = null;
     const t = el('textarea'); t.maxLength = TEXT.letter; t.rows = 5; t.placeholder = '하고 싶은 말을 적어 보세요'; t.value = note.body; t.style.background = NOTE_COLORS[note.color]; t.setAttribute('aria-label', '편지 내용'); const count = el('span', 'count', `${[...note.body].length} / ${TEXT.letter}`); t.addEventListener('input', () => { note.body = t.value; count.textContent = `${[...t.value].length} / ${TEXT.letter}`; });
     const again = (text) => { const y = bodyEl.scrollTop; writeLetter(text); bodyEl.scrollTop = y; };
-    const to = el('div', 'row-wrap to', el('span', 'lbl', '받는 친구'), mates.map((w) => { const b = el('button', `pill${note.to === w ? ' on' : ''}`, face(w, 38), nameOfWho(w)); b.type = 'button'; b.setAttribute('aria-pressed', String(note.to === w)); b.addEventListener('click', () => { note.to = w; audio.pop(); again(); }); return b; }));
+    const to = matesRow(again);
     const dabs = el('div', 'paint to', el('span', 'lbl', '편지지'), NOTE_COLORS.map((c, i) => { const b = el('button', `dab${i === note.color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', `편지지 색 ${i + 1}`); b.setAttribute('aria-pressed', String(i === note.color)); b.addEventListener('click', () => { note.color = i; audio.pop(); again(); }); return b; }));
     const things = [...new Map([...save.bag.map((b) => [b.id, countOf(b.id)]), ...Object.entries(save.stash)]).entries()].filter(([id, n]) => canGive(id, n));
     const present = el('div', 'row-wrap to', el('span', 'lbl', '선물'), note.gift ? [el('span', 'pill on', icon(note.gift, 38), ITEMS[note.gift].name), btn('빼기', 'plain', () => { note.gift = null; audio.paper(); again(); })] : btn(note.pick ? '닫기' : '선물 넣기', 'plain', () => { note.pick = !note.pick; audio.paper(); again(); }));
@@ -413,7 +430,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
       if (sending) return; if (!note.to) { audio.nibble(); again('받는 친구를 골라 주세요!'); return; } if (!paragraph(note.body)) { audio.nibble(); again('한 글자라도 적어 주세요!'); return; }
       sending = true; letter.classList.add('waiting'); const name = nameOfWho(note.to), r = await sendLetter(note.to, note.body, note.color, note.gift); sending = false; letter.classList.remove('waiting');
       if (r === 'ok') { Object.assign(note, { body: '', gift: null, pick: false }); audio.fanfare(); if (page === 'mail') { note.view = 'out'; mailBox(null, `${name}에게 편지를 보냈어요!`); bodyEl.scrollTop = 0; } else tip(`${name}에게 편지를 보냈어요!`); }
-      else { audio.nibble(); if (r === 'gift') note.gift = null; const why = r === 'gift' ? '그 선물이 가방에 없어요. 다시 골라 주세요.' : FAIL.offline; if (page === 'mail') again(why); else tip(why); }
+      else { audio.nibble(); if (r === 'gift') note.gift = null; const why = mailWhy(r, name); if (page === 'mail') again(why); else tip(why); }
     });
     show(...head('편지 쓰기', said || '친구가 지금 섬에 없어도 우체통에 도착해요.'), mailTabs(), to, el('div', 'write', t, count), dabs, present, shelf, el('div', 'foot', send));
   }
