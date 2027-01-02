@@ -18,9 +18,16 @@ export function createChatLog(box) {
     if (before ? day(before.t) !== day(r.t) : day(r.t) !== day(Date.now())) { const s = document.createElement('div'); s.className = 'day'; s.textContent = day(r.t) === day(Date.now()) ? '오늘' : d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }); out.push(s); }
     const name = el('from', r.n), time = el('time', d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })); name.style.color = COLOR[r.w] || ''; line.append(name, el('text', r.v), time); out.push(line); return out;
   }
-  const bottom = () => { box.scrollTop = box.scrollHeight; }, atEnd = () => box.hidden || box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  /* stick: 가장 최근 말을 따라가는 중. 말하기를 열 때마다 켜지고, 직접 위로 올려 읽으면 꺼졌다가 맨 아래로 내려오면 다시 켜져요.
+     휴대폰 글자판이 올라와서 칸이 작아져도 최근 말이 보이게, 칸 크기가 바뀔 때도 따라가요 */
+  let stick = true, hands = false;
+  const bottom = () => { box.scrollTop = box.scrollHeight; }, follow = () => { if (stick) bottom(); }, atEnd = () => box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  ['wheel', 'touchmove', 'pointerdown', 'keydown'].forEach((n) => box.addEventListener(n, () => { hands = true; }, { passive: true }));
+  box.addEventListener('scroll', () => { if (atEnd()) stick = true; else if (hands) stick = false; }, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(follow).observe(box);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', follow);
   const keep = () => { try { localStorage.setItem(chatKey(owner), JSON.stringify(list)); } catch { /* 저장이 막힌 브라우저 */ } };
-  function draw() { const end = atEnd(), top = box.scrollTop; box.replaceChildren(); list.forEach((r, i) => box.append(...rows(r, list[i - 1]))); box.hidden = !list.length; if (end) bottom(); else box.scrollTop = top; }
+  function draw() { const top = box.scrollTop; box.replaceChildren(); list.forEach((r, i) => box.append(...rows(r, list[i - 1]))); box.hidden = !list.length; if (stick) bottom(); else box.scrollTop = top; }
   function open() {
     if (owner === save.who) return; owner = save.who; list = [];
     try { const d = JSON.parse(localStorage.getItem(chatKey(owner))); if (Array.isArray(d)) list = d.filter(good).slice(-MAX); } catch { /* 저장이 막힌 브라우저 */ } draw();
@@ -32,13 +39,15 @@ export function createChatLog(box) {
     if (next.map((r) => r.k).join() === list.map((r) => r.k).join()) return; list = next; draw(); keep();
   }
   return {
-    load, bottom,
+    load, follow,
+    /* 말하기를 열 때: 늘 가장 최근 말부터 */
+    latest() { stick = true; hands = false; bottom(); },
     /* mark: 말 번호. 내가 한 말은 서버에도 적어요 */
     add(who, name, text, mark, mine) {
-      open(); const last = list[list.length - 1], k = markOf(mark), r = { k, t: Date.now(), w: who, n: name, v: text, me: mine ? 1 : 0 }, end = atEnd();
+      open(); const last = list[list.length - 1], k = markOf(mark), r = { k, t: Date.now(), w: who, n: name, v: text, me: mine ? 1 : 0 };
       if (k && list.some((q) => q.k === k) || last && last.v === text && last.n === name && last.w === who && r.t - last.t < 8000) return;      /* 같은 표정을 여러 번 눌러도 한 줄만 */
       list.push(r); box.append(...rows(r, last)); box.hidden = false; while (list.length > MAX) { list.shift(); box.querySelector('.line').remove(); } keep();
-      if (mine || end) bottom();      /* 위로 올려 읽는 중에는 그대로 둬요 */
+      if (mine) stick = true; follow();      /* 위로 올려 읽는 중에는 그대로 둬요 */
       if (mine) writeTalk(text, k);
     }
   };

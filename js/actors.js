@@ -64,7 +64,9 @@ export class Sticker {
     if (this.ghost) this.ghost.visible = !turn;
     this.body.position.y = y + .06;
     this.body.rotation.set(-.06, this.yaw + turn, tilt);
-    this.body.scale.set(2 - sy, sy, 1);
+    this.body.scale.set(2 - sy, sy, 1); this.body.position.x = 0;
+    /* 종이섬의 감정표현 (island/js/emotes.js): 잠깐 동안 몸짓을 더해요 */
+    if (this.feel) { this.feel.t += dt; if (this.feel.t > this.feel.sec || speed > .3) this.feel = null; else this.feel.move(this.body, this.feel.t); }
     return stepped;
   }
 }

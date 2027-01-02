@@ -19,7 +19,7 @@ import { MOVE } from './lux.js';
 import { SEATS, EATS, USES, TREATS } from './plays.js';
 import { pose, startPose, endPose, slip, pickSeat, seatWire, serve, eating } from './pose.js';
 import { WATER, takeOff, followPlane, openCurtain, liftCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { HOME, newPlan, homeItems, MIXED, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HALLS, HELLO, today } from './data.js';
+import { HOME, newPlan, homeItems, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HALLS, HELLO, today } from './data.js';
 import { save, slots, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit, push, cloud } from './sync.js';
 import { packPlan, readPlan, world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
@@ -45,6 +45,8 @@ import { createContest, buildBooth } from './contest.js';
 import { createTurnip } from './turnip.js';
 import { createArt } from './art.js';
 import { createSkyfire } from './skyfire.js';
+import { createGold, GOLD } from './gold.js';
+import { createGlass } from './glasshouse.js';
 import { createNotebook } from './notebook.js';
 import { createTodo, tally } from './todo.js';
 import { PLACES } from './where.js';
@@ -427,7 +429,7 @@ async function start() {
   let fishing = null;
   /* 찌 던지기 → 톡톡(가짜 입질) → 쑥!(이때 당기기) */
   function cast_(f) {
-    if (!roomFor('minnow') && save.bag.length >= slots()) { bagFull(); return; }
+    if (!f.gold && !roomFor('minnow') && save.bag.length >= slots()) { bagFull(); return; }
     scene_({ x: (pos.x * 2 + f.x) / 3, z: (pos.z * 2 + f.z) / 3, far: true }, async () => {
       const d = Math.hypot(f.x - pos.x, f.z - pos.z) || 1, k = (d - .7) / d, y0 = f.salt ? -1 : -.3;
       const it = fishing = { fish: f, x: pos.x + (f.x - pos.x) * k, z: pos.z + (f.z - pos.z) * k, y: y0, dip: 0, phase: 'cast', side: f.x < pos.x ? -1 : 1 };
@@ -447,8 +449,9 @@ async function start() {
         if (pulled) got = f.got;
         else it.late = true;
       }
-      it.phase = 'done'; $('bang').hidden = true; f.alive = false; f.back = clock + 7 + Math.random() * 12;
-      if (got) {
+      it.phase = 'done'; $('bang').hidden = true; if (!f.gold) { f.alive = false; f.back = clock + 7 + Math.random() * 12; }
+      if (f.gold) await goldTurn(it, got, y0);
+      else if (got) {
         audio.splash(); const info = ITEMS[got], size = info.size ? Math.round((info.size[0] + (info.size[1] - info.size[0]) * Math.pow(Math.random(), 1.4)) * 10) / 10 : 0, best = save.seen[got] ? save.seen[got].max : 0;
         const fly = placeThing(got, it.x, it.z, { on: () => false, held: true, size: 1.15 * clamp((info.big || .72) / .72, .85, 2) });
         bobber.visible = false; rod.visible = lineMesh.visible = false;
@@ -460,6 +463,16 @@ async function start() {
       } else { audio.splash(); tip(it.late ? '앗, 놓쳤어요! 쑥 들어갈 때 바로 당겨 보세요' : '너무 빨랐어요! 찌가 쑥 들어갈 때까지 참아 보세요'); }
       fishing = null; rod.visible = lineMesh.visible = bobber.visible = false; player.lookX = 0; actLabel(null); near = null; drawPrompt();
     });
+  }
+  /* 금물고기: 솔방울을 주고 강으로 돌아가요. 가방에는 들어가지 않아요 (gold.js) */
+  const golden = createGold({ scene, bits, audio, tip, pos, still: reduceMotion, hooked: (f) => (fishing && fishing.fish === f ? fishing : null), dry: (x, z) => canWalk(x, z), seen: () => !!player && mode === 'play' && !room && !away && !leaving });
+  golden.fish.on = () => golden.fish.alive && !fishing; golden.fish.run = () => { if (save.rod) cast_(golden.fish); else tip('금물고기다! 낚싯대가 필요해요. 강가의 뒤뚱을 찾아가 보세요'); };
+  async function goldTurn(it, got, y0) {
+    audio.splash(); if (!got) { tip(golden.missed(), 3600); return; }
+    const first = golden.caught(); coins(GOLD.coins); goalStep('fish'); bobber.visible = false; rod.visible = lineMesh.visible = false; bits.burst([it.x, .2, it.z], 30, ['#FFFFFF', '#DCEBFF', '#FFE27A'], { speed: 2.6, up: 3.2, life: 1 });
+    await tween(reduceMotion ? .1 : .8, (t) => golden.hold([it.x + (pos.x - it.x) * t, y0 + (3 - y0) * t + Math.sin(t * Math.PI) * 1.6, it.z + (pos.z + .1 - it.z) * t], (1 - t) * 6.28));
+    player.lookX = 0; player.hop(1, true); audio.fanfare(); audio.coin(); actLabel(null); [0, 260, 520].forEach((ms, i) => setTimeout(() => bits.burst([pos.x + (i - 1) * .9, 3, pos.z], i === 1 ? 60 : 30, ['#FFE27A', '#F7B93E', '#FFF3BF', '#FFFDF6'], { speed: 3.8, life: 1.8 }), reduceMotion ? 0 : ms));
+    await showCatch('goldenfish', 0, first, false, { name: '금물고기', note: `반짝이는 비늘 사이에서 ${ISLAND.coin} ${won(GOLD.coins)}개가 쏟아졌어요! 금물고기는 인사하고 강으로 돌아갔어요.` }); golden.hold(null);
   }
   function updateRod(dt) {
     if (!fishing || !rod.visible) return;
@@ -473,8 +486,8 @@ async function start() {
     a.needsUpdate = true;
   }
   let endCatch = null;
-  async function showCatch(id, size, fresh, record) {
-    const box = $('catch'), info = ITEMS[id]; box.replaceChildren();
+  async function showCatch(id, size, fresh, record, info = ITEMS[id]) {
+    const box = $('catch'); box.replaceChildren();
     const img = new Image(); img.src = iconURL(id); img.alt = '';
     const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; box.append(e); return e; };
     if (fresh || record) add('em', '', fresh ? '새로 발견!' : '최고 기록!');
@@ -566,8 +579,8 @@ async function start() {
     shows.trail(save.wear, player.root.position.x, player.root.position.y, player.root.position.z, Math.hypot(vel.x, vel.z) > .4, dt, o('me')); if (social) social.list.forEach((p) => { if (p.room !== (room ? room.id : '') || !p.wear || p.wear === 'null|null') return; const [head, hand] = p.wear.split('|'); shows.trail({ head, hand }, p.at.x, p.at.y, p.at.z, p.go, dt, o(p.who)); });
   }
   function playWith(s) {
-    if (performance.now() - playedAt < 700) return; if (showy(s.use) && !(SEATS[s.use] && !s.again)) { playedAt = performance.now(); player.hop(.9, true); if (!wow(s.use, s.x, s.y || 0, s.z)) audio.pop(); return; } if (PLAYERS.includes(s.use)) { playedAt = performance.now(); openRecords(); return; } if (SEATS[s.use] && !s.again) { sitOn(s); return; } if (posing && SEATS[posing.id].kind === 'lie') standUp(true); playedAt = performance.now(); const meal = EATS[s.use], [, text, effect] = ITEMS[s.use].use || USES[s.use] || [], p = (n, colors, o) => bits.burst([s.x, (s.y || 0) + 1.3, s.z + .2], n, colors, o), say = effect && PLAY[effect](s, p) || (Array.isArray(text) ? any(text) : text);
-    if (meal) { snack(any(meal[1])); return; } player.hop(posing ? .25 : .8, !posing); tip(say, 3200);
+    if (performance.now() - playedAt < 700) return; if (s.use === 'greenhouse' && glass.pick('yard', s)) { playedAt = performance.now(); return; } if (showy(s.use) && !(SEATS[s.use] && !s.again)) { playedAt = performance.now(); player.hop(.9, true); if (!wow(s.use, s.x, s.y || 0, s.z)) audio.pop(); return; } if (PLAYERS.includes(s.use)) { playedAt = performance.now(); openRecords(); return; } if (SEATS[s.use] && !s.again) { sitOn(s); return; } if (posing && SEATS[posing.id].kind === 'lie') standUp(true); playedAt = performance.now(); const meal = EATS[s.use], [, text, effect] = ITEMS[s.use].use || USES[s.use] || [], p = (n, colors, o) => bits.burst([s.x, (s.y || 0) + 1.3, s.z + .2], n, colors, o), say = effect && PLAY[effect](s, p) || (Array.isArray(text) ? any(text) : text);
+    if (meal) { snack(any(meal[1])); return; } player.hop(posing ? .25 : .8, !posing); tip(s.use === 'greenhouse' ? `${say}. 꽃은 ${glass.wait('yard')} 뒤에 또 받을 수 있어요` : say, 3200);
   }
   /* 먹기: 손에 들고 세 입. 같이 있는 친구에게도 보여요 */
   function snack(id, text) { const T = TREATS[id] || {}; if (player.meal && !text) return; live.send('eat', { i: id }); tip(text || (T.name ? `${T.name}! ${T.say}` : T.say || '냠냠!'), 3600); serve(player, id, (n, sip) => munch(player, n, sip, T.fill)); }
@@ -1126,11 +1139,11 @@ async function start() {
     if (lost.length) { mending = true; setHome({ ...h.data, ...Object.fromEntries(lost.map((p) => [p, readPlan(save.met[`plan:${p}`]) || newPlan(p)])) }).then(() => { mending = false; }); return; }
     all.forEach((p) => { if (!h.data[p]) return; const s = packPlan(h.data[p]); if (save.met[`room:${p}`] && save.met[`plan:${p}`] === s) return; save.met[`room:${p}`] = 1; save.met[`plan:${p}`] = s; touch(); });
   }
-  /* 온실 화단: 하루에 한 송이 */
+  /* 유리 온실의 꽃: 집의 온실 방은 집주인만, 밖에 놓은 온실은 누구나 (glasshouse.js) */
+  const glass = createGlass({ audio, bits, tip, note, gain, pos, player: () => player, yards: () => (!room && !away && player && mode === 'play' ? town.spots.filter((s) => s.use === 'greenhouse') : []), bed: () => (room && room.homeOwner === me.id && room.spots.find((s) => s.bloom)) || null });
   function pluck(s) {
-    if (room.homeOwner !== me.id) { audio.nibble(); tip('화단의 꽃은 집주인이 가꾸고 있어요. 구경만 할까요?'); return; } if (save.met.bloom === today()) { audio.nibble(); tip('오늘 꽃은 꺾었어요. 내일이면 또 한 송이가 활짝 펴요'); return; }
-    const mixed = Object.keys(MIXED), id = Math.random() < .3 ? mixed[Math.floor(Math.random() * mixed.length)] : FLOWERS.filter((f) => !mixed.includes(f))[Math.floor(Math.random() * (FLOWERS.length - mixed.length))]; if (!roomFor(id)) { audio.nibble(); tip('가방이 꽉 찼어요'); return; }
-    addItem(id); save.met.bloom = today(); touch(); audio.pick(); player.hop(.4); bits.burst([s.x, 1.2, s.z - .5], 22, ['#F9BFD1', '#FFE27A', '#FFFDF6'], { speed: 1.6, up: 1.4 }); note(id, ITEMS[id].name); tip(`화단에서 ${josa(ITEMS[id].name, '을', '를')} 꺾었어요! 내일 또 피어요`);
+    if (room.homeOwner !== me.id) { audio.nibble(); tip('화단의 꽃은 집주인이 가꾸고 있어요. 구경만 할까요?'); return; }
+    if (!glass.pick('bed', s)) { audio.nibble(); tip(`꽃봉오리가 자라고 있어요. ${glass.wait('bed')} 뒤에 또 활짝 펴요`); }
   }
   const worldChanged = () => {
     if (winter.set(isOpen('winter')) && mode === 'play' && !room) viewDirty = true;
@@ -1188,7 +1201,7 @@ async function start() {
     ...land.fixtures.filter((f) => f.id.startsWith('bench')).map((f) => ({ use: 'bench', get x() { return f.x; }, get z() { return f.z; }, get ry() { return f.ry; }, h: 2, r: 1.5, weak: true, label: '긴 의자 앉기', on: () => !f.hidden, run() { playWith(this); } })),
     ...land.rocks.map((r) => ({ get x() { return r.x; }, get z() { return r.z; }, h: 1.7, r: 2.2, label: '바위 두드리기', on: () => !r.hidden, run: () => hitRock(r) })),
     ...(xmas ? [{ ...xmas.tree, h: 3.4, r: 3.2, weak: true, get label() { return save.met[giftKey] ? '트리 구경하기' : '선물 열어 보기'; }, run: treeGift }] : []),
-    ...schools
+    ...schools, golden.fish
   ];
 
   /* ---------- 애니메이션 도우미 ---------- */
@@ -1253,7 +1266,7 @@ async function start() {
     let best = null, score = 1;
     allSpots().forEach((s) => {
       const low = project(s.x, 0, s.z), top = project(s.x, s.h * .8, s.z), tall = low.y - top.y; if (!low.ahead || tall < 8) return;
-      const dy = cy < top.y ? top.y - cy : cy > low.y ? cy - low.y : 0, d = Math.hypot(Math.abs(cx - low.x) / (tall * .55), dy / (tall * .3)) + (s.weak ? .15 : 0);
+      const dy = cy < top.y ? top.y - cy : cy > low.y ? cy - low.y : 0, d = Math.hypot(Math.abs(cx - low.x) / (tall * .55), dy / (tall * .3)) + (s.weak ? .15 : 0) - (s.prior || 0);
       if (d < score) { score = d; best = s; }
     });
     return best;
@@ -1464,7 +1477,7 @@ async function start() {
 
   function findNear() {
     near = null; if (!free()) return; if (winter.rolling) { near = winter.act; return; } if (posing) { near = posing.t > .5 ? seatSpot() : null; return; }
-    let best = 9; allSpots().forEach((s) => { const far = Math.hypot(s.x - pos.x, s.z - pos.z) / s.r; if (far >= 1) return; const d = far + (s.weak ? .25 : 0); if (d < best) { best = d; near = s; } });
+    let best = 9; allSpots().forEach((s) => { const far = Math.hypot(s.x - pos.x, s.z - pos.z) / s.r; if (far >= 1) return; const d = far + (s.weak ? .25 : 0) - (s.prior || 0); if (d < best) { best = d; near = s; } });
   }
   const promptEl = $('prompt'), actEl = $('actBtn');
   let shownLabel = null, forced = null;
@@ -1585,7 +1598,7 @@ async function start() {
     town.trees.forEach((q) => { if (q.shake > 0) { q.shake = Math.max(0, q.shake - dt * 1.4); q.tilt = Math.sin(q.shake * 26) * .12 * q.shake; q.fruit.tilt = q.tilt; } });
     land.rocks.forEach((r) => { if (r.bounce > 0) { r.base = r.base || r.s; r.bounce = Math.max(0, r.bounce - dt * 4); r.s = r.base * (1 - Math.sin(r.bounce * Math.PI) * .12); } });
     land.heaven.clouds.forEach((c, i) => { c.position.x = c.userData.x + Math.sin(clock * .05 + i * 2) * 2.5; c.rotation.z = Math.sin(clock * .4 + i) * .015; });
-    updatePlane(dt); updateFish(dt); town.frame(dt, view, clock); flutter(); spotMark.update(dt); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room && !away) { room.update(dt, clock); watchSets(); } if (social) social.update(dt, clock);
+    updatePlane(dt); updateFish(dt); golden.update(dt, clock); glass.update(clock); town.frame(dt, view, clock); flutter(); spotMark.update(dt); build.frame(dt, aspect); if (player) player.root.visible = !(room && build.on); if (room && !away) { room.update(dt, clock); watchSets(); } if (social) social.update(dt, clock);
     if (player) {
       if (!room || away && away.sea) { if (!riding && !room) turtle.look = Math.hypot(pos.x - SHORE.x, pos.z - SHORE.z) < 6 ? clamp(Math.atan2(SHORE.z - pos.z, pos.x - SHORE.x - 1.4), -.9, 1.2) * .8 : 0; turtle.update(clock, room && gait === 'rest' ? 'float' : gait); }
       if (riding) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(backAt()); } else if (leaving || hopping && mode === 'play') { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else if (ride) rideOn(dt); else movePlayer(dt);
@@ -1644,6 +1657,6 @@ async function start() {
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, aloft, winter, sled, icefish, news, tearoom, corners, windRide, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { golden, glass, skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, aloft, winter, sled, icefish, news, tearoom, corners, windRide, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });

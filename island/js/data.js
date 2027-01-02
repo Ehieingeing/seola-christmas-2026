@@ -284,7 +284,7 @@ export const HOME = {
   annexItems: 40,
   rooms: {
     b: { name: '지하 비밀방', short: '지하', cost: 6000, size: [9.6, 6.4], note: '1층 계단 밑에 비밀 문이 생겨요. 불을 끄면 숨은 그림이 빛나요', way: '1층 계단 밑의 보라색 비밀 문으로 들어가요', look: { paper: 'brick', floor: 1, light: 1 } },
-    g: { name: '유리 온실', short: '온실', cost: 8000, size: [10, 6.4], note: '유리 너머로 진짜 날씨가 보여요. 날마다 꽃 한 송이를 꺾을 수 있어요', way: '1층 왼쪽 벽의 유리 문으로 들어가요', look: { floor: 'grass' } },
+    g: { name: '유리 온실', short: '온실', cost: 8000, size: [10, 6.4], note: '유리 너머로 진짜 날씨가 보여요. 10분마다 꽃 세 송이를 꺾을 수 있어요', way: '1층 왼쪽 벽의 유리 문으로 들어가요', look: { floor: 'grass' } },
     r: { name: '옥상 정원', short: '옥상', cost: 10000, size: [11, 7], note: '마을이 내려다보이고 밤에는 별이 떠요. 정자나 연못 같은 큰 장식도 놓을 수 있어요', way: '2층 왼쪽 벽의 사다리로 올라가요', look: { floor: 3 } }
   }
 };

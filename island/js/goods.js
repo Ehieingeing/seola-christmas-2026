@@ -95,7 +95,7 @@ export const FURNITURE = {
     trampoline: { name: '트램펄린', w: 2, d: 2, cost: 680, use: ['뛰기', '슝! 머리가 구름에 닿을 뻔했어요', 'party'], note: '아래층이 없어서 마음껏 뛰어도 돼요.' },
     lilypond: { name: '연꽃 연못', w: 3, d: 2, out: 1, cost: 1100, note: '개구리 한 마리가 이미 살고 있어요.' },
     pavilion: { name: '나무 정자', w: 3, d: 3, out: 1, tall: 3.3, cost: 2200, note: '차 한 잔 하면서 쉬어 가세요.' },
-    greenhouse: { name: '유리 온실', w: 3, d: 2, out: 1, tall: 2.2, cost: 2600, note: '한겨울에도 꽃이 피어 있어요.' },
+    greenhouse: { name: '유리 온실', w: 3, d: 2, out: 1, tall: 2.2, cost: 2600, note: '한겨울에도 꽃이 피어요. 10분마다 꽃을 한 송이 줘요.' },
     flowerarch: { name: '꽃 아치', w: 2, d: 1, make: { tulip: 3, daisy: 3, branch: 2 }, note: '지나가면 주인공이 된 기분이에요.' },
     birdhouse: { name: '새집', make: { branch: 2, acorn: 1 }, note: '참새 가족이 이사 왔어요.' },
     stonelantern: { name: '석등', make: { stone: 4 }, note: '밤에 보면 분위기가 그윽해요.' },

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CAST, PAPER } from '../../js/config.js';
 import { Sticker } from '../../js/actors.js';
 import { ITEMS, EMOTES, TEXT } from './data.js';
-import { iconMaterial } from './icons.js';
+import { icon, iconMaterial } from './icons.js';
 import { checkMail } from './mail.js';
 import { checkBank } from './bank.js';
 import { save, addItem, spend, roomFor, touch } from './save.js';
@@ -11,6 +11,7 @@ import { live, me, myName, line, loadWorld } from './net.js';
 import { check } from './sync.js';
 import { josa } from './panels.js';
 import { createChatLog, newMark } from './chatlog.js';
+import { FEELINGS, LAST } from './emotes.js';
 import { petOf } from './pet.js';
 import { titleOf } from './titles.js';
 import { SEATS, TREATS } from './plays.js';
@@ -59,8 +60,15 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
     if (p.bubble) p.bubble.remove(); clearTimeout(p.bubbleTimer);
     p.bubble = div('say', text); p.bubbleTimer = setTimeout(() => { if (p.bubble) p.bubble.remove(); p.bubble = null; }, ms);
   }
-  const self = { bubble: null }, log = createChatLog($('chatLog'));
+  const self = { bubble: null }, log = createChatLog($('chatLog')), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* 감정표현: 머리 위에 표정 스티커를 띄우고 몸짓을 해요 (emotes.js). 앉아 있을 때는 몸짓 없이 */
+  function feel(p, sticker, at, id) {
+    const f = FEELINGS[id], e = icon(`feel-${id}`, 74); bubble(p, '', LAST * 1000); p.bubble.classList.add('feel', `feel-${id}`); p.bubble.append(e); p.bubble.setAttribute('aria-label', f.name); audio.melody(f.tune, .13, 'triangle', .15);
+    if (f.bits && !still) { const [c, n, speed, up] = f.bits; bits.burst([at.x, 2.4, at.z], n, c, { speed, up, life: 1.4, gravity: 3 }); } if (sticker.pose || still) return;
+    (f.hop || []).forEach(([ms, h, spin]) => setTimeout(() => { if (!sticker.pose) sticker.hop(h, spin); }, ms)); sticker.feel = f.move ? { move: f.move, t: 0, sec: LAST } : null;
+  }
   function emote(p, sticker, at, id, mark) {
+    if (Object.hasOwn(FEELINGS, id)) { const v = FEELINGS[id].say; if (p === self) log.add(save.who, myName(), v, mark, true); else { log.add(p.who, p.name, v, mark); if (!near(p)) return; } feel(p, sticker, at, id); return; }
     const e = EMOTES.find((x) => x[0] === id); if (!e) return; if (p === self) log.add(save.who, myName(), e[1], mark, true); else log.add(p.who, p.name, e[1], mark); if (p !== self && !near(p)) return;
     bubble(p, id === 'dance' ? `♪ ${e[1]} ♪` : e[1], 2600);
 
@@ -86,7 +94,7 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
 
   /* ---------- 카드로 물어보기: 걷거나 말하는 중에도 답할 수 있게 화면을 막지 않아요. 대화창이 열려 있으면 그 안에 붙어요 ---------- */
   let askTimer = 0, answer = null, asker = null;
-  function dockCard() { const c = $('ask'); if ($('chat').hidden) document.body.append(c); else $('chat').prepend(c); document.body.classList.toggle('asking', !c.hidden); log.bottom(); }
+  function dockCard() { const c = $('ask'); if ($('chat').hidden) document.body.append(c); else $('chat').prepend(c); document.body.classList.toggle('asking', !c.hidden); }
   function askCard(text, choices, ms, from = null) {
     if (answer) return Promise.resolve(null);
     $('askText').textContent = text; $('askBtns').replaceChildren(...choices.map(([v, t, cls = 'green']) => { const b = document.createElement('button'); b.type = 'button'; b.className = `btn ${cls}`; b.textContent = t; b.addEventListener('click', () => reply(v)); return b; }));
@@ -218,12 +226,17 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
   const bar = $('chat'), input = $('chatInput');
   const gameBtn = document.createElement('button'); gameBtn.type = 'button'; gameBtn.className = 'emote play'; gameBtn.textContent = '게임하자!'; gameBtn.addEventListener('click', () => { if (!isBusy()) say('게임하자!'); });
   $('emotes').append(gameBtn, ...EMOTES.map(([id, t]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'emote'; b.textContent = t; b.addEventListener('click', () => { if (!isBusy()) say(null, id); }); return b; }));
+  /* 표정 단추: 누르면 말 단추 자리에 감정표현 열두 가지가 펼쳐져요 */
+  const faceBtn = document.createElement('button'), faces = document.createElement('div'); Object.assign(faceBtn, { type: 'button', className: 'face-btn', ariaLabel: '감정표현', ariaExpanded: 'false' }); Object.assign(faces, { className: 'faces', hidden: true, ariaLabel: '감정표현' }); faces.setAttribute('role', 'group'); input.before(faceBtn); $('emotes').after(faces); faceBtn.append(icon('feel-joy', 34));
+  function showFaces(on) { if (on && !faces.children.length) faces.append(...Object.entries(FEELINGS).map(([id, f]) => { const b = document.createElement('button'); b.type = 'button'; b.append(icon(`feel-${id}`, 44), f.name); b.addEventListener('click', () => { if (!isBusy()) say(null, id); }); return b; })); faces.hidden = !on; $('emotes').hidden = on; faceBtn.setAttribute('aria-expanded', String(on)); faceBtn.classList.toggle('on', on); bar.classList.toggle('facing', on); lift(); }
+  faceBtn.addEventListener('click', () => { const on = faces.hidden; audio.pop(); if (on) input.blur(); showFaces(on); });
+  input.addEventListener('focus', () => { if (!faces.hidden && matchMedia('(pointer: coarse)').matches) showFaces(false); });
   input.maxLength = TEXT.chat;
   /* 글자판이 올라오면 대화창도 올라가고, 친구들과 말풍선이 그 위에 보이게 화면도 함께 올려요 */
-  const lift = () => { const v = window.visualViewport, kb = v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0; bar.style.setProperty('--kb', `${kb}px`); bar.classList.toggle('typing', kb > 60); if (!bar.hidden) document.body.style.setProperty('--chat-h', `${bar.offsetHeight}px`); onLift(!bar.hidden && kb > 60 ? (kb + bar.offsetHeight) / 2 : 0); };
+  const lift = () => { const v = window.visualViewport, kb = v && v.scale < 1.05 ? Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) : 0; bar.style.setProperty('--kb', `${kb}px`); bar.classList.toggle('typing', kb > 60); log.follow(); if (!bar.hidden) document.body.style.setProperty('--chat-h', `${bar.offsetHeight}px`); onLift(!bar.hidden && (kb > 60 || bar.classList.contains('facing')) ? (kb + bar.offsetHeight) / 2 : 0); };
   if (window.visualViewport) { visualViewport.addEventListener('resize', lift); visualViewport.addEventListener('scroll', lift); }
   if (window.ResizeObserver) new ResizeObserver(lift).observe(bar);
-  function toggle(on = bar.hidden) { bar.hidden = !on; if (on) { log.load(); log.bottom(); } $('chatBtn').setAttribute('aria-expanded', String(on)); document.body.classList.toggle('chatting', on); dockCard(); lift(); if (on && matchMedia('(pointer: fine)').matches) input.focus(); if (!on) $('view').focus({ preventScroll: true }); }
+  function toggle(on = bar.hidden) { bar.hidden = !on; if (on) { showFaces(false); log.latest(); log.load(); } $('chatBtn').setAttribute('aria-expanded', String(on)); document.body.classList.toggle('chatting', on); dockCard(); lift(); if (on && matchMedia('(pointer: fine)').matches) input.focus(); if (!on) $('view').focus({ preventScroll: true }); }
   $('chatBtn').addEventListener('click', () => toggle());
   $('chatClose').addEventListener('click', () => toggle(false));
   bar.addEventListener('submit', (e) => { e.preventDefault(); if (say(input.value)) input.value = ''; });

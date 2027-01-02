@@ -8,6 +8,7 @@ import { Snowfall } from '../../js/actors.js';
 import { HOME } from './data.js';
 import { meteors } from './weather.js';
 import { floorArt } from './surfaces.js';
+import { flowerKit } from './furniture5.js';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, SNOW = '#FFFDF6', GLOW = '#FFE27A', few = matchMedia('(pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mix = (a, b, q) => `#${new THREE.Color(a).lerp(new THREE.Color(b), q).getHexString()}`;
@@ -73,6 +74,9 @@ function clouds(air, back, high) {
 const LIGHT = { day: ['#FFFFFF', 2.15, '#FFF1D2', 1.85], cloudy: ['#EEF3F8', 2, '#F2EFE8', 1.1], rain: ['#D5E0EA', 1.75, '#DCE6EE', .8], snow: ['#F2F7FF', 2.1, '#FFF9EE', 1.15], night: ['#A9ACEC', 1.45, '#FFD9B0', .95], dark: ['#989FCC', 1.3, '#EFD3B8', .7] };
 export const lightOf = (air, glass) => { const l = LIGHT[air.night ? (air.sky === 'sunny' ? 'night' : 'dark') : air.sky === 'sunny' ? 'day' : air.sky] || LIGHT.day; return air.night && glass ? ['#D8CDE8', 1.5, '#FFD9A0', 1.05] : l; };
 
+/* 온실에 철마다 피는 꽃 */
+const BEDS = { spring: ['tulip', 'yellowtulip', 'pinkdaisy', 'stripetulip', 'purpletulip', 'daisy'], summer: ['daisy', 'bluedaisy', 'orangecosmos', 'sunsetcosmos', 'bluetulip', 'yellowtulip'], autumn: ['cosmos', 'orangecosmos', 'violetdaisy', 'sunsetcosmos', 'purpletulip', 'pinkdaisy'], winter: ['tulip', 'daisy', 'stripetulip', 'pinkdaisy', 'bluedaisy', 'yellowtulip'] };
+
 /* ---------- 세 방 ---------- */
 export function buildAnnex(part, { k, c, room, moving, glass, air, plan, hung }) {
   const w = room.w, d = room.d, back = -d / 2, floor = HOME.floor[plan.floor];
@@ -100,12 +104,27 @@ export function buildAnnex(part, { k, c, room, moving, glass, air, plan, hung })
     [-1, 1].forEach((q) => { const m = 5; for (let i = 1; i <= m; i++) post(q * (w / 2 + .03), back + i * d / m); [.5, 1.95, top].forEach((y) => k.box(.11, .09, d, F, { p: [q * (w / 2 + .03), y, 0] })); for (let i = 1; i < 3; i++) { const z = back + i * .8, a = Math.PI * .2, e = [-Math.cos(a) * w / 2 * -q, top + Math.sin(a) * 1.25]; k.stick([q * w / 2, top, z], [e[0], e[1], back + i * .25], .03, F, { n: 5 }); } });
     for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .5) * w / n; glass.push([w / n - .1, 1.38, x, 1.22, back + .02, 0, 0, 0], [w / n - .1, 1.3, x, 2.65, back + .02, 0, 0, 0], ...(i % 2 ? [] : [[.16, 1.1, x - .2, 1.25, back + .05, 0, 0, 1]])); } [-1, 1].forEach((q) => { for (let i = 0; i < 5; i++) glass.push([d / 5 - .1, 2.75, q * (w / 2 + .03), 1.9, back + (i + .5) * d / 5, 0, HALF, 0]); });
     /* 뒤쪽 화단: 철마다 다른 꽃 */
-    const bed = { spring: [PAPER.pink, '#FFFDF6', '#F7D25C'], summer: ['#F2A33C', '#E8685C', '#F7D25C'], autumn: ['#C98BE0', '#F2913C', '#F9C6DE'], winter: ['#E8485A', '#FFFDF6', '#F9C6DE'] }[air.season] || [PAPER.pink, '#FFFDF6', '#F7D25C'], rnd = seeded(31), bz = back + .5; k.box(w - .5, .34, .66, '#B97A4B', { p: [0, .17, bz], bucket: 'kraft' }).box(w - .66, .06, .5, '#6B4630', { p: [0, .35, bz] }); c.box(0, bz, w / 2 - .2, .36);
+    const bed = { spring: [PAPER.pink, '#FFFDF6', '#F7D25C'], summer: ['#F2A33C', '#E8685C', '#F7D25C'], autumn: ['#C98BE0', '#F2913C', '#F9C6DE'], winter: ['#E8485A', '#FFFDF6', '#F9C6DE'] }[air.season] || [PAPER.pink, '#FFFDF6', '#F7D25C'], rnd = seeded(31), bz = back + .5, kinds = BEDS[air.season] || BEDS.spring;
+    /* 꽃송이와 덩굴. 벽과 지붕의 꽃은 가구를 가리거나 걸리지 않게 유리에 바짝 붙여요 */
+    const posy = (x, y, z, r, c, o) => { k.push([x, y, z], [0, o || 0, 0]); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU + x; k.sheet(circle(r * .55, 7, Math.cos(a) * r * .62, Math.sin(a) * r * .62), c, { t: .03, wobble: 0 }); } k.ball(r * .34, GLOW, { p: [0, 0, .02], n: 6, m: 4 }); k.pop(); }, leafy = (x, y, z, s, j) => k.ball(s, j % 2 ? '#6FBF6A' : '#5DB56B', { p: [x, y, z], s: [1.25, .8, .6], n: 7, m: 5 });
+    /* 뒷줄: 한 단 높은 꽃밭 */
+    k.box(w - .5, .62, .3, '#A96A3F', { p: [0, .31, back + .22], bucket: 'kraft' }); for (let i = 0; i < 24; i++) { k.push([-w / 2 + .5 + i * (w - 1) / 23, .6, back + .24 + (i % 2) * .08], [0, (rnd() - .5) * .5, 0]); flowerKit(k, kinds[(i * 5 + (i >> 2)) % kinds.length], .95 + rnd() * .4, .42 + rnd() * .2); k.pop(); }
+    /* 앞줄 끝에서 흘러내리는 작은 꽃 */
+    for (let i = 0; i < 30; i++) { const x = -w / 2 + .42 + i * (w - .84) / 29, y = .3 - (i * 7 % 4) * .055; leafy(x, y + .03, bz + .34, .06, i); if (i % 2) posy(x + .04, y, bz + .385, .06, bed[i % 3]); }
+    /* 지붕의 둥근 꽃 아치 */
+    for (let i = 0; i <= 44; i++) { const a = i / 44 * Math.PI, x = -Math.cos(a) * (w / 2 - .06), y = top + Math.sin(a) * 1.19; leafy(x, y, back + .09, .11 + rnd() * .04, i); if (i % 2) posy(x, y - .02, back + .17, .1 + rnd() * .035, bed[(i >> 1) % 3]); }
+    /* 옆 유리를 타고 늘어진 꽃 덩굴. 벽 앞의 가구 위쪽에만 있어요 */
+    [-1, 1].forEach((q) => { for (let i = 0; i < 9; i++) { const z = back + .75 + i * (d - 1.5) / 8, n = 3 + (i * 5 % 4); for (let j = 0; j < n; j++) { const y = top - .08 - j * .2, zz = z + Math.sin(j * 1.3 + i) * .06; leafy(q * (w / 2 - .06), y, zz, .085, j + i); if ((j + i) % 2 === 0) posy(q * (w / 2 - .12), y - .05, zz + .03, .085, bed[(i + j) % 3], -q * .8); } } }); k.box(w - .5, .34, .66, '#B97A4B', { p: [0, .17, bz], bucket: 'kraft' }).box(w - .66, .06, .5, '#6B4630', { p: [0, .35, bz] }); c.box(0, bz, w / 2 - .2, .36);
     for (let i = 0; i < 26; i++) { const x = -w / 2 + .55 + i * (w - 1.1) / 25, h = .28 + rnd() * .34, z = bz + (rnd() - .5) * .3, col = bed[i % 3]; k.stick([x, .36, z], [x + (rnd() - .5) * .08, .36 + h, z], .014, '#5DB56B', { n: 4 }); [-.7, .7].forEach((a) => k.sheet([[-.05, 0], [.05, 0], [0, .24]], i % 2 ? '#6FBF6A' : '#5DB56B', { t: .03, p: [x, .38, z], r: [0, 0, a], wobble: 0 })); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; k.ball(.055, col, { p: [x + Math.cos(a) * .07, .38 + h + Math.sin(a) * .07, z + .03], n: 6, m: 5 }); } k.ball(.045, '#FFE27A', { p: [x, .38 + h, z + .07], n: 6, m: 5 }); }
     /* 매달린 화분과 알전구 */
-    [-3.4, 0, 3.4].forEach((x, i) => { k.stick([x, top, back + .35], [x, 2.84, back + .35], .012, '#B98A55', { n: 4 }).cyl(.24, .15, .22, ['#E8A070', '#8FC4EE', '#F7D25C'][i], { p: [x, 2.72, back + .35], n: 12 }); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; k.sheet([[-.05, 0], [.05, 0], [.06, -.3], [0, -.5], [-.06, -.3]], j % 2 ? '#6FBF6A' : '#8FD27A', { t: .02, p: [x + Math.cos(a) * .22, 2.84, back + .35 + Math.sin(a) * .2], r: [0, 0, Math.cos(a) * .4], wobble: 0 }); } });
+    [-3.4, 0, 3.4].forEach((x, i) => { for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; posy(x + Math.cos(a) * .22, 2.9 + (j % 3) * .07, back + .37 + Math.sin(a) * .16, .085, bed[(i + j) % 3]); if (j % 3 === 0) posy(x + Math.cos(a) * .24, 2.6 - (j % 2) * .12, back + .42 + Math.sin(a) * .18, .07, bed[(i + j + 1) % 3]); } k.stick([x, top, back + .35], [x, 2.84, back + .35], .012, '#B98A55', { n: 4 }).cyl(.24, .15, .22, ['#E8A070', '#8FC4EE', '#F7D25C'][i], { p: [x, 2.72, back + .35], n: 12 }); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU; k.sheet([[-.05, 0], [.05, 0], [.06, -.3], [0, -.5], [-.06, -.3]], j % 2 ? '#6FBF6A' : '#8FD27A', { t: .02, p: [x + Math.cos(a) * .22, 2.84, back + .35 + Math.sin(a) * .2], r: [0, 0, Math.cos(a) * .4], wobble: 0 }); } });
     bulbLine(k, [-w / 2, top - .05, back + .2], [0, top - .05, back + .2], 10, .28); bulbLine(k, [0, top - .05, back + .2], [w / 2, top - .05, back + .2], 10, .28);
-    room.spots.push({ bloom: true, x: 1.1, z: back + .95, h: 1.2, r: 1.7, label: '꽃 한 송이 꺾기' });
+    room.spots.push({ bloom: true, x: 1.1, z: back + .95, h: 1.2, r: 1.7, label: '꽃 꺾기' });
+    /* 살랑살랑 떨어지는 꽃잎과 나비 두 마리 */
+    if (!still) moving.push({ x: 0, z: 0, ry: 0, m: { parts: { a: (q) => q.sheet([[0, -.07], [.055, 0], [0, .08], [-.055, 0]], bed[0], { t: .012, wobble: 0 }), b: (q) => q.sheet([[0, -.06], [.05, 0], [0, .07], [-.05, 0]], bed[2], { t: .012, wobble: 0 }), wing: (q) => q.sheet([[0, -.04], [.1, -.1], [.15, 0], [.14, .12], [.05, .1], [0, .04]], '#8FC7F2', { t: .012, wobble: 0 }).sheet(circle(.025, 7, .09, .04), SNOW, { t: .018, wobble: 0 }), wing2: (q) => q.sheet([[0, -.04], [.1, -.1], [.15, 0], [.14, .12], [.05, .1], [0, .04]], '#FFD65C', { t: .012, wobble: 0 }).sheet(circle(.025, 7, .09, .04), SNOW, { t: .018, wobble: 0 }) }, at(t, put) {
+      for (let i = 0; i < 9; i++) { const u = (t * .07 + i / 9) % 1, x = -w / 2 + .7 + (i * 3.7 % (w - 1.4)); put(i % 2 ? 'a' : 'b', x + Math.sin(t * .8 + i) * .35, 3.5 - u * 3.4, back + .5 + (i * 1.9 % 1.6), t * .9 + i, Math.sin(t * 1.3 + i) * .9); }
+      [['wing', 0, 1.9], ['wing2', 2.6, 1.5]].forEach(([p, o, y]) => { const x = Math.sin(t * .31 + o) * (w / 2 - 1.2), yy = y + Math.sin(t * .9 + o) * .35, z = back + 1 + Math.sin(t * .47 + o) * .5, f = .35 + Math.abs(Math.sin(t * 9 + o)) * .95; put(p, x, yy, z, -f); put(p, x, yy, z, Math.PI + f); });
+    } } });
     k.sheet(rect(1.7, .8, 0, -.4), '#4F9E6C', { t: .03, p: [0, .02, d / 2 - .5], r: [-HALF, 0, 0] }).sheet(rect(1.5, .6, 0, -.3), '#7CCB6A', { t: .03, p: [0, .035, d / 2 - .5], r: [-HALF, 0, 0] }).sheet([[-.25, .06], [.25, .06], [0, -.2]], SNOW, { t: .02, p: [0, .06, d / 2 - .46], r: [-HALF, 0, 0], wobble: 0 });
     return;
   }

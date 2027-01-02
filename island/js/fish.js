@@ -98,6 +98,8 @@ export function fishArt({ P, ink, dot, oval, shine, fish, INK }) {
   const spines = (c) => (g) => ink(g, 'M30 30 L32 12 L40 22 L46 8 L53 21 L61 12 L64 28 L72 24 L70 40 Z', c, 3.5);
   return {
     ...moreArt({ P, ink, dot, oval, shine, fish, INK, lines, dots, eye, both, long, spines }),
+    /* 금물고기 (gold.js). 도감에 없는 특별한 손님이라 물건 목록에는 없어요 */
+    goldenfish(g) { fish('#FFCB3D', '#FFF1B8', { fat: 1.08, fin: '#F29F2E', extra: lines('rgba(214,128,30,.55)', 3, 'M46 46 q5 5 0 10', 'M56 44 q5 6 0 12', 'M66 46 q4 5 0 10') })(g); ink(g, 'M18 34 L16 20 L24 27 L29 16 L34 27 L42 20 L40 34Z', '#FFE58A', 3.5); dot(g, 29, 29, 2.6, '#E8685C'); [[80, 24, 7], [90, 80, 5], [14, 82, 5]].forEach(([x, y, r]) => ink(g, `M${x} ${y - r} L${x + r * .35} ${y - r * .35} L${x + r} ${y} L${x + r * .35} ${y + r * .35} L${x} ${y + r} L${x - r * .35} ${y + r * .35} L${x - r} ${y} L${x - r * .35} ${y - r * .35}Z`, '#FFF3BF', 2.5)); },
     sweetfish: fish('#A9C78C', '#F8F4DC', { fat: .62, fin: '#EBCB62', extra: (g) => { g.fillStyle = '#F2D04E'; g.fill(oval(43, 50, 6, 4)); } }),
     loach(g) { long('#B0915F', '#EFDDB0', { w: 13 })(g); dots('#7E6238', 2, [[34, 36], [44, 43], [58, 55], [70, 60], [80, 58]])(g); eye(g, 14, 43, 3.4); ink(g, 'M8 50 l-6 7 M12 53 l-3 9 M17 54 l1 9', null, 3); },
     bitterling: fish('#F3A9BC', '#D6ECF8', { fat: 1.12, fin: '#E8685C', extra: lines('#5E9FDB', 5, 'M46 52 L78 52') }),

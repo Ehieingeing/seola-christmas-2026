@@ -4,7 +4,7 @@
 import { CAST } from '../../js/config.js';
 import { homeItems, ITEMS, NOTE_COLORS, TEXT } from './data.js';
 import { save, here, touch, flush, addItem, spend, roomForAll } from './save.js';
-import { live, line, houses, myHouse, myName, isOpen } from './net.js';
+import { world, live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
 import { kday } from './weather.js';
 
@@ -48,6 +48,8 @@ Object.assign(PALS, {
 });
 Object.assign(PALS, {
   'daram-winter': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 마을사무소 다람이에요. 큰 소식이에요!\n\n섬 왼쪽 바다 건너에 겨울 놀이터를 만들어요. 다 같이 솔방울 8,000개를 모아 다리를 놓으면 열려요. 눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 할 수 있어요!\n\n모으는 곳은 마을사무소의 "다리 놓기"예요. 백 개씩 보태도 큰 힘이 된답니다.\n\n참, 열기구를 타면 이제 섬 전체가 한눈에 보여요. 수첩에는 주민 소개도 생겼어요. 콩콩!' },
+  'daram-glass': { from: 'squirrel', n: '다람', c: 3, g: null, when: () => { const h = myHouse(); return !!(save.kit && (h && h.data.g || [...world.things.values()].some((t) => t.data && t.data.i === 'greenhouse'))) && (!save.met['mail:daram-gift'] || Date.now() - save.met['mail:daram-gift'] > 6e4); }, b: '콩콩! 다람이에요. 유리 온실에 꽃이 잔뜩 피었어요!\n\n마당에 놓는 유리 온실은 10분마다 꽃을 한 송이 줘요. 어떤 꽃이 나올지는 열어 봐야 알아요! 친구네 온실에서도 받을 수 있어요.\n\n집에 늘린 온실 방에서는 10분마다 세 송이씩 꺾을 수 있어요. 반짝반짝 빛나면 꽃이 준비된 거예요!' },
+  'penguin-gold': { from: 'penguin', n: '뒤뚱', c: 2, g: null, when: () => !!save.rod && !!save.met['mail:daram-gift'] && Date.now() - save.met['mail:daram-gift'] > 6e4, b: '펭! 낚시꾼 뒤뚱이야.\n\n어제 새벽에 강에서 온몸이 금빛인 물고기를 봤어! 왕관까지 쓰고 있었다니까. 진짜야, 졸았던 거 아니야!\n\n할아버지 말씀으로는 아주아주 가끔, 잠깐만 나타났다 사라진대. 낚으면 솔방울을 한 아름 쏟아 준다던데...\n\n강가를 지나가다 반짝이는 게 보이면 얼른 낚싯대부터 던져! 펭!' },
   'daram-gift': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.met['mail:daram-atm'] && Date.now() - save.met['mail:daram-atm'] > 6e4, b: '다람이에요, 콩!\n\n이제 친구에게 물건을 한꺼번에 여러 개 선물할 수 있어요.\n\n가방에서 물건을 누르고 "선물하기"를 고르면 돼요. 우체통에도 선물 칸이 생겼고요. 친구가 섬에 없어도 우체통에 도착해요!\n\n남는 공룡 뼈가 있으면 서로 나눠 보세요. 도토리는 저한테요!' },
   'daram-atm': { from: 'squirrel', n: '다람', c: 2, g: null, when: () => !!save.kit && !!save.met['mail:daram-rooms2'] && Date.now() - save.met['mail:daram-rooms2'] > 6e4, b: '콩콩! 마을사무소 다람이에요.\n\n사무소에 종이섬 은행 기계를 들여놓았어요! 문을 연 기념으로 통장마다 솔방울 500개를 넣어 두었답니다.\n\n· 저금: 5일마다 이자 3%\n· 이체: 친구에게 솔방울 보내기\n\n언제든 찾을 수 있고, 친구가 섬에 없어도 도착해요. 도토리는 안 받아요. 그건 제가 먹어요!' },
   'daram-rooms2': { from: 'squirrel', n: '다람', c: 0, g: null, when: () => !!save.met['mail:daram-winter'] && Date.now() - save.met['mail:daram-winter'] > 6e4, b: '또 다람이에요! 건물마다 즐길 거리가 늘었어요.\n\n· 마을사무소: 출근 도장 찍기\n· 상점: 종이 인형 캡슐, 오늘의 시식\n· 박물관: 유물 솔질, 그림 조각 맞추기\n· 수족관: 바루의 물고기 퀴즈\n· 찻집: 일손 돕기\n· 천문대: 별점과 행성 이야기\n· 풍차: 날개 타기!\n\n비버 공방, 온천, 햇살 목장에도 하나씩 준비해 두었어요. 아직 안 지은 곳은 문을 열면 만날 수 있어요!\n\n하나씩 찾아다니면 하루가 금방 가요. 콩콩!' },
