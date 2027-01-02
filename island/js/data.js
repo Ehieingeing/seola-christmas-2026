@@ -6,6 +6,7 @@ import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './reli
 import { PLENTY, PLENTY_KINDS, FLAKES } from './plenty.js';
 import { SIGNS } from './signs.js';
 import './trinkets.js';
+import { growVases } from './vases.js';
 import './lots.js';
 import { FARMLIFE, FARMLIFE_KINDS, MIXED, SEASON_CROPS, SEASON_SEEDS, FARM_DISHES, WILD_FLOWERS } from './farmlife.js';
 import { NOW } from './season.js';
@@ -136,6 +137,7 @@ Object.entries(OLD_GROUP).forEach(([id, g]) => { ITEMS[id].group = g; });
 Object.values(SIGNS).forEach((s) => { s.when = 'night'; });
 Object.assign(ITEMS, FURNITURE, STYLE, SNACK, SURFACE, PLENTY, SIGNS, FARMLIFE, ART_ITEMS);
 /* 도감에 올라가는 것 (씨앗과 묘목, 벽지와 바닥, 며칠 동안만 받는 물건은 빼요) */
+growVases(ITEMS);      /* 꽃꽂이 (목록에는 안 나와요) */
 Object.assign(KINDS, NEW_KINDS, PLENTY_KINDS);
 /* 섞인 꽃은 꽃 다음에, 목장은 농작물 다음에 나오게 */
 { const all = { ...KINDS }; Object.keys(all).forEach((k) => { delete KINDS[k]; }); Object.entries(all).forEach(([k, v]) => { KINDS[k] = v; if (k === 'flower') KINDS.mix = FARMLIFE_KINDS.mix; if (k === 'crop') KINDS.ranch = FARMLIFE_KINDS.ranch; }); }
@@ -284,7 +286,7 @@ export const HOME = {
   annexItems: 40,
   rooms: {
     b: { name: '지하 비밀방', short: '지하', cost: 6000, size: [9.6, 6.4], note: '1층 계단 밑에 비밀 문이 생겨요. 불을 끄면 숨은 그림이 빛나요', way: '1층 계단 밑의 보라색 비밀 문으로 들어가요', look: { paper: 'brick', floor: 1, light: 1 } },
-    g: { name: '유리 온실', short: '온실', cost: 8000, size: [10, 6.4], note: '유리 너머로 진짜 날씨가 보여요. 10분마다 꽃 세 송이를 꺾을 수 있어요', way: '1층 왼쪽 벽의 유리 문으로 들어가요', look: { floor: 'grass' } },
+    g: { name: '유리 온실', short: '온실', cost: 8000, size: [10, 6.4], note: '유리 너머로 진짜 날씨가 보여요. 10분마다 꽃 다섯 송이를 꺾을 수 있어요', way: '1층 왼쪽 벽의 유리 문으로 들어가요', look: { floor: 'grass' } },
     r: { name: '옥상 정원', short: '옥상', cost: 10000, size: [11, 7], note: '마을이 내려다보이고 밤에는 별이 떠요. 정자나 연못 같은 큰 장식도 놓을 수 있어요', way: '2층 왼쪽 벽의 사다리로 올라가요', look: { floor: 3 } }
   }
 };

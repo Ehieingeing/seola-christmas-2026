@@ -8,6 +8,7 @@ import { TITLES, owned, titleOf } from './titles.js';
 import { el, btn, head, josa } from './panels.js';
 import { tally } from './todo.js';
 import { createPeople, FOLK } from './people.js';
+import { LUCKY, times } from './lucky.js';
 
 /* faces: 섬 친구 그림 (villagers.js) · nameOf: 이름 · meet(id, fn): 그 친구와 마주 보는 장면 · open(id): 아직 못 가는 곳이면 까닭 */
 export function createNotebook({ panels, audio, bits, note, tip, talk, meet, faces, nameOf, spotOf, player, onLook, todo }) {
@@ -53,13 +54,18 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
   const people = createPeople({ panels, audio, tip, nameOf, face: (id, s) => face(id, s), onFriend: (id) => { tab = 'friends'; who = id; read = -1; audio.paper(); again(); } });
   const pics = {}; function face(id, size) { if (!pics[id]) { const c = document.createElement('canvas'), src = faces()[id].src; c.width = c.height = 160; c.getContext('2d').drawImage(src, 45, 105, 310, 310, 0, 0, 160, 160); pics[id] = c.toDataURL(); } return Object.assign(new Image(size, size), { src: pics[id], alt: '', className: 'face pal' }); }
   const hearts = (n) => el('span', 'hearts', HEARTS.map((_, i) => el('i', i < n ? 'on' : '', '♥')));
-  const tabs = () => el('div', 'tabs', [['todo', '할 일'], ['people', '주민'], ['friends', '하트'], ['titles', '칭호']].map(([k, t]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; who = whom = null; read = -1; audio.pop(); page(); }); return b; }));
+  const tabs = () => el('div', 'tabs', [['todo', '할 일'], ['people', '주민'], ['friends', '하트'], ['lucky', '만남'], ['titles', '칭호']].map(([k, t]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; who = whom = null; read = -1; audio.pop(); page(); }); return b; }));
   const again = () => { page(); document.getElementById('modalBody').scrollTop = 0; };
   function friends() {
     const all = Object.keys(BONDS), n = all.reduce((t, id) => t + level(id), 0);
     panels.fill(...head('수첩', `섬 친구들과 하트 ${n}개를 채웠어요.`), tabs(), el('div', 'shop-list', all.map((id) => {
       const seen = !!save.met[id], c = el('div', `good pal${seen ? '' : ' far'}`, face(id, 54), el('div', '', el('b', '', nameOf(id)), hearts(level(id)), el('p', '', !seen ? `${BONDS[id].at}에서 만나 보세요` : level(id) === 5 ? `${BONDS[id].at} · 단짝이에요!` : [BONDS[id].at, talked(id) ? null : '이야기하러 가 보세요', gifted(id) ? null : '오늘 선물 전'].filter(Boolean).join(' · '))), seen ? btn('보기', 'green', () => { who = id; audio.paper(); again(); }) : null); return c;
     })), el('p', 'hint', '날마다 이야기하고 선물을 하나씩 주면 하트가 차요. 하트가 찰 때마다 이야기와 편지, 그 친구만 주는 물건을 받아요.'));
+  }
+  /* 깜짝 만남: 만난 것마다 도장 */
+  function meetings() {
+    const all = [['gold', { name: '금물고기', icon: 'goldenfish', hint: '강에 아주 드물게 나타나요. 낚싯대를 챙겨 가세요.', gifts: [] }, save.met.goldn || 0], ...Object.entries(LUCKY).map(([k, o]) => [k, o, times(k)])], n = all.filter((q) => q[2]).length;
+    panels.fill(...head('수첩', n ? `깜짝 만남 다섯 가지 가운데 ${n}가지를 만났어요.` : '섬을 걷다 보면 뜻밖의 친구를 만날지도 몰라요.'), tabs(), el('div', 'shop-list', all.map(([, o, c]) => el('div', `good chanced${c ? '' : ' far'}`, icon(o.icon, 56), el('div', '', el('b', '', c ? o.name : '아직 못 만났어요'), el('p', '', o.hint), o.gifts.length ? el('div', 'luck-gifts', o.gifts.map((id) => { const i = icon(id, 34); i.title = save.seen[id] ? ITEMS[id].name : '아직 못 받은 장식'; if (!save.seen[id]) i.className = 'no'; return i; })) : null), c ? el('span', 'met-stamp', '만남', el('small', '', `${c}번`)) : null))), el('p', 'hint', '때가 되면 저절로 나타나요. 금물고기 말고는 여기서만 얻는 장식을 줘요.'));
   }
   const STEP = ['이야기', '편지', '꾸미개', '비밀 이야기', '가구'];
   function friend(id) {
@@ -80,7 +86,7 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
       el('div', 'shop-list two', all.map(([id, t]) => { const has = owned(save, id), on = has && save.title === id, k = Math.min(t.need, t.n(save)); return el('div', `good ttl${has ? '' : ' far'}${on ? ' on' : ''}`, Object.assign(icon(t.icon, 44), { className: has ? '' : 'dark' }), el('div', '', el('b', '', t.name), el('p', '', t.text), has ? null : el('div', 'thinbar', Object.assign(el('i'), { style: `width:${Math.round(k / t.need * 100)}%` })), has ? null : el('small', '', `${k} / ${t.need}`)), has ? btn(on ? '떼기' : '달기', on ? 'plain' : 'green', () => { save.title = on ? '' : id; touch(); audio.pop(); onLook(); page(); }) : null); })));
   }
   function neighbours() { const go = (w) => { whom = w; audio.paper(); again(); }; panels.fill(...(whom ? people.one(whom, () => go(null), again) : people.list(tabs(), go))); }
-  function page(o) { if (o && o.tab) { tab = o.tab; who = null; whom = o.whom || null; read = -1; } if (tab === 'people') { neighbours(); return; } if (o && o.who) { tab = 'friends'; who = o.who; read = o.read ?? -1; } if (tab === 'todo') panels.fill(...todo().page(tabs())); else if (tab === 'titles') titles(); else if (who && save.met[who]) friend(who); else friends(); }
+  function page(o) { if (o && o.tab) { tab = o.tab; who = null; whom = o.whom || null; read = -1; } if (tab === 'people') { neighbours(); return; } if (o && o.who) { tab = 'friends'; who = o.who; read = o.read ?? -1; } if (tab === 'todo') panels.fill(...todo().page(tabs())); else if (tab === 'lucky') meetings(); else if (tab === 'titles') titles(); else if (who && save.met[who]) friend(who); else friends(); }
   panels.add('notebook', page);
   return { face, warm, greet, gift, present, tick, gifted, level, talked, canGift: (id) => !gifted(id) && [...save.bag.map((b) => b.id), ...Object.keys(save.stash)].some((i) => ITEMS[i] && spare(i)), open() { tab = 'todo'; who = whom = null; read = -1; } };
 }

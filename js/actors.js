@@ -105,9 +105,9 @@ export class Bits {
     scene.add(this.mesh);
     this.o = new THREE.Object3D(); this.c = new THREE.Color();
   }
-  add(p, v, color, { life = 2, size = 1, gravity = 4, drag = .6 } = {}) {
+  add(p, v, color, { life = 2, size = 1, gravity = 4, drag = .6, floor = .06 } = {}) {
     const i = this.next; this.next = (i + 1) % this.max;
-    this.items[i] = { life, total: life, p, v, size, gravity, drag, spin: [Math.random() * 6, Math.random() * 6], rate: 3 + Math.random() * 6 };
+    this.items[i] = { life, total: life, p, v, size, gravity, drag, floor, spin: [Math.random() * 6, Math.random() * 6], rate: 3 + Math.random() * 6 };
     this.mesh.setColorAt(i, this.c.set(color)); this.mesh.instanceColor.needsUpdate = true;
   }
   burst([x, y, z], count, colors, { speed = 4, up = 3, ...o } = {}) {
@@ -125,7 +125,7 @@ export class Bits {
       const keep = Math.exp(-b.drag * dt);
       b.v[0] *= keep; b.v[2] *= keep; b.v[1] = b.v[1] * keep - b.gravity * dt;
       for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * dt;
-      if (b.p[1] < .06) { b.p[1] = .06; b.v[0] = b.v[2] = 0; b.v[1] = 0; b.rate = 0; }
+      if (b.p[1] < b.floor) { b.p[1] = b.floor; b.v[0] = b.v[2] = 0; b.v[1] = 0; b.rate = 0; }
       b.spin[0] += b.rate * dt; b.spin[1] += b.rate * .7 * dt;
       this.o.position.set(...b.p); this.o.rotation.set(b.spin[0], b.spin[1], 0);
       this.o.scale.setScalar(b.size * Math.min(1, b.life / b.total * 3));

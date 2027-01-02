@@ -8,6 +8,7 @@ import { farmArt } from './farmart.js';
 import { trinketIcons } from './trinketart.js';
 import { lotIcons } from './loticons.js';
 import { feelArt } from './emotes.js';
+import { wrapArt } from './wrap.js';
 
 const INK = '#4A372B', BASE = 128;
 const P = (d) => new Path2D(d);
@@ -124,7 +125,7 @@ export const ART = {
   coin(g) { ink(g, 'M50 8 Q84 26 78 62 Q70 90 50 94 Q30 90 22 62 Q16 26 50 8Z', '#B97B47'); ['M28 34 Q50 48 72 34', 'M22 50 Q50 66 78 50', 'M24 66 Q50 82 76 66', 'M50 12 V92'].forEach((d) => ink(g, d, null, 3.4)); [[38, 28], [62, 28], [34, 46], [64, 46], [38, 64], [62, 64]].forEach(([x, y]) => dot(g, x, y, 2.6, '#EFC48C')); }
 };
 
-Object.assign(ART, feelArt({ P, ink, dot, oval, INK }), trinketIcons({ ink, dot, oval, shine }), lotIcons({ P, ink, dot, oval, shine, INK }), fishArt({ P, ink, dot, oval, shine, fish, INK }), relicArt({ P, ink, dot, oval, shine, INK }), plentyArt({ P, ink, dot, oval, shine, INK }), treatArt({ P, ink, dot, oval, shine, INK }), farmArt({ P, ink, dot, oval, shine, INK }));
+Object.assign(ART, feelArt({ P, ink, dot, oval, INK }), wrapArt({ P, ink, dot, INK }), trinketIcons({ ink, dot, oval, shine }), lotIcons({ P, ink, dot, oval, shine, INK }), fishArt({ P, ink, dot, oval, shine, fish, INK }), relicArt({ P, ink, dot, oval, shine, INK }), plentyArt({ P, ink, dot, oval, shine, INK }), treatArt({ P, ink, dot, oval, shine, INK }), farmArt({ P, ink, dot, oval, shine, INK }));
 
 /* 씨앗 봉투와 묘목 화분은 자란 모습을 작게 그려 넣어요 */
 ['carrot', 'strawberry', 'tomato', 'pumpkin'].forEach((c) => { ART[`s-${c}`] = (g) => { ink(g, 'M18 12 L26 18 L34 12 L42 18 L50 12 L58 18 L66 12 L74 18 L82 12 V94 H18Z', '#FFF3D0'); ink(g, 'M18 76 H82 V94 H18Z', '#7CCB6A'); g.save(); g.translate(26, 26); g.scale(.48, .48); ART[c](g); g.restore(); }; });
@@ -236,7 +237,7 @@ const urls = {}, mats = {};
 export const iconURL = (id) => (urls[id] = urls[id] || iconCanvas(id).toDataURL());
 /* 사진으로 찍는 그림은 한꺼번에 찍으면 화면이 멈칫해서, 빈 그림을 먼저 두고 틈틈이 채워요 */
 const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', wanted = []; let working = false;
-function develop() { const end = performance.now() + 7; do { const [i, id] = wanted.shift(); i.src = iconURL(id); } while (wanted.length && performance.now() < end); if (wanted.length) setTimeout(develop, 12); else working = false; }
+function develop() { const end = performance.now() + 7; do { const [i, id] = wanted.shift(); try { i.src = iconURL(id); } catch (e) { console.warn('island icon', id, e); } } while (wanted.length && performance.now() < end); if (wanted.length) setTimeout(develop, 12); else working = false; }
 export function icon(id, size = 48) {
   const i = new Image(size, size); i.alt = ''; i.draggable = false;
   if (urls[id] || drawn(id) && !ART[id].slow) i.src = iconURL(id); else { i.src = EMPTY; wanted.push([i, id]); if (!working) { working = true; setTimeout(develop, 12); } } return i;

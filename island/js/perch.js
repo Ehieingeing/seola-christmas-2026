@@ -9,8 +9,8 @@ export const TOPS = {
   teatable: [.695, .36, 'o'], crystaltable: [.766, .5, 'o'], icetable: [.737, .5, 'o'], berrytable: [.746, .5, 'o'], startable: [.704, .36, 'o'], sunfishtable: [.686, .36, 'o'], cafecounter: [1, 1, .25]
 };
 /* 올려놓을 수 있는 작은 물건. 탁자 위에서는 작아져요 */
-const SMALL = new Set([...Object.keys(ITEMS).filter((i) => ITEMS[i].fig || ITEMS[i].cup), 'snowglobe', 'icelantern', 'sledcup', 'brushjar', 'capsulebox', 'stampset', 'flowerpot', 'fruitbasket', 'fishbowl', 'crystaltower', 'pumpkinlamp', 'cactus', 'bearplush', 'globe', 'octoplush', 'berrycushion', 'mushlamp', 'birthdaycake', 'luckypouch', 'minimill', 'millcup', 'fishcup', 'bugcup', 'lavalamp', 'pandaplush', 'fireflyjar', 'jellylamp', 'conchphone', 'crabclock', 'cicadaradio', 'pearlbox', 'stonefamily', 'carrotplush', 'meteorlamp', 'snailplanter', 'pufferbank', 'anglerlamp', 'dragonflyfan', 'snowflyglobe', 'guppyjar', 'planetlamp', 'starprojector', 'icelamp', 'coffeemaker', 'mixpot', 'yarnbasket', 'milkcan', 'goldnest', 'jadetoad']);
-export const TINY = .68, tiny = (i) => SMALL.has(i), surface = (i) => !!TOPS[i];
+const SMALL = new Set([...Object.keys(ITEMS).filter((i) => ITEMS[i].fig || ITEMS[i].cup || ITEMS[i].lucky), 'snowglobe', 'icelantern', 'sledcup', 'brushjar', 'capsulebox', 'stampset', 'flowerpot', 'fruitbasket', 'fishbowl', 'crystaltower', 'pumpkinlamp', 'cactus', 'bearplush', 'globe', 'octoplush', 'berrycushion', 'mushlamp', 'birthdaycake', 'luckypouch', 'minimill', 'millcup', 'fishcup', 'bugcup', 'lavalamp', 'pandaplush', 'fireflyjar', 'jellylamp', 'conchphone', 'crabclock', 'cicadaradio', 'pearlbox', 'stonefamily', 'carrotplush', 'meteorlamp', 'snailplanter', 'pufferbank', 'anglerlamp', 'dragonflyfan', 'snowflyglobe', 'guppyjar', 'planetlamp', 'starprojector', 'icelamp', 'coffeemaker', 'mixpot', 'yarnbasket', 'milkcan', 'goldnest', 'jadetoad']);
+export const TINY = .68, tiny = (i) => SMALL.has(i) || !!(ITEMS[i] && ITEMS[i].vase), surface = (i) => !!TOPS[i];
 const GAP = .44, near2 = (v) => Math.round(v * 100) / 100;
 
 /* 탁자를 돌리기 전의 자리로 바꾸기 (local)와 되돌리기 (away) */
@@ -19,7 +19,7 @@ const away = (q, lx, lz) => { const a = angleOf(q[3]); return [near2(q[1] + lx *
 /* 이 자리를 차지하고 있는 탁자 */
 function under(list, x, z, more = 0) { return list.find((q) => { if (!TOPS[q[0]]) return false; const [w, d] = sizeOf('decor', { i: q[0] }), [lx, lz] = local(q, x, z); return Math.abs(lx) < w / 2 - .04 + more && Math.abs(lz) < d / 2 - .04 + more; }) || null; }
 /* 탁자 위의 물건들: 물건 한 줄 → { base: 탁자, y: 높이 } */
-export function perched(list) { const out = new Map(), tops = list.filter((q) => TOPS[q[0]]); if (tops.length) list.forEach((q) => { const base = SMALL.has(q[0]) && under(tops, q[1], q[2]); if (base) out.set(q, { base, y: TOPS[base[0]][0] }); }); return out; }
+export function perched(list) { const out = new Map(), tops = list.filter((q) => TOPS[q[0]]); if (tops.length) list.forEach((q) => { const base = tiny(q[0]) && under(tops, q[1], q[2]); if (base) out.set(q, { base, y: TOPS[base[0]][0] }); }); return out; }
 /* 탁자 위의 자리들 (탁자를 돌리기 전) */
 function seats(i) { const [, w, d, oz = 0] = TOPS[i], out = [], n = 4; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const x = a * .25, z = b * .25; if (d === 'o' ? Math.hypot(x, z) <= w + .01 : Math.abs(x) <= w && Math.abs(z) <= d) out.push([x, z + oz]); } return out; }
 const room4 = (others, x, z) => others.every((q) => Math.hypot(q[1] - x, q[2] - z) > GAP);

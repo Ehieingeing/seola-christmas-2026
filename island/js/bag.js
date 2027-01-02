@@ -7,6 +7,7 @@ import { isTank } from './tanks.js';
 import { icon } from './icons.js';
 import { el, btn, head, josa, won } from './panels.js';
 import { givable } from './paintings.js';
+import { MEANING } from './vases.js';
 
 /* [탭, 이름, 담는 종류]. 벽지와 바닥은 인테리어에서만 보여요 */
 const GROUPS = [
@@ -66,11 +67,11 @@ export function createBag({ show, bodyEl, on }) {
   /* 그 물건으로 할 수 있는 일. on.spots: 놓을 수 있는 곳 [[단추 이름, 어디]] */
   function doings(id) {
     const it = ITEMS[id], k = it.kind, worn = k === 'wear' && save.wear[it.slot] === id;
-    return [it.art ? act('그림 보기', () => on.look(id)) : null, k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, ...on.spots(id).map(([name, to], i) => act(name, () => on.place(id, to), i || to === 'hide' ? 'plain' : 'green')), k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null, on.canGive(id) ? act('선물하기', () => on.gift(id), 'plain') : null].filter(Boolean);
+    return [it.art ? act('그림 보기', () => on.look(id)) : null, k === 'food' ? act('먹기', () => on.eat(id)) : null, k === 'wear' ? act(worn ? '벗기' : '쓰기', () => { on.wear(id); bag(); focus(id); }) : null, ...on.spots(id).map(([name, to], i) => act(name, () => on.place(id, to), i || to === 'hide' ? 'plain' : 'green')), k === 'seed' ? act('심는 법', () => on.where(id)) : null, k === 'grocery' ? act('요리하기', on.cook) : null, MEANING[id] ? act('꽃꽂이', () => on.vase(id)) : null, isKeepsake(id) ? act('전시 자리', () => on.where(id)) : null, on.canGive(id) ? act('선물하기', () => on.gift(id), 'plain') : null].filter(Boolean);
   }
   function detail(id) {
     const it = ITEMS[id], k = it.kind, acts = save.bag.some((b) => b.id === id) ? [act('하나 버리기', () => { spend(id); on.paper(); bag(); focus(id); }, 'plain')] : [];
-    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, tiny(id) ? el('em', '', '탁자 위에 올릴 수 있어요') : null, isTank(id) && id !== 'fishbowl' ? el('em', '', '집 안에 놓고 물고기를 골라요') : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), acts.length ? el('div', 'btns', acts) : null));
+    return el('div', 'bag-foot', el('div', 'detail', icon(id, 64), el('div', '', el('b', '', it.name), el('p', '', it.note), el('div', 'facts', it.price && !['wear', 'decor', 'seed', 'sapling', 'grocery'].includes(k) ? el('span', 'price', icon('coin', 22), won(it.price)) : null, tiny(id) ? el('em', '', '탁자 위에 올릴 수 있어요') : null, MEANING[id] ? el('em', '', `꽃말: ${MEANING[id]}`) : null, isTank(id) && id !== 'fishbowl' ? el('em', '', '집 안에 놓고 물고기를 골라요') : null, wanted(id) ? el('em', '', '아직 박물관에 없어요') : null)), acts.length ? el('div', 'btns', acts) : null));
   }
 
   /* ---------- 상점에서 팔기 ---------- */

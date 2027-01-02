@@ -19,6 +19,23 @@ Object.assign(FURNITURE,
     ...Object.fromEntries(Object.entries(FIGS).map(([id, [name]]) => [`fig${id}`, { name: `${name} 종이 인형`, fig: id, note: '곰실 상점의 캡슐 기계에서 나와요.' }])),
     ...Object.fromEntries(Object.entries(CUPS).map(([id, [name]]) => [`cup${id}`, { name: `${name} 찻잔`, cup: id, use: ['한 모금', '호로록... 따뜻해요', 'steam'], note: `솔방울 찻집에서 일손을 도와 ${FIGS[id][0]}의 입맛을 세 번 맞히면 줘요.` }]))
   }),
+  /* 깜짝 만남(lucky.js)에서만 얻는 장식 */
+  G('prop', {
+    butterflydome: { name: '나비 유리 정원', lucky: 1, use: ['들여다보기', '나비가 꽃 위에서 쉬고 있어요', 'spark'], note: '황금 나비와 친구가 되면 받아요.' },
+    butterflybox: { name: '황금 나비 오르골', lucky: 1, use: ['태엽 감기', '띠리링... 나비가 빙글빙글 춤춰요', 'bell'], note: '황금 나비와 친구가 되면 받아요.' },
+    rainbowpot: { name: '무지개 항아리', lucky: 1, use: ['손 넣어 보기', ['반짝! 손끝에 무지개 가루가 묻었어요', '동전 초콜릿이었어요. 얌!'], 'gold'], note: '무지개 끝에서 찾은 항아리예요.' },
+    cloudcushion: { name: '구름 방석', lucky: 1, use: ['폭 눌러 보기', '폭신... 구름이 간지럽다고 웃어요', 'love'], note: '무지개 끝의 항아리에서 나와요.' },
+    moonpot: { name: '달빛 꽃 화분', lucky: 1, use: ['달빛 쐬기', '꽃잎이 사르르 열렸어요', 'spark'], note: '맑은 밤에 달빛 꽃을 만나면 받아요.' },
+    dewlamp: { name: '달빛 이슬 등', lucky: 1, use: ['톡 건드리기', '또르르... 빛나는 이슬이 떨어질 듯 말 듯', 'click'], note: '맑은 밤에 달빛 꽃을 만나면 받아요.' },
+    moonrabbit: { name: '달토끼 떡방아', lucky: 1, use: ['떡 찧기', '쿵덕! 쿵덕! 달나라 떡이 쫀득해요', 'knock'], note: '맑은 밤에 달빛 꽃을 만나면 받아요.' },
+    babysquirrel: { name: '아기 다람쥐 인형', lucky: 1, use: ['안아 주기', '도토리 냄새가 솔솔 나요', 'love'], note: '길 잃은 아기 동물을 엄마에게 데려다주면 받아요.' },
+    babyduck: { name: '아기 오리 인형', lucky: 1, use: ['안아 주기', '꽥! 누르면 소리가 나요', 'love'], note: '길 잃은 아기 동물을 엄마에게 데려다주면 받아요.' },
+    babybunny: { name: '아기 토끼 인형', lucky: 1, use: ['안아 주기', '귀가 살랑! 움직인 것 같아요', 'love'], note: '길 잃은 아기 동물을 엄마에게 데려다주면 받아요.' }
+  }),
+  G('wall', {
+    goldwing: { name: '황금 나비 액자', wall: 1, lucky: 1, note: '황금 나비와 친구가 되면 받아요.' },
+    rainbowmobile: { name: '무지개 모빌', wall: 1, lucky: 1, note: '무지개 끝의 항아리에서 나와요.' }
+  }),
   G('yard', {
     minisled: { name: '꼬마 눈썰매', d: 1.5, note: '겨울 놀이터 눈썰매에서 은메달을 따면 받아요.' },
     snowducks: { name: '눈오리 삼 형제', w: 1.5, note: '겨울 놀이터에서 만든 눈사람이 편지로 보내 줘요.' }

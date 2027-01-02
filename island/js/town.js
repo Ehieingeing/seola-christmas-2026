@@ -163,9 +163,9 @@ export function createTown({ scene, land, onHome, onSite, onSpan, onField, onSha
       if (t.k === 'fence') { at.y = floorAt(t.x, t.z); solid_(.5 * long, .05); const c = colliders[colliders.length - 1]; c.wall = true; if (jams(c)) { colliders.pop(); if (!editing) return; } add_(`fence:${t.data.s}`, { ...at, sx: long }); return; }
       const y = floorAt(t.x, t.z, terrain(t.x, t.z, 'tree') === '풀밭에만 놓을 수 있어요'); if (l) { solid_(Math.max(.1, w / 2 - .26), Math.max(.1, d / 2 - .26)); if (jams(colliders[colliders.length - 1])) { colliders.pop(); if (!editing) return; } } add_(`decor:${t.data.i}`, { ...at, y });
       /* 명품: 움직이는 부분을 그리고, 다가가면 타거나 써 볼 수 있어요 */
-      const it = ITEMS[t.data.i]; if (!it) return; const lux = { id: t.id, i: t.data.i, x: t.x, z: t.z, y, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
+      const it = ITEMS[t.data.i]; if (!it) return; const lux = { id: t.id, mine: t.o === me.id, i: t.data.i, x: t.x, z: t.z, y, ry: at.ry }; if (MOVE[t.data.i] && !veiled.has(t.id)) moving.push(lux);
       /* 그냥 만져 보는 것(weak)은 다른 할 일이 가까이 있으면 양보해요 */
-      const todo = doing(t.data.i); if (todo && !t.temp) spots.push({ use: t.data.i, x: t.x, z: t.z, y, ry: at.ry, weak: !it.lux, h: SEATS[t.data.i] ? 2 : Math.min(it.tall || 1.4, 2.8), r: (it.lux ? .9 : .65) + Math.max(w, d) / 2, label: `${it.name} ${todo}`, run: () => onUse(lux) });
+      const todo = doing(t.data.i); if (todo && !t.temp) spots.push({ use: t.data.i, mine: lux.mine, x: t.x, z: t.z, y, ry: at.ry, weak: !it.lux, h: SEATS[t.data.i] ? 2 : Math.min(it.tall || 1.4, 2.8), r: (it.lux ? .9 : .65) + Math.max(w, d) / 2, label: `${it.name} ${todo}`, run: () => onUse(lux) });
     });
     treeMap.forEach((t, id) => { if (!live.has(id)) treeMap.delete(id); });
     /* 집과 시설에 깔린 나무는 뽑혀요. 처음 있던 나무는 다른 것이 놓인 자리에서도 물러나요 */

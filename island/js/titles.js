@@ -3,9 +3,10 @@ import { ITEMS, RECIPES } from './data.js';
 import { HISTORY } from './history.js';
 import { BONDS, HEARTS } from './bonds.js';
 import { appraised } from './paintings.js';
+import { LUCKY, times } from './lucky.js';
 import { HONORS, honor, sizeOfHall, honors } from './honor.js';
 
-const found = (s, ...kinds) => Object.keys(s.seen).filter((id) => ITEMS[id] && kinds.includes(ITEMS[id].kind)).length;
+const found = (s, ...kinds) => Object.keys(s.seen).filter((id) => ITEMS[id] && !ITEMS[id].vase && kinds.includes(ITEMS[id].kind)).length;
 /* 전시관마다 하나: 다 채우면 섬 친구 모두 받아요 (다 찬 뒤에는 기증할 수 없으니까, 늦게 온 친구도 받을 수 있게) */
 const HALLS = Object.fromEntries(Object.entries(HONORS).map(([h, o]) => [`hall${h}`, { name: o.title, icon: o.icon, need: sizeOfHall(h), text: `친구들과 ${o.name} 모두 채우기`, n: () => honor(h).done }]));
 export const TITLES = {
@@ -30,6 +31,7 @@ export const TITLES = {
   artist: { name: '그림 감정사', icon: 'ptmonarija', need: 5, text: '진짜 그림 5점 알아보기', n: (s) => appraised(s.met) },
   turnip: { name: '순무 부자', icon: 'turnip', need: 2000, text: '순무 장사로 한 주에 2,000솔방울 벌기', n: (s) => s.met['tn:top'] || 0 },
   friend: { name: '모두의 단짝', icon: 'heart', need: 3, text: '섬 친구 세 명과 하트 다섯 개 채우기', n: (s) => Object.keys(BONDS).filter((id) => (s.met[`fp:${id}`] || 0) >= HEARTS[4]).length },
+  lucky: { name: '행운의 손님', icon: 'rainbowpot', need: Object.keys(LUCKY).length + 1, text: '깜짝 만남 다섯 가지 모두 겪기', n: (s) => Object.keys(LUCKY).filter((k) => times(k)).length + (s.met.goldn ? 1 : 0) },
   ...HALLS,
   topgiver: { name: '으뜸 기증자', icon: 'crown', need: 1, text: '다 채운 전시관에서 기증을 가장 많이 하기', n: (s) => honors().filter((h) => h.full && h.best.some((q) => q.who === s.who)).length },
   allhalls: { name: '박물관의 별', icon: 'museum', need: Object.keys(HONORS).length, text: '전시관 열 곳을 모두 채우기', n: () => honors().filter((h) => h.full).length }

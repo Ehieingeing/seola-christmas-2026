@@ -1,4 +1,4 @@
-/* 유리 온실이 주는 꽃: 밖에 놓는 온실(greenhouse)은 10분마다 한 송이, 집에 늘린 온실 방의 화단은 10분마다 세 송이.
+/* 유리 온실이 주는 꽃: 밖에 놓는 온실(greenhouse)은 10분마다 지은 사람이 세 송이, 놀러 온 친구가 한 송이. 집에 늘린 온실 방의 화단은 10분마다 다섯 송이.
    어떤 꽃이 나올지는 그때그때 달라요. 시간은 사람마다 따로 재서 met에 적고, 온실이 여러 채여도 한 번에 한 채 몫만 줘요
    (그래서 친구네 온실에서 받아도 친구 몫이 줄지 않아요) */
 import { ITEMS, MIXED } from './data.js';
@@ -6,9 +6,9 @@ import { WILD_FLOWERS } from './farmlife.js';
 import { save, touch, roomFor } from './save.js';
 import { josa } from './panels.js';
 
-/* min 몇 분마다 · yard 밖의 온실이 주는 수 · bed 온실 방이 주는 수 · mix 섞인 꽃이 나올 확률 (귀할수록 드물어요) */
-export const GLASS = { min: 10, yard: 1, bed: 3, mix: .25 };
-const KEY = { yard: 'ghy', bed: 'ghb' }, now = () => Math.floor(Date.now() / 1000), any = (a) => a[Math.floor(Math.random() * a.length)];
+/* min 몇 분마다 · yard 밖의 온실이 지은 사람에게 주는 수 · guest 친구에게 주는 수 · bed 온실 방이 주는 수 · mix 섞인 꽃이 나올 확률 (귀할수록 드물어요) */
+export const GLASS = { min: 10, yard: 3, guest: 1, bed: 5, mix: .25 };
+const KEY = { yard: 'ghy', guest: 'ghf', bed: 'ghb' }, now = () => Math.floor(Date.now() / 1000), any = (a) => a[Math.floor(Math.random() * a.length)];
 const left = (k) => Math.min(GLASS.min * 60, Math.max(0, (save.met[KEY[k]] || 0) + GLASS.min * 60 - now())), ready = (k) => !left(k);
 function flower() {
   if (Math.random() >= GLASS.mix) return any(WILD_FLOWERS);
@@ -30,7 +30,7 @@ export function createGlass({ audio, bits, tip, note, gain, player, pos, yards, 
     /* 꽃이 준비된 온실은 반짝여요 */
     update(clock) {
       if (clock < next) return; next = clock + .7; const shine = (x, y, z, w) => bits.burst([x + (Math.random() - .5) * w, y, z], 3, ['#FFE27A', '#FFFDF6', '#F9BFD1'], { speed: .5, up: 1.3, gravity: .5, life: 1.3 });
-      const b = bed(); if (b) { if (ready('bed')) shine(b.x, 1.3, b.z - .4, 7); return; } if (ready('yard')) yards().forEach((s) => { if (Math.hypot(s.x - pos.x, s.z - pos.z) < 16) shine(s.x, 1.7, s.z + .5, 2.2); });
+      const b = bed(); if (b) { if (ready('bed')) shine(b.x, 1.3, b.z - .4, 7); return; } yards().forEach((s) => { if (ready(s.mine ? 'yard' : 'guest') && Math.hypot(s.x - pos.x, s.z - pos.z) < 16) shine(s.x, 1.7, s.z + .5, 2.2); });
     }
   };
 }

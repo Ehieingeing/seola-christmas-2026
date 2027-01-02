@@ -7,6 +7,7 @@ import { save, here, touch, flush, addItem, spend, roomForAll } from './save.js'
 import { world, live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
 import { kday } from './weather.js';
+import { WRAPS } from './wrap.js';
 
 export const WHO = ['bird', 'puppy', 'seola'];
 /* KEEP: 묶음에 남기는 편지 수 · FULL: 친구가 아직 안 꺼낸 선물이 많아도 여기까지만 · MANY: 편지 한 통에 넣는 같은 선물 */
@@ -18,7 +19,7 @@ const codeOf = (who) => `${here ? 'TMAI' : 'MAIL'}${who.toUpperCase()}`.padEnd(1
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 /* 받은 내용은 늘 한 번 걸러요 */
 const letters = (raw) => (raw && typeof raw === 'object' && Array.isArray(raw.list) ? raw.list : []).filter((m) => m && typeof m === 'object' && typeof m.id === 'string' && /^[a-z0-9-]{6,32}$/.test(m.id) && WHO.includes(m.to)).slice(-FULL).map((m) => ({
-  id: m.id, to: m.to, n: line(m.n, TEXT.name) || '친구', b: paragraph(m.b), c: Number.isInteger(m.c) && NOTE_COLORS[m.c] ? m.c : 0, g: typeof m.g === 'string' && Object.hasOwn(ITEMS, m.g) ? m.g : null, k: countIn(m.id), at: Number.isFinite(m.at) ? m.at : 0
+  id: m.id, to: m.to, n: line(m.n, TEXT.name) || '친구', b: paragraph(m.b), c: Number.isInteger(m.c) && NOTE_COLORS[m.c] ? m.c : 0, g: typeof m.g === 'string' && Object.hasOwn(ITEMS, m.g) ? m.g : null, k: countIn(m.id), w: Number.isInteger(m.w) && m.w >= -1 && m.w < WRAPS ? m.w : 0, at: Number.isFinite(m.at) ? m.at : 0
 })).filter((m) => m.b);
 /* 편지에는 줄바꿈을 남겨요 */
 export const paragraph = (v) => (typeof v === 'string' ? [...v.replace(/\r/g, '').split('\n').slice(0, 12).map((s) => line(s, TEXT.letter)).join('\n').trim()].slice(0, TEXT.letter).join('') : '');
@@ -48,7 +49,9 @@ Object.assign(PALS, {
 });
 Object.assign(PALS, {
   'daram-winter': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 마을사무소 다람이에요. 큰 소식이에요!\n\n섬 왼쪽 바다 건너에 겨울 놀이터를 만들어요. 다 같이 솔방울 8,000개를 모아 다리를 놓으면 열려요. 눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 할 수 있어요!\n\n모으는 곳은 마을사무소의 "다리 놓기"예요. 백 개씩 보태도 큰 힘이 된답니다.\n\n참, 열기구를 타면 이제 섬 전체가 한눈에 보여요. 수첩에는 주민 소개도 생겼어요. 콩콩!' },
-  'daram-glass': { from: 'squirrel', n: '다람', c: 3, g: null, when: () => { const h = myHouse(); return !!(save.kit && (h && h.data.g || [...world.things.values()].some((t) => t.data && t.data.i === 'greenhouse'))) && (!save.met['mail:daram-gift'] || Date.now() - save.met['mail:daram-gift'] > 6e4); }, b: '콩콩! 다람이에요. 유리 온실에 꽃이 잔뜩 피었어요!\n\n마당에 놓는 유리 온실은 10분마다 꽃을 한 송이 줘요. 어떤 꽃이 나올지는 열어 봐야 알아요! 친구네 온실에서도 받을 수 있어요.\n\n집에 늘린 온실 방에서는 10분마다 세 송이씩 꺾을 수 있어요. 반짝반짝 빛나면 꽃이 준비된 거예요!' },
+  'daram-lucky': { from: 'squirrel', n: '다람', c: 2, g: null, when: () => !!save.kit && (!save.met['mail:daram-gift'] || Date.now() - save.met['mail:daram-gift'] > 12e4), b: '콩콩! 새 소식 세 가지를 알려 드려요.\n\n하나, 섬에 깜짝 손님들이 나타나요. 황금 나비, 무지개 항아리, 달빛 꽃, 길 잃은 아기 동물! 만나면 수첩의 만남에 도장을 찍어 줘요.\n둘, 만들기에 꽃꽂이가 생겼어요. 꽃 세 송이로 나만의 꽃병을 만들어 보세요.\n셋, 이제 선물은 포장해서 보내요. 톡톡 두드려서 풀어 보세요!' },
+  'penguin-medal': { from: 'penguin', n: '뒤뚱', c: 1, g: null, when: () => save.rod > 0 && (!save.met['mail:daram-gift'] || Date.now() - save.met['mail:daram-gift'] > 9e4), b: '펭! 낚시꾼 뒤뚱이야.\n\n이제 같은 종류로 지난번보다 더 큰 물고기를 낚으면 신기록 메달이 머리 위에 활짝 펼쳐져! 옆에 있는 친구도 볼 수 있고, 멀리 있는 친구에게는 소식이 가.\n\n친구가 낚시하는 모습도 서로 보여. 같이 낚시하러 와, 펭!' },
+  'daram-glass': { from: 'squirrel', n: '다람', c: 3, g: null, when: () => { const h = myHouse(); return !!(save.kit && (h && h.data.g || [...world.things.values()].some((t) => t.data && t.data.i === 'greenhouse'))) && (!save.met['mail:daram-gift'] || Date.now() - save.met['mail:daram-gift'] > 6e4); }, b: '콩콩! 다람이에요. 유리 온실에 꽃이 잔뜩 피었어요!\n\n내가 지은 유리 온실은 10분마다 꽃을 세 송이 줘요. 친구네 온실에서도 한 송이 받을 수 있어요. 어떤 꽃이 나올지는 열어 봐야 알아요!\n\n집에 늘린 온실 방에서는 10분마다 다섯 송이씩 꺾을 수 있어요. 반짝반짝 빛나면 꽃이 준비된 거예요!' },
   'penguin-gold': { from: 'penguin', n: '뒤뚱', c: 2, g: null, when: () => !!save.rod && !!save.met['mail:daram-gift'] && Date.now() - save.met['mail:daram-gift'] > 6e4, b: '펭! 낚시꾼 뒤뚱이야.\n\n어제 새벽에 강에서 온몸이 금빛인 물고기를 봤어! 왕관까지 쓰고 있었다니까. 진짜야, 졸았던 거 아니야!\n\n할아버지 말씀으로는 아주아주 가끔, 잠깐만 나타났다 사라진대. 낚으면 솔방울을 한 아름 쏟아 준다던데...\n\n강가를 지나가다 반짝이는 게 보이면 얼른 낚싯대부터 던져! 펭!' },
   'daram-gift': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.met['mail:daram-atm'] && Date.now() - save.met['mail:daram-atm'] > 6e4, b: '다람이에요, 콩!\n\n이제 친구에게 물건을 한꺼번에 여러 개 선물할 수 있어요.\n\n가방에서 물건을 누르고 "선물하기"를 고르면 돼요. 우체통에도 선물 칸이 생겼고요. 친구가 섬에 없어도 우체통에 도착해요!\n\n남는 공룡 뼈가 있으면 서로 나눠 보세요. 도토리는 저한테요!' },
   'daram-atm': { from: 'squirrel', n: '다람', c: 2, g: null, when: () => !!save.kit && !!save.met['mail:daram-rooms2'] && Date.now() - save.met['mail:daram-rooms2'] > 6e4, b: '콩콩! 마을사무소 다람이에요.\n\n사무소에 종이섬 은행 기계를 들여놓았어요! 문을 연 기념으로 통장마다 솔방울 500개를 넣어 두었답니다.\n\n· 저금: 5일마다 이자 3%\n· 이체: 친구에게 솔방울 보내기\n\n언제든 찾을 수 있고, 친구가 섬에 없어도 도착해요. 도토리는 안 받아요. 그건 제가 먹어요!' },
@@ -79,6 +82,8 @@ const mark = (m, bit) => { if ((bits(m) & bit) === bit) return; save.mail[m.id] 
 export const inbox = () => [...WHO.filter((w) => w !== save.who).flatMap((w) => (boxes[w] || []).filter((m) => m.to === save.who).map((m) => ({ ...m, from: w }))), ...fromPals(), ...fromSnow()].filter((m) => !(bits(m) & GONE)).map((m) => ({ ...m, read: !!(bits(m) & READ), took: !!(bits(m) & TOOK) })).sort((a, b) => b.at - a.at);
 export const outbox = () => (boxes[save.who] || []).slice().reverse();
 export const unread = () => inbox().filter((m) => !m.read).length;
+/* 아직 안 읽은 편지 수: 친구 편지와 공지사항(섬 주민이 보낸 것)을 따로 세요 */
+export const unreadOf = (pal) => inbox().filter((m) => !m.read && !!m.pal === pal).length;
 /* 집 문패에 적힌 이름을 먼저 불러요 */
 export const nameOfWho = (w) => { if (w === save.who) return myName(); const h = houses().find((t) => t.v === w); return h ? h.n : CAST[w].name; };
 export const readLetter = (m) => mark(m, READ);
@@ -108,12 +113,12 @@ async function trim(list) {
   await Promise.all(WHO.filter((w) => w !== save.who).map(async (w) => { const d = await within(call('load_island', { p_code: `${here ? 'TEST' : 'CHAR'}${w.toUpperCase()}`.padEnd(12, '2') }), 7000); marks[w] = d && d.mail && typeof d.mail === 'object' ? d.mail : {}; }));
   return list.filter((m) => !(over > 0 && (!m.g || (marks[m.to] || {})[m.id] & (TOOK | GONE)) && over--));
 }
-/* n: 같은 선물 몇 개 · 'ok' 보냄 · 'offline' 연결이 안 됨 (선물은 그대로예요) · 'gift' 선물이 모자람 · 'many' 친구가 아직 안 꺼낸 선물이 너무 많음 */
-export async function sendLetter(to, body, color, gift, n = 1) {
+/* wrap: 포장 번호 (wrap.js, -1은 포장 안 함) · n: 같은 선물 몇 개 · 'ok' 보냄 · 'offline' 연결이 안 됨 (선물은 그대로예요) · 'gift' 선물이 모자람 · 'many' 친구가 아직 안 꺼낸 선물이 너무 많음 */
+export async function sendLetter(to, body, color, gift, n = 1, wrap = 0) {
   const b = paragraph(body); if (!b || !WHO.includes(to) || to === save.who || !(Number.isInteger(n) && n >= 1 && n <= MANY)) return 'no';
   const who = save.who; let old; try { old = await trim(await load(who)); } catch (e) { console.warn('island mail', e); return 'offline'; }
   if (save.who !== who) return 'offline'; if (old.length >= FULL) return 'many'; if (gift && !spend(gift, n)) return 'gift'; if (gift) flush();
-  const m = { id: `${who}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}${gift && n > 1 ? `-x${n}` : ''}`, to, n: myName(), b, c: color, ...(gift ? { g: gift } : {}), at: Date.now() };
+  const m = { id: `${who}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6).padEnd(4, '0')}${gift && n > 1 ? `-x${n}` : ''}`, to, n: myName(), b, c: color, ...(gift ? { g: gift, w: wrap } : {}), at: Date.now() };
   try {
     const list = [...old, m]; await within(call('save_island', { p_code: codeOf(who), p_data: { v: 1, mail: 1, list } }), 9000);
     boxes[who] = letters({ list }); live.send('mail', { w: to }); changed(); return 'ok';

@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { CAST, PAPER } from '../../js/config.js';
 import { Sticker } from '../../js/actors.js';
-import { ITEMS, EMOTES, TEXT } from './data.js';
+import { ITEMS, EMOTES, TEXT, WATERS } from './data.js';
+import { fishName } from './angler.js';
 import { icon, iconMaterial } from './icons.js';
 import { checkMail } from './mail.js';
 import { checkBank } from './bank.js';
@@ -38,7 +39,7 @@ export function dress(sticker, art, wear) {
   });
 }
 
-export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire, onSky }) {
+export function createSocial({ getSeat, getLine, angler, onEat, onFeed, onWow, pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift, getPlayer, getRoom, isPlaying, isBusy, groundY, onCount, onFire, onSky }) {
   const peers = new Map(), layer = $('people'), MAX = 24;
   let clock = 0, sentAt = -9, lastSent = '', helloAt = -9, chatAt = -9, mine = null, deal = null, game = null, call = null;
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
@@ -49,7 +50,7 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {
     if (!isPlaying() || document.hidden) return;
-    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title, p: getSeat() }, key = JSON.stringify(s);
+    const s = { o: me.id, w: save.who, n: myName(), r: roomId(), x: +pos.x.toFixed(2), z: +pos.z.toFixed(2), vx: +vel.x.toFixed(1), vz: +vel.z.toFixed(1), h: save.wear.head, g: save.wear.hand, a: pets.wire(), ti: save.title, p: getSeat(), f: getLine() }, key = JSON.stringify(s);
     const moved = key !== lastSent, gap = !peers.size ? 5 : moved ? .25 : 4;
     if (!force && clock - sentAt < gap) return;
     sentAt = clock; lastSent = key; live.send('s', s);
@@ -77,6 +78,17 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
     if (id === 'dance') [0, 620, 1240].forEach((t) => setTimeout(() => sticker.hop(.5, true), t)); else if (id === 'haha') [0, 580].forEach((t) => setTimeout(() => sticker.hop(.45), t)); else sticker.hop(.7);
   }
 
+  /* 친구의 낚싯줄: [찌 x, 찌 z, 물 높이, 모습 0~2] (angler.js) */
+  const readLine = (f, x, z) => (Array.isArray(f) && f.length === 4 && f.every(Number.isFinite) && Math.hypot(f[0] - x, f[1] - z) < 9 && f[2] >= -2 && f[2] <= 1 && [0, 1, 2].includes(f[3]) ? f : null);
+  /* 친구가 낚았어요. 신기록과 금물고기는 다른 곳에 있어도 소식이 와요 */
+  function landed(p, m) {
+    const gold = m.i === 'goldenfish', id = gold || typeof m.i === 'string' && Object.hasOwn(ITEMS, m.i) && Object.hasOwn(WATERS, ITEMS[m.i].kind) ? m.i : null; if (!id || clock - (p.reeled || -9) < 2) return; p.reeled = clock;
+    const range = gold ? null : ITEMS[id].size, size = range && Number.isFinite(m.s) && m.s >= range[0] - 1 && m.s <= range[1] + 1 ? `${Math.round(m.s * 10) / 10}cm` : '', top = !gold && m.r === 1 && !!size, close = () => near(p) && Math.hypot(p.x - pos.x, p.z - pos.z) < 15;
+    const news = () => { if (gold) tip(`${josa(p.name, '이', '가')} 금물고기를 낚았어요!`, 4200); else if (top) tip(`${josa(p.name, '이', '가')} ${fishName(id)} ${size} 신기록을 세웠어요!`, 4200); };
+    if (!near(p) || p.sticker.pose) { news(); return; }
+    angler.reel(p, { id, text: gold ? '금물고기!' : `신기록 ${size}`, big: gold || top, near: close, done() { if (close()) audio.pick(); if (gold || top) news(); else if (peers.has(p.id)) bubble(p, `${fishName(id)}${size && ` ${size}`}!`, 2400); } });
+  }
+
   /* ---------- 친구 나타나기 · 사라지기 ---------- */
   function arrive(m) {
     if (peers.size >= MAX) return null;
@@ -86,7 +98,7 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
     p.sticker.root.visible = near(p); (getRoom() ? getRoom().scene : scene).add(s.root); peers.set(m.id, p); if (near(p)) bits.burst([p.x, 1.2, p.z], 18, ['#FFFDF6', PAPER.yellow, PAPER.sky], { speed: 2.6, life: 1.1 }); onCount(peers.size); return p;
   }
   function leave(id, quiet) {
-    const p = peers.get(id); if (!p) return; peers.delete(id); pets.peer.set(id, null); freePose(p.sticker); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
+    const p = peers.get(id); if (!p) return; peers.delete(id); angler.drop(id); pets.peer.set(id, null); freePose(p.sticker); p.sticker.root.removeFromParent(); p.sticker.root.traverse((o) => { if (o.geometry && o.geometry !== wearGeo) o.geometry.dispose(); }); p.sticker.face.dispose(); p.sticker.kraft.dispose();
     const i = cast.indexOf(p.sticker); if (i >= 0) cast.splice(i, 1); p.tag.remove(); if (p.bubble) p.bubble.remove(); onCount(peers.size);
     if (!quiet) tip(`${josa(p.name, '이', '가')} 섬을 떠났어요`, 2400);
     if (asker === p) reply(null); refused(p); if (game && game.p === p) endGame(`${josa(p.name, '이', '가')} 섬을 떠나서 가위바위보가 끝났어요`);
@@ -176,7 +188,7 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
       const isNew = !p; if (!p) { p = arrive(m); if (!p) return; }
       const x = num(m.x), z = num(m.z), r = line(m.r, 24); if (r !== p.room || Math.hypot(x - p.tx, z - p.tz) > 9) { p.x = x; p.z = z; p.room = r; }
       const seat = readSeat(m.p), now_ = p.sticker.pose; if (!seat) endPose(p.sticker); else if (!now_ || seatWire(now_).join() !== seatWire(seat).join()) { endPose(p.sticker); startPose(p.sticker, seat, isNew ? { x: seat.x, y: 0, z: seat.z } : null); }
-      Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16) });
+      Object.assign(p, { tx: x, tz: z, vx: num(m.vx, 0, 12), vz: num(m.vz, 0, 12), at: clock, heard: clock, owner: line(m.o, 16), line: readLine(m.f, x, z) });
       const name = line(m.n, TEXT.name) || CAST[p.who].name, title = titleOf(m.ti); if (name !== p.name || title !== p.titled) { p.name = name; p.titled = title; p.title = title ? m.ti : ''; p.tag.replaceChildren(...(title ? [Object.assign(document.createElement('i'), { textContent: title })] : []), name); }
       const own = (id, slot) => (typeof id === 'string' && Object.hasOwn(ITEMS, id) && ITEMS[id].slot === slot ? id : null); dress(p.sticker, art[p.who], { head: own(m.h, 'head'), hand: own(m.g, 'hand') }); pets.peer.set(p.id, petOf(m.a));
       if (isNew) { if (clock > 3) tip(`${josa(p.name, '이', '가')} 섬에 왔어요!`, 3000); audio.pick(); if (clock - helloAt > .4) { helloAt = clock; tell(true); } }
@@ -192,6 +204,7 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
     if (m.t === 'wow') { const id = typeof m.i === 'string' && Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].limited ? m.i : null, ok = (v, a, b) => Number.isFinite(v) && v >= a && v <= b; if (id && near(p) && clock - (p.wowed || -9) > 3 && (ITEMS[id].kind === 'wear' || ok(m.x, -95, 95) && ok(m.y, 0, 12) && ok(m.z, -95, 95))) { p.wowed = clock; onWow(p, id, m); } return; }
     if (m.t === 'eat') { const id = typeof m.i === 'string' && (Object.hasOwn(TREATS, m.i) || Object.hasOwn(ITEMS, m.i) && ITEMS[m.i].kind === 'food') ? m.i : null; if (id && near(p) && !p.sticker.meal) onEat(p, id); return; }
     if (m.t === 'fire') { if (clock - (p.fired || -99) > 8) { p.fired = clock; onFire(p.name); } return; }
+    if (m.t === 'reel') { landed(p, m); return; }
     if (m.t === 'sky') { onSky(p.name, m.u); return; }
     if (m.to !== me.tab) return;
     if (m.t === 'five') { five(p); tip(`${josa(p.name, '이', '가')} 하이파이브!`, 2200); }
@@ -262,11 +275,11 @@ export function createSocial({ getSeat, onEat, onFeed, onWow, pets, scene, art, 
     if (self.bubble && mine) { const at = mine.root.position; float(self.bubble, at.x, (mine.pose ? at.y : 0) + mine.info.height + (save.wear.head ? .85 : .4), at.z, 0); }
     peers.forEach((p) => {
       if (clock - p.heard > 14) { leave(p.id); return; }
-      const r = getRoom(), home = r ? r.scene : scene; pets.peer.step(p.id, dt, time, p, near(p)); if (!near(p)) { p.sticker.root.visible = false; p.tag.style.visibility = 'hidden'; if (p.bubble) { p.bubble.remove(); p.bubble = null; } p.x = p.tx; p.z = p.tz; return; }
+      const r = getRoom(), home = r ? r.scene : scene; pets.peer.step(p.id, dt, time, p, near(p)); if (!near(p)) { angler.step(p, dt, time, false); p.sticker.root.visible = false; p.tag.style.visibility = 'hidden'; if (p.bubble) { p.bubble.remove(); p.bubble = null; } p.x = p.tx; p.z = p.tz; return; }
       if (p.sticker.root.parent !== home) home.add(p.sticker.root); p.sticker.root.visible = true;
       const lead = Math.min(.3, clock - p.at), gx = p.tx + p.vx * lead, gz = p.tz + p.vz * lead, k = 1 - Math.exp(-dt * 9), bx = p.x, bz = p.z;
       p.x += (gx - p.x) * k; p.z += (gz - p.z) * k; const dx = (p.x - bx) / Math.max(dt, .001), sp = Math.hypot(dx, (p.z - bz) / Math.max(dt, .001));
-      const s = p.sticker, sat = s.pose; p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 14); s.update(dt, sp > .5 && !sat ? sp : 0, dx / 5, time); if (sat) { sat.y = groundY(sat.x, sat.z); pose(s, dt, time); sat.landed = 0; } else { s.root.position.set(p.x, p.y, p.z); slip(s, dt); } eating(s, dt); const at = s.root.position; p.spot.x = at.x; p.spot.z = at.z;
+      const s = p.sticker, sat = s.pose; p.y += (groundY(p.x, p.z) - p.y) * Math.min(1, dt * 14); s.update(dt, sp > .5 && !sat ? sp : 0, dx / 5, time); if (sat) { sat.y = groundY(sat.x, sat.z); pose(s, dt, time); sat.landed = 0; } else { s.root.position.set(p.x, p.y, p.z); slip(s, dt); } eating(s, dt); angler.step(p, dt, time, true); const at = s.root.position; p.spot.x = at.x; p.spot.z = at.z;
       const top = (sat ? at.y : 0) + s.info.height * (sat ? SEATS[sat.id].kind === 'lie' ? .55 : .9 : 1) + (s.wearing && s.wearing.length ? .75 : .35); place(p.tag, at.x, top, at.z); if (p.bubble) float(p.bubble, at.x, top, at.z, 30);
     });
 
