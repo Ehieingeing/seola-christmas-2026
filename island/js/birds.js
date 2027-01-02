@@ -16,7 +16,7 @@ export function markOf(char, color) {
 export const markMesh = (char, color, size) => { const m = new THREE.Mesh(markGeo, markOf(char, color)); m.scale.setScalar(size); m.frustumCulled = false; m.visible = false; return m; };
 
 /* 밤에는 새들도 자요. 물가의 새와 밤새만 깨어 있어요 */
-const awake = (b, air) => (b.when === 'night' ? air.night : fits(b.when, air) && (!air.night || b.at === 'pond' || b.at === 'beach')) && (!b.seasons || b.seasons.includes(air.season));
+export const awake = (b, air) => (b.when === 'night' ? air.night : fits(b.when, air) && (!air.night || b.at === 'pond' || b.at === 'beach')) && (!b.seasons || b.seasons.includes(air.season));
 export const birdsNow = (air) => Object.keys(BIRDS).filter((id) => awake(BIRDS[id], air));
 
 /* vel: 내가 걷는 빠르기 · free: 지금 볼 수 있는지 · seen: 본 적이 있는지 · onSee: 가까이서 봤을 때 */

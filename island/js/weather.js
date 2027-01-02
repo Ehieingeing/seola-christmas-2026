@@ -61,8 +61,8 @@ export function meteors(ms = clockNow()) {
 export const WHEN = { rain: '비 오는 날', snow: '눈 오는 날', night: '밤', meteor: '별똥별 밤' };
 export const fits = (when, s = skyNow()) => !when || (when === 'night' ? s.night : when === 'meteor' ? !!meteors() : s.sky === when);
 /* 언제나 나오지만 이런 때 더 자주 만나는 친구들 */
-const MORE = { eel: 'rain', catfish: 'rain', frog: 'rain', loach: 'rain', coelacanth: 'rain', salmon: 'rain', squid: 'night', cutlassfish: 'night', lanternfish: 'night', anglerfish: 'night', jellyfish: 'night', moray: 'night', firefly: 'night', stagbeetle: 'night', rhinobeetle: 'night', mushroom: 'rain', pinemushroom: 'rain' };
-export const liking = (id, s = skyNow()) => (MORE[id] && fits(MORE[id], s) ? 2.2 : 1);
+export const LIKES = { eel: 'rain', catfish: 'rain', frog: 'rain', loach: 'rain', coelacanth: 'rain', salmon: 'rain', squid: 'night', cutlassfish: 'night', lanternfish: 'night', anglerfish: 'night', jellyfish: 'night', moray: 'night', firefly: 'night', stagbeetle: 'night', rhinobeetle: 'night', mushroom: 'rain', pinemushroom: 'rain' };
+export const liking = (id, s = skyNow()) => (LIKES[id] && fits(LIKES[id], s) ? 2.2 : 1);
 
 /* ---------- 섬 친구들의 날씨 이야기 ---------- */
 export const WEATHER_TALK = {

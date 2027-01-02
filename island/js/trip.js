@@ -7,7 +7,7 @@ import { spriteMaterial } from '../../js/world.js';
 import { isle, inside, Flock, leafyKit, bloomKit, tuftKit } from './land.js';
 import { TREE, BONES3D } from './museum.js';
 import { NEW } from './furniture2.js';
-import { ITEMS, DIG_FOSSIL, FINDS, WILD } from './data.js';
+import { ITEMS, DIG_FOSSIL, MINERALS, FINDS, WILD } from './data.js';
 import { BUGS } from './relics.js';
 import { iconMaterial } from './icons.js';
 import { save } from './save.js';
@@ -32,6 +32,9 @@ export const tripOpen = () => save.met.td === dayNo();
 const LISTS = {
   fossil: DIG_FOSSIL, bug: BUGS, wood: [...WILD.forest.pick, ['pinemushroom', 12]], shore: WILD.beach.pick, petal: [['tulip', 3], ['daisy', 3], ['cosmos', 4]], wing: [['whitebutterfly', 4], ['swallowtail', 6], ['ladybug', 3]]
 };
+/* 그 섬에서 찾을 수 있는 물건 모두 (도감 길잡이 where.js) */
+const DIGS = { sparkle: [...DIG_FOSSIL.map(([id]) => id), ...Object.keys(ITEMS).filter((id) => ITEMS[id].kind === 'bone')], mound: FINDS.mound.map(([id]) => id), oldbox: FINDS.oldbox.map(([id]) => id), pouch: FINDS.pouch.map(([id]) => id), ore: [...MINERALS.map(([id]) => id), 'crystal'] }, FOUND = {};
+export const tripFinds = (t) => (FOUND[t] = FOUND[t] || new Set([...TRIPS[t].finds.flatMap(([f]) => DIGS[f] || LISTS[f].map(([id]) => id)), ...TRIPS[t].rare.map(([id]) => id)]));
 const kitOf = (f) => { const k = new Kit(); f(k); return k; };
 const peak = (k, r, h, c, p, n = 6, o = {}) => k.solid(new THREE.ConeGeometry(r, h, n), c, { p: [p[0], p[1] + h / 2, p[2]], ...C, ...o });
 const crystals = (k, s = 1, tones = ['#B79CF2', '#D9C8FF', '#8FA8F5']) => [[0, 0, .34, 1.9, 0], [.42, .1, .24, 1.25, -.28], [-.4, .14, .26, 1.4, .26], [.12, .36, .18, .8, -.1], [-.2, -.3, .22, 1.1, .12]].forEach(([x, z, r, h, a], i) => { k.push([x * s, 0, z * s], [z * .6, 0, a], s).cyl(r, r * .82, h, tones[i % 3], { p: [0, h / 2, 0], n: 6, ...(i % 2 ? G : C) }); peak(k, r, r * 1.5, tones[(i + 1) % 3], [0, h, 0], 6, i % 2 ? G : C); k.pop(); });

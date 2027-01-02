@@ -9,6 +9,7 @@ import { icon } from './icons.js';
 import { kday } from './weather.js';
 import { PETS, petArt, petPicture } from './petart.js';
 import { el, btn, head, josa } from './panels.js';
+import { tally } from './todo.js';
 
 /* love: 하트가 하나씩 늘어나는 친한 정도 · pat, feed: 다시 친해질 수 있을 때까지 (초) · hungry: 배고파지는 때 (초) */
 export const PET = { love: [0, 12, 40, 90, 160], pat: 600, feed: 3 * 3600, hungry: 14 * 3600, patLove: 2, feedLove: 6, treatLove: 10, food: 20 };
@@ -50,7 +51,7 @@ export function createPets({ audio, bits, coins, tip, panels, cast, scene, getRo
   const hearts = (n) => { if (mine && mine.s.root.visible) bits.burst([mine.x, 1.1, mine.z + .1], n, HEARTS, { speed: 1.7, up: 1.6, life: 1.2 }); };
   /* 친해지기 */
   function love(n) { const was = level(); p().love = Math.min(9999, p().love + n); touch(); if (level() > was) { audio.fanfare(); hearts(30); setTimeout(() => tip(`${josa(p().name, '과', '와')} 더 친해졌어요! ${'♥'.repeat(level())}${was === 1 ? ' 이제 반짝이는 땅을 찾아 줘요' : ''}`, 5200), 500); return true; } return false; }
-  function pat() { const close = ago(p().pat) > PET.pat; voice(); hearts(close ? 14 : 6); if (mine) { mine.nap(false); mine.still = 1; mine.s.hop(.6); } if (close) { p().pat = now(); if (!love(PET.patLove)) tip(`${josa(p().name, '이', '가')} 기분 좋아해요. ${cry()}`, 2600); } return close; }
+  function pat() { const close = ago(p().pat) > PET.pat; voice(); hearts(close ? 14 : 6); if (mine) { mine.nap(false); mine.still = 1; mine.s.hop(.6); } if (close) { tally('pat'); p().pat = now(); if (!love(PET.patLove)) tip(`${josa(p().name, '이', '가')} 기분 좋아해요. ${cry()}`, 2600); } return close; }
   const treats = () => { const list = LIKES[p().kind], ids = [...new Set(save.bag.map((b) => b.id))]; return ids.filter((id) => list.includes(ITEMS[id].kind) && ITEMS[id].price <= 320).slice(0, 12); };
   function feed(id) {
     const full = ago(p().fed) < PET.feed; if (full) { audio.nibble(); page(`${josa(p().name, '은', '는')} 배가 불러요. ${left(PET.feed - ago(p().fed))} 뒤에 또 먹을 수 있어요.`); return; }

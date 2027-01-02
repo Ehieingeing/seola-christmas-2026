@@ -11,7 +11,7 @@ const FW = 10, FH = 13, CATCH = 2.75, HALF = 1.12;      /* 마당의 가로·세
 const FOOD = [...new Set(MILL.orders.flatMap((o) => Object.keys(o.need)))], BAD = ['stone', 'boot'];
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b), any = (l) => l[Math.floor(Math.random() * l.length)], sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-export function createMill({ audio, coins, gain, panels, tip, onOn }) {
+export function createMill({ played, audio, coins, gain, panels, tip, onOn }) {
   /* ---------- 게임 화면 ---------- */
   const box = el('section', 'mill'), cv = el('canvas'), g = cv.getContext('2d'), scoreEl = el('b', '', '0'), bar = el('i'), clockEl = el('span', 'mill-sec', ''), card = el('div', 'mill-order'), shout = el('div', 'mill-shout');
   const quitBtn = btn('그만하기', 'plain', () => stop());
@@ -130,7 +130,7 @@ export function createMill({ audio, coins, gain, panels, tip, onOn }) {
   const M = () => save.mill;
   function finish() {
     const score = G.score, done = G.done, m = M(), day = today(); stop(); if (m.day !== day) { m.day = day; m.n = 0; }
-    last = { score, done, best: score > m.best, pay: 0, won: [], state: score ? 'send' : 'zero' }; if (last.best) m.best = score;
+    if (score) played(); last = { score, done, best: score > m.best, pay: 0, won: [], state: score ? 'send' : 'zero' }; if (last.best) m.best = score;
     if (score && m.n < MILL.paid) { m.n++; last.pay = Math.min(MILL.payMax, Math.ceil(score / 10)); coins(last.pay); }
     /* 메달 상품은 한 번씩만 받아요 */
     while (m.medal < MILL.medals.length && score >= MILL.medals[m.medal].at) { const p = MILL.medals[m.medal++]; coins(p.coins); gain(p.gift); last.won.push(p); }

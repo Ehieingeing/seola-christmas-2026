@@ -6,9 +6,10 @@ import { world, myName } from './net.js';
 import { BONDS, HEARTS, taste, treat } from './bonds.js';
 import { TITLES, owned, titleOf } from './titles.js';
 import { el, btn, head, josa } from './panels.js';
+import { tally } from './todo.js';
 
 /* faces: 섬 친구 그림 (villagers.js) · nameOf: 이름 · meet(id, fn): 그 친구와 마주 보는 장면 · open(id): 아직 못 가는 곳이면 까닭 */
-export function createNotebook({ panels, audio, bits, note, tip, talk, meet, faces, nameOf, spotOf, player, onLook }) {
+export function createNotebook({ panels, audio, bits, note, tip, talk, meet, faces, nameOf, spotOf, player, onLook, todo }) {
   const met = (k) => save.met[k] || 0, set = (k, v) => { save.met[k] = v; touch(); }, day = () => Number(today());
   const points = (id) => met(`fp:${id}`), level = (id) => HEARTS.filter((n) => points(id) >= n).length, talked = (id) => met(`ft:${id}`) === day(), gifted = (id) => met(`fg:${id}`) === day();
   const known = (id) => level(id) > 0 && met(`fr:${id}`) > 0;
@@ -19,7 +20,7 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
     if (p) bits.burst([p.x, 2.2, p.z], 8 + n * 6, ['#F58FB0', '#E8483C', '#FFFDF6'], { speed: 1.8, up: 1.6, life: 1.2 });
   }
   /* 만날 때마다: 오늘 처음이면 조금 친해지고, 하트가 찼으면 그 이야기부터 해요. 창을 열었으면 true */
-  async function greet(id) { if (!talked(id)) { set(`ft:${id}`, day()); warm(id, 1); } return rewards(id); }
+  async function greet(id) { if (!talked(id)) { set(`ft:${id}`, day()); tally('talk'); warm(id, 1); } return rewards(id); }
   async function rewards(id) {
     const b = BONDS[id];
     for (let r = met(`fr:${id}`); r < level(id); r++) {
@@ -35,7 +36,7 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
   const spare = (id) => treat(id) && (!isKeepsake(id) || !!world.museum[id] || countOf(id) > 1);      /* 박물관에 아직 없는 수집품은 하나 남겨요 */
   function gift(id) { panels.show('gift', { name: nameOf(id), only: spare, mark: (i) => (known(id) && taste(id, i) < 2 ? ['♥♥', '♥'][taste(id, i)] : ''), hint: known(id) ? BONDS[id].hint : '무엇을 좋아하는지는 조금 더 친해지면 알 수 있어요.', send: (i) => present(id, i) }); }
   async function present(id, item) {
-    if (gifted(id) || !spend(item)) return; const t = taste(id, item); set(`fg:${id}`, day());
+    if (gifted(id) || !spend(item)) return; const t = taste(id, item); set(`fg:${id}`, day()); tally('gift');
     await meet(id, async () => { audio[t ? 'pick' : 'fanfare'](); warm(id, 3 - t); const s = spotOf(id); if (s && s.hop) s.hop(t ? .7 : 1.1); await talk.say(id, [BONDS[id].talk[t]]); await rewards(id); });
   }
 
@@ -47,10 +48,10 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
   }
 
   /* ---------- 수첩 ---------- */
-  let tab = 'friends', who = null, read = -1;
+  let tab = 'todo', who = null, read = -1;
   const pics = {}; function face(id, size) { if (!pics[id]) { const c = document.createElement('canvas'), src = faces()[id].src; c.width = c.height = 160; c.getContext('2d').drawImage(src, 45, 105, 310, 310, 0, 0, 160, 160); pics[id] = c.toDataURL(); } return Object.assign(new Image(size, size), { src: pics[id], alt: '', className: 'face pal' }); }
   const hearts = (n) => el('span', 'hearts', HEARTS.map((_, i) => el('i', i < n ? 'on' : '', '♥')));
-  const tabs = () => el('div', 'tabs', [['friends', '섬 친구'], ['titles', '칭호']].map(([k, t]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; who = null; read = -1; audio.pop(); page(); }); return b; }));
+  const tabs = () => el('div', 'tabs', [['todo', '할 일'], ['friends', '섬 친구'], ['titles', '칭호']].map(([k, t]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; who = null; read = -1; audio.pop(); page(); }); return b; }));
   const again = () => { page(); document.getElementById('modalBody').scrollTop = 0; };
   function friends() {
     const all = Object.keys(BONDS), n = all.reduce((t, id) => t + level(id), 0);
@@ -76,7 +77,7 @@ export function createNotebook({ panels, audio, bits, note, tip, talk, meet, fac
     panels.fill(...head('수첩', `칭호 ${all.length}개 가운데 ${n}개를 얻었어요.`), tabs(), el('div', 'name-try', el('span', 'lbl', '친구들에게 보이는 이름'), el('span', 'tag', mine ? el('i', '', mine) : null, myName())),
       el('div', 'shop-list two', all.map(([id, t]) => { const has = owned(save, id), on = has && save.title === id, k = Math.min(t.need, t.n(save)); return el('div', `good ttl${has ? '' : ' far'}${on ? ' on' : ''}`, Object.assign(icon(t.icon, 44), { className: has ? '' : 'dark' }), el('div', '', el('b', '', t.name), el('p', '', t.text), has ? null : el('div', 'thinbar', Object.assign(el('i'), { style: `width:${Math.round(k / t.need * 100)}%` })), has ? null : el('small', '', `${k} / ${t.need}`)), has ? btn(on ? '떼기' : '달기', on ? 'plain' : 'green', () => { save.title = on ? '' : id; touch(); audio.pop(); onLook(); page(); }) : null); })));
   }
-  function page(o) { if (o && o.who) { tab = 'friends'; who = o.who; read = o.read ?? -1; } if (tab === 'titles') titles(); else if (who && save.met[who]) friend(who); else friends(); }
+  function page(o) { if (o && o.tab) { tab = o.tab; who = null; read = -1; } if (o && o.who) { tab = 'friends'; who = o.who; read = o.read ?? -1; } if (tab === 'todo') panels.fill(...todo().page(tabs())); else if (tab === 'titles') titles(); else if (who && save.met[who]) friend(who); else friends(); }
   panels.add('notebook', page);
-  return { face, warm, greet, gift, present, tick, gifted, level, talked, canGift: (id) => !gifted(id) && [...save.bag.map((b) => b.id), ...Object.keys(save.stash)].some((i) => ITEMS[i] && spare(i)), open() { tab = 'friends'; who = null; read = -1; } };
+  return { face, warm, greet, gift, present, tick, gifted, level, talked, canGift: (id) => !gifted(id) && [...save.bag.map((b) => b.id), ...Object.keys(save.stash)].some((i) => ITEMS[i] && spare(i)), open() { tab = 'todo'; who = null; read = -1; } };
 }

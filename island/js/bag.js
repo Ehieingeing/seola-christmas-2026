@@ -24,7 +24,7 @@ const wanted = (id) => (ITEMS[id].art ? givable(save.met, ITEMS[id], id) : SHOWN
 /* on: { price(id), hot(), purse(), eat(id), wear(id), place(id), cook(), where(id), tools(), coins(n), goal(), pop(), coin(), paper() } */
 export function createBag({ show, bodyEl, on }) {
   let tab = 'all', cur = null, said = ''; const chosen = new Map(); let sellTab = 'all';
-  const mine = () => [...new Set([...save.bag.map((b) => b.id), ...Object.keys(save.stash)])].filter((id) => ITEMS[id] && groupOf(id) >= 0 && countOf(id) > 0).map((id) => [id, countOf(id)]).sort(([a], [b]) => groupOf(a) - groupOf(b) || kindNo(a) - kindNo(b) || ITEMS[a].name.localeCompare(ITEMS[b].name, 'ko'));
+  const mine = () => [...new Set([...save.bag.map((b) => b.id), ...Object.keys(save.stash)])].filter((id) => ITEMS[id] && !['paper', 'floor'].includes(ITEMS[id].kind) && countOf(id) > 0).map((id) => [id, countOf(id)]).sort(([a], [b]) => groupOf(a) - groupOf(b) || kindNo(a) - kindNo(b) || ITEMS[a].name.localeCompare(ITEMS[b].name, 'ko'));
   /* 다시 그려도 보던 자리에 그대로 */
   const draw = (...kids) => { const y = bodyEl.scrollTop; show(...kids); bodyEl.scrollTop = y; };
   const focus = (id) => { const c = id && bodyEl.querySelector(`.cell[data-id="${id}"]`); if (c) c.focus({ preventScroll: true }); };
