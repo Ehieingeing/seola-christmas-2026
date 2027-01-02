@@ -1,5 +1,5 @@
 /* 꾸미기에서 놓는 곳마다 다른 일: 섬 위(townPlace)와 우리 집 안(homePlace). 값 치르기와 되돌려 받기도 여기서 해요 */
-import { ITEMS, TOWN, BRIDGES, HOME, planOf, withPlan, costOf, footOf, nextTurn } from './data.js';
+import { ITEMS, TOWN, HALLS, BRIDGES, HOME, planOf, withPlan, costOf, footOf, nextTurn } from './data.js';
 import { save, addItem as addItem_, spend as spend_, countOf, touch } from './save.js';
 import { designOf, redo, loanable, wanted } from './guests.js';
 import { me, world, myHouse, siteOf, isOpen, bridges, spanDone, canSpan, addThing, moveThing, edit, setHome } from './net.js';
@@ -23,6 +23,9 @@ export const newHome = () => ({ lv: 0, roof: Math.floor(Math.random() * 6), wall
 /* 시설은 섬 별이 늘수록 하나씩 더 열 수 있어요 */
 export const canFound = (f) => stars().stars >= (TOWN[f].stars || 1);
 
+/* 정해진 자리에 놓는 사업(겨울 섬 다리): 자리를 고르지 않고 바로 시작해요. 'ok' 또는 안 되는 까닭 */
+export async function foundFixed(f) { const p = TOWN[f].fixed, r = siteOf(f) ? 'taken' : await addThing('site', { f, paid: 0 }, p.x, p.z, 0); return r === 'ok' ? 'ok' : r === 'no' ? '아직 섬에 다리를 놓을 준비가 안 됐어요. 조금만 기다려 주세요!' : failText(r); }
+
 export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse, onSite, onSpan, onWork, getRoom, sure }) {
   const addItem = addItem_, spend = spend_, pay = (t, sign) => { if (t.cost) coins(sign * t.cost); if (t.item) { if (sign < 0) spend(t.item); else addItem(t.item); } }, pay_ = pay;
   /* 공동 건물과 다리는 마을사무소에서 상담한 것만 새로 지어요 (ask에 적어 둔 것). 내가 잡은 자리를 옮기는 건 꾸미기에서도 돼요 */
@@ -44,7 +47,7 @@ export function createPlaces({ scene, town, tip, coins, audio, goalStep, onHouse
     grab: (h) => (h.fix ? { kind: 'decor', data: { i: h.id }, from: h, start: { x: h.x, z: h.z }, r: h.r } : h.spot ? { kind: 'tree', data: { k: h.kind, small: h.stage === 0 }, from: h, start: { x: h.x, z: h.z } } : { kind: h.k, data: h.data, from: h, start: { x: h.x, z: h.z }, r: h.k === 'bridge' ? 0 : h.r }),
     houseTools() {
       const mine = myHouse(), out = []; if (save.kit || !mine) out.push({ kind: 'house', data: mine ? mine.data : { ...newHome(), roof: 3 }, from: mine || null, icon: 'tent', name: mine ? '우리 집 옮기기' : '텐트 치기', start: mine ? { x: mine.x, z: mine.z } : null });
-      Object.keys(TOWN).forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f) && asked === `site:${f}`) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); });
+      HALLS.forEach((f) => { const s = siteOf(f); if (save.kit && !s && canFound(f) && asked === `site:${f}`) out.push({ kind: 'site', data: { f, paid: 0 }, icon: f, name: `${TOWN[f].name} 자리` }); else if (s && s.o === me.id) out.push({ kind: 'site', data: s.data, from: s, icon: f, name: `${TOWN[f].name} 옮기기`, start: { x: s.x, z: s.z } }); });
       if (save.kit && canSpan()) Object.entries(BRIDGES).filter(([f]) => asked === `bridge:${f}`).forEach(([f, b]) => out.push({ kind: 'bridge', data: { f, paid: 0, by: [] }, icon: `br${f}`, name: `${b.name} 자리` }));
       bridges().filter((t) => t.o === me.id && !t.temp && !spanDone(t)).forEach((t) => out.push({ kind: 'bridge', data: t.data, from: t, icon: `br${t.data.f}`, name: '다리 자리 옮기기', start: { x: t.x, z: t.z } })); return out;
     },

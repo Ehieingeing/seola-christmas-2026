@@ -6,6 +6,7 @@ import { homeItems, ITEMS, NOTE_COLORS, TEXT } from './data.js';
 import { save, here, touch, addItem, spend, roomFor } from './save.js';
 import { live, line, houses, myHouse, myName, isOpen } from './net.js';
 import { call } from './sync.js';
+import { kday } from './weather.js';
 
 export const WHO = ['bird', 'puppy', 'seola'];
 const READ = 1, TOOK = 2, GONE = 4, KEEP = 40;
@@ -40,16 +41,33 @@ Object.assign(PALS, {
   'daram-trees': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit && (!save.met['mail:daram-market'] || Date.now() - save.met['mail:daram-market'] > 6e4), b: '콩콩! 마을사무소 다람이에요.\n\n이제 친구가 심은 나무도 옮길 수 있어요! 바위, 가로등, 긴 의자처럼 섬에 처음부터 있던 것도 그대로 누구나 옮기고요.\n\n친구가 놓은 것을 옮길 때는 누가 놓았는지 먼저 알려 드리고, 정말 옮길지 한 번 여쭤볼게요.\n\n옮겨도 나무 주인은 그대로예요. 가방에 넣는 건 심은 친구만 할 수 있답니다. 콩콩!' },
   'owl-sky': { from: 'owl', n: '부엉', c: 2, g: null, when: () => isOpen('observatory'), b: '부엉. 별지기 부엉이라네.\n\n게시판에서 날씨가 안 좋으면 별을 못 본다는 글을 읽었네. 듣고 보니 미안하더구먼.\n\n그래서 구름 걷는 폭죽을 만들었네! 밤에 구름이 끼었거든 천문대 망원경 앞으로 오게. 솔방울 300개면 폭죽을 쏘아 30분 동안 하늘을 열어 주겠네.\n\n한 사람이 쏘면 온 섬의 하늘이 함께 열리니, 친구들도 불러서 같이 보게나. 부엉.' }
 });
+Object.assign(PALS, {
+  'daram-winter': { from: 'squirrel', n: '다람', c: 1, g: null, when: () => !!save.kit, b: '콩콩! 마을사무소 다람이에요. 큰 소식이에요!\n\n섬 왼쪽 바다 건너에 겨울 놀이터를 만들어요. 다 같이 솔방울 8,000개를 모아 다리를 놓으면 열려요. 눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 할 수 있어요!\n\n모으는 곳은 마을사무소의 "다리 놓기"예요. 백 개씩 보태도 큰 힘이 된답니다.\n\n참, 열기구를 타면 이제 섬 전체가 한눈에 보여요. 수첩에는 주민 소개도 생겼어요. 콩콩!' },
+  'daram-rooms2': { from: 'squirrel', n: '다람', c: 0, g: null, when: () => !!save.met['mail:daram-winter'] && Date.now() - save.met['mail:daram-winter'] > 6e4, b: '또 다람이에요! 건물마다 즐길 거리가 늘었어요.\n\n· 마을사무소: 출근 도장 찍기\n· 상점: 종이 인형 캡슐, 오늘의 시식\n· 박물관: 유물 솔질, 그림 조각 맞추기\n· 수족관: 바루의 물고기 퀴즈\n· 찻집: 일손 돕기\n· 천문대: 별점과 행성 이야기\n· 풍차: 날개 타기!\n\n비버 공방, 온천, 햇살 목장에도 하나씩 준비해 두었어요. 아직 안 지은 곳은 문을 열면 만날 수 있어요!\n\n하나씩 찾아다니면 하루가 금방 가요. 콩콩!' },
+  'dochi-help': { from: 'hedgehog', n: '도치', c: 3, g: null, when: () => isOpen('cafe') && !!save.met['mail:daram-rooms2'] && Date.now() - save.met['mail:daram-rooms2'] > 6e4, b: '...도치야.\n\n손님이 늘었어. 하루에 다섯 분씩. 혼자서는 조금 바빠.\n\n시간 나면 찻집 일손을 도와줘. 찻잎을 고르고, 꿀을 넣고, 잘 우려서, 고명을 올리면 돼.\n\n친구마다 좋아하는 차가 늘 똑같아. 외워 두면... 단골이 되고, 그 친구 찻잔도 받을 거야.\n\n...기다릴게.' },
+  'rooster-paper': { from: 'rooster', n: '새벽', c: 2, g: null, when: () => !!save.kit && (!save.met['mail:daram-rooms2'] || Date.now() - save.met['mail:daram-rooms2'] > 12e4) && !!save.met['mail:daram-winter'], b: '꼬끼오! 햇살 목장의 새벽이다!\n\n월요일마다 종이섬 신문을 펴내기로 했다. 지난주에 누가 무엇을 기증했는지, 대회에서 누가 이겼는지, 이번 주 날씨는 어떤지 다 실린다!\n\n낱말 퀴즈도 있다. 처음 다 맞히면 기자 모자를 주마!\n\n게시판의 "신문"이나 마을사무소 신문대에서 읽을 수 있다. 꼬끼오!' }
+});
+
+/* 겨울 놀이터에서 만든 눈사람이 다음 날 보내는 편지. 만든 날은 met의 'snow:날'에 별과 함께 적혀 있어요 (winter.js)
+   선물은 정해진 차례로 하나씩이고, 어느 것을 보냈는지는 'sg:날'에 적어요. 보름이 지난 편지는 저절로 없어져요 */
+const SNOW_GIFT = ['', 'snowducks', 'stardust', 'snowglobe', 'wool', 'icelantern', 'snowhat'], SNOW_DAYS = 14, today_ = () => Math.floor(Date.parse(kday()) / 864e5);
+const SNOW_SAY = [(s) => `안녕! 어제 네가 만들어 준 눈사람이야.\n\n밤새 별을 세다가 아침이 됐어. ${s > 2 ? '몸이 어찌나 반듯한지 여우가 세 번이나 보고 갔어!' : s > 1 ? '꽤 귀엽다고 여우가 칭찬해 줬어!' : '조금 기우뚱하지만 덕분에 하늘이 잘 보여!'}\n\n고마워서 선물을 보내. 차갑지 않게 잘 쌌어!`, () => '뽀득뽀득. 눈사람이야.\n\n어젯밤에 펭귄이 와서 모자를 고쳐 줬어. 눈이 또 내려서 조금 살이 쪘지만, 기분은 아주 좋아!\n\n선물을 넣었으니 꼭 열어 봐.', () => '여기는 겨울 놀이터! 눈사람이 편지를 쓰고 있어.\n\n나뭇가지 손으로 쓰니까 글씨가 좀 삐뚤빼뚤하지? 그래도 네 이름은 반듯하게 썼어.\n\n또 놀러 와. 기다리는 건 내가 제일 잘하거든!', () => '안녕, 나야!\n\n눈썰매 타는 친구들을 밤새 구경했어. 너도 오면 내 앞을 지날 때 손 흔들어 줘. 나도 흔들게. 아주 천천히!\n\n선물은 눈밭에서 찾은 거야.'];
+function snowMail() {
+  const m = save.met, now = today_(), key = (k) => Number(k.slice(k.lastIndexOf(':') + 1)); let hit = false;
+  Object.keys(m).filter((k) => /^snow:\d+$/.test(k) && key(k) < now && !m[`mail:snow-${key(k)}`] && now - key(k) < SNOW_DAYS).forEach((k) => { const d = key(k), n = m.snowmail = (m.snowmail || 0) + 1; let g = m[k] > 2 && !m.snowtop ? 6 : n < 6 ? n : n % 2 ? 2 : 4; if (g === 6) { m.snowtop = 1; m.snowmail--; } m[`sg:${d}`] = g; m[`mail:snow-${d}`] = Date.now(); hit = true; });
+  Object.keys(m).filter((k) => /^(mail:snow-|sg:)\d+$/.test(k) && now - Number(k.match(/\d+$/)[0]) >= SNOW_DAYS).forEach((k) => { delete m[k]; hit = true; }); if (hit) touch();
+}
+const fromSnow = () => Object.keys(save.met).filter((k) => /^mail:snow-\d+$/.test(k)).map((k) => { const d = Number(k.slice(10)), g = SNOW_GIFT[save.met[`sg:${d}`]] || null; return { id: `snow-${d}`, to: save.who, from: 'snowman', n: '눈사람', c: 2, g: g && Object.hasOwn(ITEMS, g) ? g : null, b: SNOW_SAY[d % SNOW_SAY.length](save.met[`snow:${d}`] || 2), pal: true, at: save.met[k] }; });
 const fromPals = () => Object.entries(PALS).filter(([id]) => save.met[`mail:${id}`]).map(([id, { from, n, c, g, b }]) => ({ id, to: save.who, from, n, c, g, b, pal: true, at: save.met[`mail:${id}`] }));
 /* 옛 버전으로 열어 둔 화면이 새 물건을 모르고 지웠을 때: 받은 상자가 가방에도 집에도 없으면 들어올 때 다시 챙겨 줘요 */
 function lostBox() { const h = myHouse(); if (!h || h.temp || !(save.mail['daram-box'] & TOOK) || save.stash.storagebox) return; if (!homeItems(h.data).some((q) => q[0] === 'storagebox')) addItem('storagebox'); }
-function deliver() { Object.entries(PALS).forEach(([id, m]) => { if (!save.met[`mail:${id}`] && m.when()) { save.met[`mail:${id}`] = Date.now(); touch(); } }); }
+function deliver() { Object.entries(PALS).forEach(([id, m]) => { if (!save.met[`mail:${id}`] && m.when()) { save.met[`mail:${id}`] = Date.now(); touch(); } }); snowMail(); }
 
 const boxes = {};      /* 캐릭터마다 보낸 편지 묶음 */
 export const mail = { ready: false, off: false };
 const bits = (m) => save.mail[m.id] || 0;
 const mark = (m, bit) => { if ((bits(m) & bit) === bit) return; save.mail[m.id] = bits(m) | bit; touch(); changed(); };
-export const inbox = () => [...WHO.filter((w) => w !== save.who).flatMap((w) => (boxes[w] || []).filter((m) => m.to === save.who).map((m) => ({ ...m, from: w }))), ...fromPals()].filter((m) => !(bits(m) & GONE)).map((m) => ({ ...m, read: !!(bits(m) & READ), took: !!(bits(m) & TOOK) })).sort((a, b) => b.at - a.at);
+export const inbox = () => [...WHO.filter((w) => w !== save.who).flatMap((w) => (boxes[w] || []).filter((m) => m.to === save.who).map((m) => ({ ...m, from: w }))), ...fromPals(), ...fromSnow()].filter((m) => !(bits(m) & GONE)).map((m) => ({ ...m, read: !!(bits(m) & READ), took: !!(bits(m) & TOOK) })).sort((a, b) => b.at - a.at);
 export const outbox = () => (boxes[save.who] || []).slice().reverse();
 export const unread = () => inbox().filter((m) => !m.read).length;
 /* 집 문패에 적힌 이름을 먼저 불러요 */
@@ -68,7 +86,7 @@ export function checkMail() {
     try {
       const got = await Promise.all(WHO.map(load)); WHO.forEach((w, i) => { boxes[w] = got[i]; }); mail.ready = true; mail.off = false; deliver(); if (first) lostBox();
       /* 묶음에서 빠진 옛 편지의 표시는 지워요 */
-      const alive = new Set([...Object.keys(PALS), ...got.flat().map((m) => m.id)]), old = Object.keys(save.mail).filter((id) => !alive.has(id)); if (old.length) { old.forEach((id) => { delete save.mail[id]; }); touch(); }
+      const alive = new Set([...Object.keys(PALS), ...fromSnow().map((m) => m.id), ...got.flat().map((m) => m.id)]), old = Object.keys(save.mail).filter((id) => !alive.has(id)); if (old.length) { old.forEach((id) => { delete save.mail[id]; }); touch(); }
       const fresh = inbox().filter((m) => !m.read && (first || !before.has(m.id))); if (fresh.length) arrived(fresh, first);
     } catch (e) { console.warn('island mail', e); mail.off = true; }
     changed();

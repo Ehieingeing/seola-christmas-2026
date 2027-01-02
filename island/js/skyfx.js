@@ -44,9 +44,10 @@ export function createSky({ scene, land, few, still }) {
   return {
     get cover() { return Math.max(0, cover); },
     /* air: weather.js의 skyNow() · pile: 쌓인 눈 · out: 지금 바깥이 보이는지 */
-    update(dt, clock, look, air, pile, out) {
+    /* dry: 0이면 비를 그려 주지 않아요 (겨울 섬, 열기구) */
+    update(dt, clock, look, air, pile, out, dry = 1) {
       cover = cover < 0 ? pile : cover + (pile - cover) * Math.min(1, dt * .25); SNOW.x = out ? cover : 0; bow.visible = air.rainbow; if (!out) return;
-      wet += ((air.sky === 'rain' ? 1 : 0) - wet) * Math.min(1, dt * .8); white_ += ((air.sky === 'snow' ? 1 : 0) - white_) * Math.min(1, dt * .8);
+      wet += ((air.sky === 'rain' ? dry : 0) - wet) * Math.min(1, dt * .8); white_ += ((air.sky === 'snow' ? 1 : 0) - white_) * Math.min(1, dt * .8);
       rain.visible = ring.visible = wet > .02; land.heaven.moon.visible = land.heaven.halo.visible = wet + white_ < .5;
       if (rain.visible) {
         const m = rain.instanceMatrix.array, n = Math.ceil(RAIN * wet), fast = still ? 5 : 17; rain.count = n;

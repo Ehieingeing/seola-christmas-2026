@@ -133,7 +133,8 @@ export const GRAND_BUILD = {
     moving.push({ m: { parts: PLANETS, at(clock, put) { put('sun', 0, 0, 0, clock * .1); ORBIT.forEach(([id, r, v], i) => { const a = clock * v + i * 2.1; put(id, Math.cos(a) * r * .78, Math.sin(a * 2 + i) * .03, Math.sin(a) * r * .6, 0); }); } }, x: 4, y: 2.95, z: -1.5, ry: 0 });
     k.stick([4, 3.15, -1.5], [4, 6.5, -1.5], .01, '#C9CFEA');
   },
-  spa({ k, c, names, room }, { counter, bench, air, chair }) {
+  spa({ k, c, names, room }, { counter, bench, air, chair, bath }) {
+    const [WATER, SHINE] = bath || ['#8FD8D3', '#B2E7E0'];
     const w = room.w, d = room.d, back = -d / 2, snow = air.sky === 'snow' || air.pile > .5, P = POOL, OW = 8.4, ox = 1.35;
     /* 산이 보이는 바깥: 하늘, 겹겹이 산, 소나무, 대나무 울타리 */
     k.push([ox, .05, back + .02]); sky(k, OW, 3.15, air, 11, 0); const ridge = (pts, col, z, cap) => { k.sheet([[-OW / 2, 0], [OW / 2, 0], ...pts.map(([x, y]) => [x * OW / 2, y]).reverse()], col, { t: .04, p: [0, 0, z], bucket: 'crayon', edge: col, wobble: 0 }); if (cap && snow) pts.forEach(([x, y], i) => { const a = pts[i - 1], b = pts[i + 1]; if (!a || !b || a[1] > y || b[1] > y) return; const q = .34, l = [x + (a[0] - x) * q, y + (a[1] - y) * q], r = [x + (b[0] - x) * q, y + (b[1] - y) * q]; k.sheet([[l[0] * OW / 2, l[1]], [(x - .012) * OW / 2, y - (y - l[1]) * .62], [(x + .02) * OW / 2, y - (y - r[1]) * 1], [r[0] * OW / 2, r[1]], [x * OW / 2, y + .02]], SNOW, { t: .03, p: [0, 0, z + .03], wobble: 0 }); }); };
@@ -143,7 +144,7 @@ export const GRAND_BUILD = {
     [ox - OW / 2, ox + OW / 2].forEach((x) => k.box(.26, 3.3, .3, '#8C5E3C', { p: [x, 1.65, back + .18], bucket: 'kraft' })); k.box(OW + .3, .26, .36, '#8C5E3C', { p: [ox, 3.22, back + .18], bucket: 'kraft' }); for (let i = 0; i < 7; i++) { const x = ox - OW / 2 + (i + .5) * OW / 7; k.cyl(.11, .13, .22, i % 2 ? '#E8685C' : '#FFE9A3', { p: [x, 2.85, back + .32], n: 10, bucket: 'glow' }).stick([x, 2.95, back + .32], [x, 3.12, back + .32], .012, '#5B4636'); }
     /* 돌바닥과 온천 */
     { const rnd = seeded(4); for (let i = 0; i < 30; i++) { const a = rnd() * TAU, r = 1.18 + rnd() * .34, x = P.x + Math.cos(a) * P.rx * r, z = P.z + Math.sin(a) * P.rz * (r + .15); if (Math.abs(x) < w / 2 - .5 && z > back + .9 && z < d / 2 - 1) k.cyl(.3 + rnd() * .12, .34 + rnd() * .1, .03, ['#C6CBD8', '#B4B9CB', '#D2D6E0'][i % 3], { p: [x, .015, z], n: 9 }); } }
-    pool(k, P.x, P.z, P.rx, P.rz, 34, '#8FD8D3', 9, snow); k.sheet(circle(1, 36).map(([a, b]) => [a * P.rx * .72, b * P.rz * .66]), '#B2E7E0', { t: .02, p: [P.x, .44, P.z], r: [-HALF, 0, 0], bucket: 'glow', edge: '#B2E7E0', wobble: 0 });
+    pool(k, P.x, P.z, P.rx, P.rz, 34, WATER, 9, snow); k.sheet(circle(1, 36).map(([a, b]) => [a * P.rx * .72, b * P.rz * .66]), SHINE, { t: .02, p: [P.x, .44, P.z], r: [-HALF, 0, 0], bucket: 'glow', edge: SHINE, wobble: 0 });
     c.box(P.x, P.z, P.rx * .8, P.rz * .86); [-1, 1].forEach((q) => c.round(P.x + q * P.rx * .62, P.z, P.rz * .84)); c.seat('spapool', P.x, P.z, 0, '온천에 들어가기'); Object.assign(room.spots[room.spots.length - 1], { r: 4, h: 2.3, wide: [P.rx + .95, P.rz + .95] });
     /* 물 나오는 돌 */
     k.ball(.55, '#9EA6BA', { p: [P.x + 2.5, .5, P.z - 1.55], s: [1.2, 1.1, 1], n: 11, m: 9 }).ball(.4, '#B4B9CB', { p: [P.x + 2, .4, P.z - 1.75], n: 10, m: 8 }).cyl(.1, .1, .7, '#C9B562', { p: [P.x + 2.15, .98, P.z - 1.15], r: [1.25, 0, .4], n: 9, bucket: 'kraft' }).sheet([[-.07, 0], [.07, 0], [.1, .5], [-.1, .5]], '#CFF3EE', { t: .04, p: [P.x + 2.02, .42, P.z - .82], bucket: 'glow', wobble: 0 }); if (snow) k.ball(.42, SNOW, { p: [P.x + 2.5, .98, P.z - 1.55], s: [1.25, .5, 1], n: 10, m: 7, bucket: 'snow' });

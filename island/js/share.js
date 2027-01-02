@@ -6,6 +6,7 @@ import { save, here, SUFFIX } from './save.js';
 import { live, line, tidyHome, myName } from './net.js';
 import { call } from './sync.js';
 import { WHO } from './mail.js';
+import { tidyMe } from './profile.js';
 
 const codeOf = (who) => `${here ? 'TSHO' : 'SHOW'}${who.toUpperCase()}`.padEnd(12, '2'), backupKey = (who) => `seola-island-show${SUFFIX}-${who}`;
 const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
@@ -22,7 +23,13 @@ function tidy(raw) {
     /* deco: 수족관 장식에 보탠 솔방울 (tankdeco.js) */
     deco: Object.fromEntries(Object.entries(obj(d.deco)).filter(([k, v]) => /^[a-z]{2,16}$/.test(k) && num(v, 1, 1e5, 0)).slice(0, 40).map(([k, v]) => [k, Math.floor(v)])),
     /* sky: 내가 쏜 폭죽으로 하늘이 열려 있는 때 (skyfire.js) */
-    sky: num(d.sky, 0, 1e14), rev: whole(d.rev, 0, 1e9), n: line(d.n, TEXT.name), rooms, likes: mark(d.likes, 60), found: mark(d.found, 80), pats: mark(d.pats, 30),
+    sky: num(d.sky, 0, 1e14),
+    /* snow: 겨울 놀이터에 세운 내 눈사람 (winter.js) · sled: 눈썰매 최고 기록(0.01초)과 그날 · bath: 온천에 푼 입욕제와 그때 (corners.js) */
+    snow: obj(d.snow).b ? { b: num(d.snow.b, .3, 1.3, .8), h: num(d.snow.h, .15, 1.1, .55), hat: whole(d.snow.hat, 0, 3), nose: whole(d.snow.nose, 0, 2), scarf: whole(d.snow.scarf, 0, 5), arms: whole(d.snow.arms, 0, 2), t: line(d.snow.t, 6) || '눈송송', d: whole(d.snow.d, 0, 1e6) } : null,
+    sled: obj(d.sled).t ? { t: whole(d.sled.t, 500, 99999), d: whole(d.sled.d, 0, 1e6), w: whole(d.sled.w, 0, 1e6), b: whole(d.sled.b, 0, 99999) } : null, bath: obj(d.bath).at ? { c: whole(d.bath.c, 0, 9), at: num(d.bath.at, 0, 1e14) } : null,
+    /* me: 수첩에 보이는 내 소개 (people.js) */
+    me: tidyMe(d.me),
+    rev: whole(d.rev, 0, 1e9), n: line(d.n, TEXT.name), rooms, likes: mark(d.likes, 60), found: mark(d.found, 80), pats: mark(d.pats, 30),
     hides: (Array.isArray(d.hides) ? d.hides : []).map(obj).filter((h) => typeof h.id === 'string' && /^[a-z0-9-]{6,32}$/.test(h.id) && typeof h.i === 'string' && own(ITEMS, h.i) && num(h.x, -45, 45, 99) !== 99 && num(h.z, -32, 32, 99) !== 99).slice(-LIMIT.hides).map((h) => ({ id: h.id, i: h.i, x: h.x, z: h.z, t: line(h.t, LIMIT.hint), at: num(h.at, 0, 1e14) })),
     farm: (Array.isArray(d.farm) ? d.farm : []).map(obj).filter((a) => KIND.includes(a.k) && typeof a.id === 'string' && /^[a-z0-9]{3,16}$/.test(a.id)).slice(0, LIMIT.animals).map((a) => ({ id: a.id, k: a.k, n: line(a.n, LIMIT.pet) || '몽실이', c: whole(a.c, 0, 3), fed: num(a.fed, 0, 1e14), love: whole(a.love, 0, 9999) }))
   };

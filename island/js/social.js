@@ -30,7 +30,7 @@ export function dress(sticker, art, wear) {
   const h = sticker.info.height, w = h * art.ratio;
   ['head', 'hand'].forEach((slot) => {
     const id = wear[slot], it = id && ITEMS[id]; if (!it) return;
-    const [ax, ay] = ANCHOR[sticker.id][slot] || [.87, .72], m = new THREE.Mesh(wearGeo, iconMaterial(id)), s = it.size * h / 1.9;
+    const [ax, ay] = (ANCHOR[sticker.id] || {})[slot] || (slot === 'head' ? [.5, .15] : [.87, .72]), m = new THREE.Mesh(wearGeo, iconMaterial(id)), s = it.size * h / 1.9;
     m.scale.setScalar(s); m.position.set((ax - .5) * w + (it.dx || 0) * h / 1.9, h * (1 - ay) - h * .025 + (slot === 'head' ? (it.dy || 0) * h / 1.9 + s * .12 : s * .18 + (it.hy || 0) * h / 1.9), .068); m.renderOrder = 2; m.frustumCulled = false; m.castShadow = slot === 'hand';
     sticker.body.add(m); sticker.wearing.push(m);
   });
@@ -42,7 +42,7 @@ export function createSocial({ getSeat, onEat, onFeed, pets, scene, art, cast, p
   const div = (cls, text) => { const e = document.createElement('div'); e.className = cls; if (text) e.textContent = text; layer.append(e); return e; };
   /* 건물마다 방이 따로 있어서, 같은 곳에 있는 친구만 보여요 ('' 은 바깥) */
   const roomId = () => { const r = getRoom(); return r ? r.id : ''; }, near = (p) => p.room === roomId();
-  const num = (v, d = 0, m = 60) => (Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : d);
+  const num = (v, d = 0, m = 95) => (Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : d);
 
   /* ---------- 내 소식 보내기: 움직일 때는 1초에 네 번, 서 있으면 가끔 ---------- */
   function tell(force) {

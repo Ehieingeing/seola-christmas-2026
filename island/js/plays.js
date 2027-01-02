@@ -7,7 +7,7 @@ import { ITEMS } from './data.js';
 
 const sit = (at, o = {}) => ({ kind: 'sit', label: '앉기', at, ...o }), lie = (at, cloth, o = {}) => ({ kind: 'lie', label: '눕기', at, cloth, ...o });
 export const SEATS = {
-  chair: sit([[0, .51, .02]]), bench: sit([[-.46, .56, -.02], [.46, .56, -.02]], { s: .8 }), sofa: sit([[-.4, .45, .12], [.4, .45, .12]], { s: .8 }), armchair: sit([[0, .57, .04]]), logstool: sit([[0, .46, 0]], { open: 1 }), mushstool: sit([[0, .5, 0]], { open: 1 }),
+  chair: sit([[0, .51, .02]]), icefishstool: sit([[0, .57, 0]], { open: 1 }), minisled: sit([[0, .42, -.1]], { open: 1, label: '올라타기' }), bench: sit([[-.46, .56, -.02], [.46, .56, -.02]], { s: .8 }), sofa: sit([[-.4, .45, .12], [.4, .45, .12]], { s: .8 }), armchair: sit([[0, .57, .04]]), logstool: sit([[0, .46, 0]], { open: 1 }), mushstool: sit([[0, .5, 0]], { open: 1 }),
   beanbag: sit([[0, .56, .08]]), cushion: sit([[0, .1, 0]], { open: 1 }), berrycushion: sit([[0, .68, 0]], { open: 1 }), throne: sit([[0, .64, -.06]], { s: .8 }), dragonthrone: sit([[0, .78, .06]]), icethrone: sit([[0, .5, 0]], { s: .8 }), pearlchair: sit([[0, .52, .06]]), nautiluschair: sit([[0, .65, .26]], { s: .8 }),
   shellsofa: sit([[-.42, .6, .14], [.42, .6, .14]], { s: .8 }), chestnutsofa: sit([[-.4, .6, .12], [.4, .6, .12]], { s: .8 }), clownsofa: sit([[-.42, .5, .14], [.42, .5, .14]], { s: .8 }), kimbapsofa: sit([[0, .58, .06]]), butterflychair: sit([[0, .57, .06]], { s: .8 }), ladybugstool: sit([[0, .58, 0]], { open: 1 }), tunastool: sit([[0, .5, 0]], { open: 1 }),
   blobbag: sit([[0, .56, .08]], { open: 1 }), sturgeonbench: sit([[-.5, .62, 0], [.5, .62, 0]], { open: 1, s: .8 }), cafestool: sit([[0, .5, 0]], { open: 1 }), turtlecushion: sit([[0, .74, -.12]], { open: 1, label: '업히기', bob: .07, s: .8 }),

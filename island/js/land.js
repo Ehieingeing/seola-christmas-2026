@@ -44,7 +44,8 @@ export const DOORS = { shop: { x: -7.75, z: -.75 }, office: { x: 7.4, z: -1.55 }
 const BR = { l: PLACE.bridge.x - riverHalf(3) - .9, r: PLACE.bridge.x + riverHalf(3) + .9, z: 3, half: 1.2 };
 BR.rise = .55;
 /* spans: 다리 놓기 사업으로 다 놓은 다리들 */
-export const state = { bridge: false, props: [], roads: [], spans: [] };
+/* west: 겨울 놀이터의 땅과 그 다리 (winter.js) */
+export const state = { bridge: false, props: [], roads: [], spans: [], west: null };
 /* 강의 z 자리에 놓을 다리가 닿는 양쪽 끝. 강이 비스듬한 곳에서는 조금 더 길어요. y: 다리가 놓인 높이(양쪽이 다 모래밭이면 낮아요) · dip: 다리보다 낮은 쪽 땅까지의 높이 [왼쪽, 오른쪽] */
 export function spanAt(z, rise = .5) {
   let l = 99, r = -99; for (let i = -2; i <= 2; i++) { const q = z + i * .65, c = riverX(q), h = riverHalf(q); l = Math.min(l, c - h); r = Math.max(r, c + h); } l -= .72; r += .72;
@@ -55,13 +56,20 @@ const over = (s, x, z) => Math.abs(z - s.z) < s.half - .1 && x > s.l && x < s.r;
 const onBridge = (x, z) => (state.bridge && over(BR, x, z) ? BR : state.spans.find((s) => over(s, x, z)) || null);
 export const onDock = (x, z) => Math.abs(x) < 1.15 && z > 24 && z < 32;
 const wet = (x, z, pad) => Math.abs(x - riverX(z)) < riverHalf(z) + pad || ((x - POND.x) / (POND.rx + pad)) ** 2 + ((z - POND.z) / (POND.rz + pad)) ** 2 < 1;
+/* 겨울 섬 다리가 닿는 양쪽 끝. 서쪽 바닷가 z 5 */
+let westAt = null;
+export function westSpan() {
+  if (westAt) return westAt; const z = 5; let r = -45; while (r < -30 && ![-1, 0, 1].every((e) => inside(EDGE, r, z + e))) r += .1; return westAt = { l: -49.6, r: r + .55, z, half: 1.2, rise: .9, y: -.14, dip: [0, 0] };
+}
 export function walkable(x, z) {
+  if (x < -36 && state.west && state.west.walkable(x, z)) return true;
   if (onDock(x, z) || onBridge(x, z)) return true;
   return !wet(x, z, .35) && inside(EDGE, x, z);
 }
 /* 다리나 선착장이 아닌 진짜 땅 */
 export const firm = (x, z) => !wet(x, z, .35) && inside(EDGE, x, z) && !onDock(x, z);
 export function groundY(x, z) {
+  if (x < -36 && state.west) { const y = state.west.groundY(x, z); if (y !== null) return y; }
   if (Math.abs(x) < 1.3 && z > 5 && z < 32) return .02;
   const s = onBridge(x, z); if (s) return deckY(s, x);
   return inside(GRASS, x, z) ? 0 : -.14;
@@ -400,7 +408,14 @@ function sea(scene) {
   const bed = new THREE.Mesh(new THREE.PlaneGeometry(190, 120, 1, 70), new THREE.MeshLambertMaterial({ color: '#6FA6E0' })); bed.rotation.x = -HALF; bed.position.y = -1.75; bed.frustumCulled = false; scene.add(bed);
   return {
     parts: [...rows, bed],
-    update(time, focus) {
+    /* wide: 열기구에서 내려다볼 때 바다를 넓게 */
+    update(time, focus, wide = 1) {
+      if (wide > 1) {
+        /* 물결을 거의 눕혀서 겹겹이 깔아요 */
+        for (let i = 0; i < ROWS; i++) { const n = i - ROWS * .62; o.rotation.x = -1.4; o.scale.set(wide, 6.4, 1); o.position.set(focus.x + (i * 5.3) % (STEP * wide) + Math.sin(time * .4 + n * 1.7) * 1.6, -2.3 + Math.sin(time * .7 + n) * .05, n * 7.4); o.updateMatrix(); rows.forEach((m) => m.setMatrixAt(i, o.matrix)); }
+        o.scale.set(1, 1, 1); o.rotation.x = 0; rows.forEach((m) => { m.instanceMatrix.needsUpdate = true; }); bed.position.set(focus.x, -5, 0); bed.scale.set(8, 8, 1); return;
+      }
+      if (bed.scale.x !== 1) { bed.scale.set(1, 1, 1); bed.position.y = -1.75; }
       const cx = Math.round(focus.x / STEP) * STEP, first = Math.floor((focus.z - 52) / 8.4) * 4;
       for (let i = 0; i < ROWS; i++) {
         const n = first + i, z = n * 2.1;
@@ -418,7 +433,7 @@ export function buildIsland(scene) {
   const colliders = [], fixtures = [], round = (x, z, r) => colliders.push({ x, z, r }), boxed = (x, z, hx, hz, a = 0) => colliders.push({ x, z, hx, hz, a });
   const addAll = (g) => { g.traverse((o) => { o.frustumCulled = false; }); scene.add(g); return g; };
   const flat = new Kit(); ground(flat); addAll(flat.build({ cast: false }));
-  const back = new Kit(); hills(back); addAll(back.build({ cast: false }));
+  const back = new Kit(); hills(back); const far = addAll(back.build({ cast: false }));
 
   const k = new Kit(), P = PLACE, texts = [];
   const text = (t, w, x, y, z, ry = 0, o = {}) => { const m = textPlane(t, w, { w: 384, h: 110, size: 78, color: '#3B2A1E', font: 'Gaegu', weight: 700, ...o }); m.position.set(x, y, z); m.rotation.y = ry; texts.push(m); };
@@ -479,5 +494,5 @@ export function buildIsland(scene) {
   };
   spare.forEach((c) => colliders.splice(colliders.indexOf(c), 1));
   const heaven = sky(); scene.add(heaven.dome, heaven.group); heaven.sleigh.visible = false;
-  return { lamps, colliders, fixtures, glows, sails, bridge, trees, grass, rocks, flocks, wild, heaven, water: sea(scene) };
+  return { far, lamps, colliders, fixtures, glows, sails, bridge, trees, grass, rocks, flocks, wild, heaven, water: sea(scene) };
 }

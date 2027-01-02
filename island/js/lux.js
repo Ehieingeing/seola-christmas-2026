@@ -143,7 +143,7 @@ export const MOVE = {
       }
     },
     at: (t, put, up = 0) => put('air', 0, .24 + Math.sin(t * .9) * .07 + up, 0, Math.sin(t * .3) * .2, Math.sin(t * .7) * .025),
-    seat: (t, up) => [0, .5 + Math.sin(t * .9) * .07 + up, .1], sec: 15, lift: 5.5, size: .62
+    seat: (t, up) => [0, .5 + Math.sin(t * .9) * .07 + up, .1], sec: 90, pano: 1, lift: 5.5, size: .62
   },
   carousel: {
     parts: {

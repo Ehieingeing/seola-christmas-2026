@@ -36,6 +36,16 @@ const SHAPE = {
     /* 양 끝의 청사초롱 */
     [-1, 1].forEach((q) => { if (q > 0 && to < 1) return; const x = q * (len / 2 + .02); [-1.14, 1.14].forEach((z) => k.stick([x, .9, z], [x + q * .02, 1.75, z], .045, '#8C5E3C', { n: 7 }).stick([x, 1.72, z], [x - q * .32, 1.72, z], .035, '#8C5E3C', { n: 6 }).cyl(.13, .13, .17, '#D8453A', { p: [x - q * .3, 1.5, z], n: 12, bucket: 'glow' }).cyl(.13, .13, .15, '#3D6FB8', { p: [x - q * .3, 1.34, z], n: 12, bucket: 'glow' }).cyl(.07, .07, .05, '#F2C552', { p: [x - q * .3, 1.61, z], n: 10 }).cyl(.07, .07, .05, '#F2C552', { p: [x - q * .3, 1.24, z], n: 10 })); });
   },
+  /* 겨울 섬 다리 (data.js의 TOWN.winter): 하얀 판자, 밧줄 난간, 눈 덮인 기둥과 등불 */
+  winter(k, len, to) {
+    const R = .9; [.16, .33, .5, .67, .84].forEach((t, i) => { if (to < i * .2 + .04) return; [-.95, .95].forEach((z) => k.cyl(.12, .15, 1.7, '#7E8AA6', { p: [-len / 2 + len * t, -.5, z], n: 8, ...K }).ball(.17, SNOW, { p: [-len / 2 + len * t, .3, z * 1.16], s: [1.2, .5, .8], n: 8, m: 5 })); });
+    deck(k, len, R, 27, to, (q, w, i) => { q.box(w * .92, .12, 2.34, ['#EAF2FB', '#D3E2F3', '#F7FAFF'][i % 3], C).box(w * .5, .03, .5, SNOW, { p: [0, .07, i % 2 ? .93 : -.93], bucket: 'snow' }); });
+    [-1.16, 1.16].forEach((z) => along(k, len, R, 9, to, z, .42, (p, prev, i) => {
+      k.cyl(.075, .09, .94, '#4F8FD0', { p, n: 9, ...C }).ball(.13, SNOW, { p: [p[0], p[1] + .5, z], s: [1.25, .7, 1.25], n: 9, m: 6, bucket: 'snow' });
+      if (prev) [.34, .06].forEach((y) => { const m = [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2 + y - .11, z]; k.stick([prev[0], prev[1] + y, z], m, .032, '#F2E2BE', { n: 5 }).stick(m, [p[0], p[1] + y, z], .032, '#F2E2BE', { n: 5 }); });
+      if (i % 3 === 0) k.box(.2, .26, .2, '#FFE27A', { p: [p[0], p[1] + .74, z], bucket: 'glow' }).cyl(.03, .19, .14, '#3D5A94', { p: [p[0], p[1] + .94, z], r: [0, Math.PI / 4, 0], n: 4 });
+    }));
+  },
   rainbow(k, len, to) {
     const R = BRIDGES.rainbow.rise, band = ['#F26B5E', '#F9A13B', '#FFD84D', '#7CCB6A', '#5FB3E4', '#6F7FD0', '#A98BE0']; piles(k, len, to, '#BFD9F2', .12);
     deck(k, len, R, 16, to, (q, w) => { q.box(w * 1.01, .08, 2.42, SNOW, { p: [0, -.05, 0] }); band.forEach((c, j) => q.box(w * 1.02, .07, .29, c, { p: [0, .01, -.93 + j * .31], ...C })); });
@@ -49,7 +59,7 @@ const SHAPE = {
 const mat = (k, len, c, dip) => [-1, 1].forEach((q, i) => k.sheet(rect(.9, 2.2, 0, -1.1), c, { t: .03, p: [q * (len / 2 + .3), .025 + dip[i], 0], r: [-HALF, 0, 0], ...C }));
 
 /* 다 놓은 다리 */
-export function bridgeKit(f, len, dip = [0, 0]) { const k = new Kit(); mat(k, len, '#E9D2A0', dip); SHAPE[f](k, len, 1); const x = -len / 2 - .55; k.cyl(.055, .07, 1.1, PAPER.bark, { p: [x, .35, 1.32], n: 7, ...K }).sheet(rect(1.16, .5), PAPER.kraft, { t: .07, p: [x, .62, 1.38], ...K }).sheet(rect(1.04, .39), '#FFF8E6', { t: .04, p: [x, .675, 1.43], wobble: 0 }); return k; }
+export function bridgeKit(f, len, dip = [0, 0], m = 1) { const k = new Kit(); mat(k, len, '#E9D2A0', dip); SHAPE[f](k, len, 1); const x = m * (-len / 2 - .55); k.cyl(.055, .07, 1.1, PAPER.bark, { p: [x, .35, 1.32], n: 7, ...K }).sheet(rect(1.16, .5), PAPER.kraft, { t: .07, p: [x, .62, 1.38], ...K }).sheet(rect(1.04, .39), '#FFF8E6', { t: .04, p: [x, .675, 1.43], wobble: 0 }); return k; }
 /* 공사 중인 다리: q는 모인 정도(0~1) · m: 팻말을 세우는 쪽 (1 왼쪽, -1 오른쪽) */
 export function workKit(f, len, q, dip = [0, 0], m = 1) {
   const k = new Kit(), x = -len / 2 - .42, to = Math.floor(q * .86 * 20) / 20; mat(k, len, '#E9D2A0', dip); if (to > .04) SHAPE[f](k, len, to); else piles(k, len, .1, '#B98A55');

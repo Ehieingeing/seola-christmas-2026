@@ -5,6 +5,7 @@ import { FISH } from './fish.js';
 import { COLLECTION, NEW_KINDS, KEEPSAKE, DISH_NEEDS, WINGS, BUGS } from './relics.js';
 import { PLENTY, PLENTY_KINDS, FLAKES } from './plenty.js';
 import { SIGNS } from './signs.js';
+import './trinkets.js';
 import { FARMLIFE, FARMLIFE_KINDS, MIXED, SEASON_CROPS, SEASON_SEEDS, FARM_DISHES, WILD_FLOWERS } from './farmlife.js';
 import { NOW } from './season.js';
 export { MIXED, MIX, mixOf, isNewMix, ANIMALS, RANCH, SEASON_SEEDS } from './farmlife.js';
@@ -192,8 +193,12 @@ export const TOWN = {
   spa: { name: '종이섬 온천', cost: 6000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'capybara', note: '친구들과 따끈한 물에 몸을 담가요. 눈 오는 날에는 더 근사해요.', does: ['친구들과 나란히 따끈한 물에 몸을 담가요', '온천을 하고 나면 한동안 귀한 물고기가 잘 낚여요', '매점에서 바나나 우유와 살얼음 식혜를 사 먹어요'] },
   observatory: { name: '별빛 천문대', cost: 8000, steps: [100, 1000], later: 1, w: 6, d: 5.5, keeper: 'owl', note: '맑은 밤에 망원경으로 별자리 스무 가지를 이어요. 별 조각도 나와요.', does: ['맑은 밤에 망원경으로 별자리 스무 가지를 이어요', '새 별자리를 이으면 별 조각을 받아요', '별 조각으로 별빛 가구를 만들어요'] },
   /* 목장은 design/supabase-farmlife.sql을 실행한 다음부터 지을 수 있어요 */
-  ranch: { name: '햇살 목장', cost: 8000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'rooster', note: '닭, 양, 젖소를 데려와서 돌봐요. 먹이를 주면 달걀과 양털, 우유를 얻어요.', does: ['닭과 양, 젖소를 데려와서 이름을 지어 줘요', '먹이를 주면 달걀, 양털, 우유를 얻어요', '친구들이 키우는 동물도 쓰다듬어 줄 수 있어요'] }
+  ranch: { name: '햇살 목장', cost: 8000, steps: [100, 1000], later: 1, w: 7.5, d: 5.5, keeper: 'rooster', note: '닭, 양, 젖소를 데려와서 돌봐요. 먹이를 주면 달걀과 양털, 우유를 얻어요.', does: ['닭과 양, 젖소를 데려와서 이름을 지어 줘요', '먹이를 주면 달걀, 양털, 우유를 얻어요', '친구들이 키우는 동물도 쓰다듬어 줄 수 있어요'] },
+  /* 겨울 섬 다리는 design/supabase-winter.sql을 실행한 다음부터 놓을 수 있어요. 건물이 아니라 서쪽 바닷가의 정해진 자리에 놓여요 (fixed) */
+  winter: { name: '겨울 섬 다리', cost: 8000, steps: [100, 1000], later: 1, w: 3, d: 3, fixed: { x: -43, z: 5 }, note: '섬 왼쪽 바다 건너, 일 년 내내 눈이 오는 겨울 놀이터로 가는 다리예요.', does: ['눈덩이 두 개를 굴려서 눈사람을 만들어요', '눈썰매를 타고 언덕을 내려가며 기록을 재요', '언 연못에 구멍을 뚫고 얼음낚시를 해요', '모닥불에서 코코아를 마셔요'] }
 };
+/* 지어서 들어가는 건물들 (정해진 자리의 다리는 빼고) */
+export const HALLS = Object.keys(TOWN).filter((f) => !TOWN[f].fixed);
 /* 다리 놓기 사업: 동쪽 다리가 놓인 다음, 강 어디에나 더 놓을 수 있어요. 아주 비싸서 다 같이 모아요. cost는 design/supabase-bridge.sql의 island_bridge와 같아야 해요. rise: 가운데가 솟은 높이 */
 export const BRIDGES = {
   log: { name: '통나무 다리', cost: 6000, rise: .24, note: '통나무를 하나하나 엮어서 놓아요. 버섯이 자라요.' },
@@ -358,7 +363,7 @@ export const GOALS = [
 /* 건물을 지키는 친구들 (그림은 js/villagers.js) */
 export const KEEPERS = {
   squirrel: { name: '다람', height: 1.75, pitch: 820 }, turtle: { name: '느루', height: 1.75, pitch: 260 }, turtle2: { name: '바루', height: 1.7, pitch: 480 }, hedgehog: { name: '도치', height: 1.6, pitch: 380 },
-  weasel: { name: '족자비', height: 1.82, pitch: 560 }, owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }, mole: { name: '두둑', height: 1.72, pitch: 360 }
+  weasel: { name: '족자비', height: 1.82, pitch: 560 }, owl: { name: '부엉', height: 1.75, pitch: 300 }, capybara: { name: '둥실', height: 1.7, pitch: 230 }, beaver: { name: '뚝딱', height: 1.65, pitch: 520 }, rooster: { name: '새벽', height: 1.8, pitch: 640 }, mole: { name: '두둑', height: 1.72, pitch: 360 }, fox: { name: '눈송', height: 1.75, pitch: 700 }
 };
 /* 마을사무소에서 처음 만났을 때 */
 export const MOVE_IN = ['종이섬 마을사무소에 오신 걸 환영해요! 저는 다람이에요. 콩!', '입주 신고서에 도장 쾅! 텐트랑 삽, 물뿌리개를 드릴게요.', '텐트는 섬 어디든 마음에 드는 곳에 칠 수 있어요. 바닥이 초록색이면 되고, 빨간색이면 안 돼요!'];

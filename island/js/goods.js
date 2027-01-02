@@ -109,7 +109,7 @@ export const FURNITURE = {
     grandpiano: { name: '그랜드 피아노', w: 2, d: 2.5, tall: 2, cost: 3200, use: ['연주하기', '짝짝짝! 섬에서 제일 멋진 연주회예요', 'concert'], note: '뚜껑을 열면 소리가 온 집에 퍼져요.' },
     grandfountain: { name: '물고기 대분수', w: 3, d: 3, out: 1, tall: 2.5, cost: 3600, use: ['소원 빌기', '퐁당! 소원이 이루어질 거예요', 'wish'], note: '황금 물고기 네 마리가 물을 뿜어요.' },
     throne: { name: '황금 의자', w: 1.5, d: 1.5, tall: 2.3, cost: 4500, use: ['앉아 보기', '에헴! 오늘은 내가 이 섬의 임금님이에요', 'royal'], note: '앉으면 저절로 허리가 펴져요.' },
-    airballoon: { name: '열기구', w: 2.5, d: 2.5, out: 1, tall: 4.6, ride: 1, cost: 6000, use: ['타기', '두둥실~ 구름이 손에 닿을 것 같았어요', 'ride'], note: '하늘로 두둥실 떠올라 섬을 내려다봐요.' },
+    airballoon: { name: '열기구', w: 2.5, d: 2.5, out: 1, tall: 4.6, ride: 1, cost: 6000, use: ['타기', '두둥실~ 구름이 손에 닿을 것 같았어요', 'ride'], note: '하늘 높이 두둥실 떠올라 종이섬 전체를 한눈에 내려다봐요.' },
     carousel: { name: '회전목마', w: 4, d: 4, out: 1, tall: 3.8, ride: 1, cost: 9000, use: ['타기', '빙글빙글~ 온 섬이 돌아갔어요!', 'ride'], note: '여섯 마리 말이 쉬지 않고 달려요.' },
     ferriswheel: { name: '대관람차', w: 5, d: 2.5, out: 1, tall: 5.9, ride: 1, cost: 15000, use: ['타기', '꼭대기에서 섬이 한눈에 보였어요!', 'ride'], note: '섬 어디서나 보이는 가장 큰 놀이 기구예요.' },
     goldcone: { name: '황금 솔방울 동상', w: 2, d: 2, tall: 2.9, cost: 20000, use: ['만져 보기', '번쩍번쩍! 부자가 될 것 같아요', 'gold'], note: '종이섬 최고 부자만 세울 수 있어요.' }

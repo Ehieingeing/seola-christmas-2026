@@ -20,6 +20,7 @@ function modelOf(id) {
   if (kind === 'paper' || it && it.kind === 'paper') { const p = HOME.paper[at]; k.sheet(rect(2.2, 2.2), p.c, { t: .1, p: [0, 0, -.05], bucket: 'crayon', wobble: 0 }); paperArt(k, p, 2.2, 2.2); return { k, view: [0, 0, 1] }; }
   if (kind === 'annex') { annexShape(k, n); return { k, view: [.34, .3, 1] }; }
   if (kind === 'trim') { trimShape(k, n); return { k, view: [.34, .26, 1] }; }
+  if (id === 'plan:winter' || id === 'winter') return { k: bridgeKit('winter', id === 'winter' ? 4.6 : 6.4), view: [.35, .42, 1] };
   if (kind === 'plan') { facility(k, { f: n, paid: 1e9 }); return { k, view: [.42, .36, 1] }; }
   if (kind === 'style') { const s = HOME.style[at].look; house(k, { lv: 1, style: at, roof: s[0], wall: s[1], door: s[2] }); return { k, view: [.42, .34, 1] }; }
   if (kind === 'tile') { homeShape(k, { lv: 1, tile: at }, HOME.roof[2], HOME.wall[0], HOME.door[0]); return { k, view: [0, .8, .7] }; }

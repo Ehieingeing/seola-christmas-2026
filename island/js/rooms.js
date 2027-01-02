@@ -22,6 +22,7 @@ import { AQUA, buildHall, fillTanks, gaze } from './aquarium.js';
 import { honorIn, standHonor, faceOfHonor } from './honor.js';
 import { sideGaze } from './aquahalls.js';
 import { trimKey } from './tankdeco.js';
+import { CORNERS, bathNow, BATHS } from './corners.js';
 import { TINY, tiny, perched, laden, hook, testTop, testWall, sideOf } from './perch.js';
 import { HALLS, buildMuseum, hallKey, wingOf } from './museum.js';
 import { GRAND_SPEC, GRAND_BUILD, createSteam } from './grand.js';
@@ -138,6 +139,7 @@ function glaze(group, list) {
 }
 
 /* ---------- 방 만들기 ---------- */
+const bathTone = () => { const b = bathNow(); return b ? BATHS[b.c].slice(1) : null; };
 export function createRoom(id) {
   /* 집은 home:주인, 이층집의 2층은 home:주인:2, 늘린 방은 home:주인:b(지하) g(온실) r(옥상) */
   const homeOwner = id.startsWith('home:') ? id.split(':')[1] : null, part = (homeOwner && id.split(':')[2]) || '', up = part === '2', open = part === 'g' || part === 'r', home = `home:${homeOwner}`;
@@ -154,7 +156,7 @@ export function createRoom(id) {
   const plate = new THREE.PlaneGeometry(1, 1); plate.translate(0, .42, 0);
   const show = (item, x, y, z, s) => { const m = new THREE.Mesh(plate, iconMaterial(item)); m.userData.shared = true; m.scale.setScalar(s); m.position.set(x, y, z); m.frustumCulled = false; m.castShadow = true; group.add(m); return m; };
   function refresh() {
-    const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, part ? plan() : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], Object.keys(HOME.rooms).map((p) => !!h.data[p]), room.held, room.look, room.dark, part && !up && [sky.night, open && [sky.sky, sky.pile > .5, sky.rainbow, sky.season]]] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [seenSky().sky, seenSky().night, snowCover() > .5] : TOWN[id] || wing || aqua ? [Object.keys(world.museum).sort(), hallKey(id), aqua && trimKey(id)] : id === 'office' ? [stars().stars] : 0);
+    const h = house(), next = JSON.stringify(homely ? (h ? [h.n, h.data.lv, h.data.roof, part ? plan() : [h.data.paper, h.data.floor, h.data.curtain, h.data.light, h.data.items], Object.keys(HOME.rooms).map((p) => !!h.data[p]), room.held, room.look, room.dark, part && !up && [sky.night, open && [sky.sky, sky.pile > .5, sky.rainbow, sky.season]]] : 0) : id === 'shop' ? today() : GRAND_BUILD[id] ? [seenSky().sky, seenSky().night, snowCover() > .5, id === 'spa' && bathTone()] : TOWN[id] || wing || aqua ? [Object.keys(world.museum).sort(), hallKey(id), aqua && trimKey(id)] : id === 'office' ? [stars().stars] : 0);
     if (group && next === key) return; key = next; clear(); const k = new Kit(), names = []; room.colliders = []; room.spots = []; room.tide = null;
     const moving = [], c = { box: (x, z, hx, hz) => room.colliders.push({ x, z, hx, hz, a: 0 }), round: (x, z, r) => room.colliders.push({ x, z, r }), seat: (use, x, z, ry = 0, label, watch) => room.spots.push({ use, x, z, ry, watch, h: 2, r: 1.25, label: label || `${ITEMS[use].name} ${doing(use)}` }) }, icons = [], glass = [];
     if (homely) {
@@ -180,12 +182,12 @@ export function createRoom(id) {
       d.items.forEach((q) => { const up_ = on.get(q); if (held(q) || up_ && held(up_.base)) return; const [i, x, z, r, tone] = q, [w, dd, l] = sizeOf('decor', { i }), it = ITEMS[i]; if (it.wall) { const h_ = hook(room, q), sd = sideOf(r); k.push(h_.p, [0, h_.ry, 0]); tinted(k, DECOR[i], i, tone); k.pop(); if (it.art) room.spots.push({ picture: i, x: h_.p[0] - sd * .9, z: h_.p[2] + (sd ? 0 : .95), h: 2.75, r: 1.15, label: `${it.name} 감상하기` }); return; }
         const y = up_ ? up_.y : 0, s = up_ ? TINY : 1; if (MOVE[i]) moving.push({ m: MOVE[i], x, y, z, s, ry: -angleOf(r) }); if (isTank(i) && i !== 'fishbowl') panes(q); k.push([x, y, z], [0, -angleOf(r), 0], s); k.bare = full.has(q); k.tank = q[5] || ''; tinted(k, DECOR[i], i, tone); k.bare = false; k.pop(); if (l && !up_) room.colliders.push({ x, z, hx: w / 2 - .12, hz: dd / 2 - .12, a: -angleOf(r) }); if (i === 'storagebox') { room.spots.push({ box: true, x, z, h: 1.5, r: 1.45, label: '보관 상자 열기' }); return; } const todo = isTank(i) ? '' : doing(i); if (todo) room.spots.push({ use: i, x, z, ry: -angleOf(r), h: SEATS[i] ? 2 : 1.7, r: .85 + Math.max(w, dd) / 2, label: `${it.name} ${todo}` }); });
     } else {
-      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: Math.max(9, spec.d / 2), bottom: -Math.max(9, spec.d / 2), far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else if (GRAND_BUILD[id]) GRAND_BUILD[id]({ k, c, names, room, moving }, { counter, bench: DECOR.bench, chair: DECOR.armchair, air: { ...seenSky(), pile: snowCover() } }); else if (aqua) buildHall(id, k, c, { counter, bench: DECOR.bench }, room); else BUILD[id](k, c);
+      room.w = spec.w; room.d = spec.d; room.tall = spec.tall || TALL; if (spec.w > 16) { sun.shadow.mapSize.setScalar(2048); const e = Math.max(19, spec.w / 2 + 1.5); Object.assign(sun.shadow.camera, { left: -e, right: e, top: Math.max(9, spec.d / 2), bottom: -Math.max(9, spec.d / 2), far: 30 }); sun.shadow.camera.updateProjectionMatrix(); } shell(k, spec.w, spec.d, spec); if (hall) buildMuseum(id, { k, c, names, icons, glass, room }, { counter, shelf, plant, bench: DECOR.bench }); else if (GRAND_BUILD[id]) GRAND_BUILD[id]({ k, c, names, room, moving }, { counter, bench: DECOR.bench, chair: DECOR.armchair, air: { ...seenSky(), pile: snowCover() }, bath: bathTone() }); else if (aqua) buildHall(id, k, c, { counter, bench: DECOR.bench }, room); else BUILD[id](k, c);
       if (id === 'office') { const s = stars(); names.push(['종이섬 별점', 1.9, 0, 2.55, -2.97, { size: 58, color: '#2F6FB0' }], ['★'.repeat(s.stars) + '☆'.repeat(5 - s.stars), 2, 0, 2.13, -2.97, { size: 74, color: '#F2A33C' }]); room.board = { x: -2.6, z: -1.5, h: 2.1, r: 1.5, label: '마을 사업 설계도 보기' }; }
       if (id === 'shop') { names.push(['곰실 상점', 2.5, 0, 2.7, -2.96, { size: 76, font: '"Single Day"', weight: 400, color: '#B33429' }], ['벽지 · 바닥재', 1.95, -5.08, 2.54, -3.03, { size: 70, font: '"Single Day"', weight: 400, color: '#2F6FB0' }], ['오늘의 반값', 1.85, 5.35, 2.54, -3.03, { size: 74, font: '"Single Day"', weight: 400, color: '#B33429' }]);
         room.spots.push({ aisle: 'all', x: 2.5, z: -2, h: 2, r: 1.3, label: '물건 구경하기' }, { aisle: 'prop', x: -2.5, z: -2, h: 2, r: 1.3, label: '소품 구경하기' }, { aisle: 'paper', x: -4.9, z: -1.7, h: 2, r: 1.35, label: '벽지 고르기' }, { aisle: 'floor', x: -4.6, z: .5, h: 1.1, r: 1.4, label: '바닥재 고르기' });
         onSale().forEach((q, i) => room.spots.push({ aisle: 'furn', x: 4.6, z: [-2.2, -.3, 1.5][i], h: 1.8, r: 1.35, label: `${ITEMS[q].name} 보기` })); }
-      if (id === 'aquarium') room.at = [4.6, 6.7]; if (honorIn(id)) standHonor(k, c, room, honorIn(id));
+      if (id === 'aquarium') room.at = [4.6, 6.7]; if (honorIn(id)) standHonor(k, c, room, honorIn(id)); if (CORNERS[id]) CORNERS[id]({ k, c, names, room });
     }
     if (!part || part === 'g') room.spots.push({ ...(room.back || { exit: true, label: '밖으로 나가기' }), x: room.outX || 0, z: room.d / 2 - .35, h: 1, r: 1.05 }); if (room.board) room.spots.push(room.board);
     if (homely) { const shown = plan() ? plan().items.filter((q) => q.join() !== room.held) : [], own = h => (h ? h.n : ''); room.spots.push(...tankSpots(shown)); room.spots.forEach((s) => { if (s.use && SEATS[s.use] && SEATS[s.use].kind === 'sit') { const q = tankBefore(shown, s.x, s.z, s.ry || 0); if (q) s.view = () => dive.open(q, own(house())); } }); room.dive = (q) => dive.open(q, own(house())); room.rest = dive.wipe; dive.reset(); fx.set(room.sets, room.w, room.d); }

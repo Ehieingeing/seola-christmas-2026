@@ -1,6 +1,6 @@
 /* 창: 가방, 상점, 도감, 지도, 이어하기 */
 import { CAST, VILLAGERS } from '../../js/config.js';
-import { plansOf, newPlan, ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, FISH_HALL, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
+import { plansOf, newPlan, ITEMS, WATERS, KINDS, GROUPS, SHOP, SEEDS, inSale, onSale, costOf, ISLAND, BRIDGE_COST, BRIDGES, SPANS, RECIPES, HOME, MEAL, NOTE_COLORS, TEXT, TOWN, HALLS, DONATE_REWARD, DINO_REWARD, BOOK, SETS, setOf, WINGS, DINOS, bonesOf, wingItems, takenBy, FISH_HALL, isKeepsake, RESIDENTS, KEEPERS, inStash, hot, priceOf, errands, today } from './data.js';
 import { icon, photo } from './icons.js';
 import { save, touch, addItem, countOf, spend, stockOf, useUp } from './save.js';
 import { cloud, push, switchCharacter } from './sync.js';
@@ -8,7 +8,8 @@ import { SAND, GRASS, POND, PLACE, ROADS, riverX, riverHalf, spanAt } from './la
 import { world, me, houses, myHouse, myName, setHome, siteOf, isOpen, bridges, spanDone, canSpan, spansReady, donate as sendDonation, writePost, removePost, bridgeBuilt, live, line } from './net.js';
 import { mail as post, WHO, inbox, outbox, unread, nameOfWho, readLetter, throwAway, takeGift, sendLetter, checkMail, paragraph } from './mail.js';
 import { stars } from './town.js';
-import { canFound } from './places.js';
+import { canFound, foundFixed } from './places.js';
+import { WESTMAP, SNOWY } from './winter.js';
 import { pick, TINT, NOW, SEASON_NAME } from './season.js';
 import { SKY, WHEN, forecast, snowCover, clockNow } from './weather.js';
 import { PAINTINGS, WINGS_OF, givable, artDay } from './paintings.js';
@@ -38,7 +39,7 @@ export const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00
 
 const nameOf = (key) => (KEEPERS[key] || VILLAGERS[key]).name;
 
-export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onSpan, onGive, onRescue, onDecor, onAnnex, onFace, onShift, onClaim, onGuide, hunt, treesOf, friends, faceOf, tip, where }) {
+export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, onGoRelics, onOpen, onClose, onCoins, onGoal, onCraft, onLook, onBuild, onSpots, onMove, onSite, onFound, onSpan, onGive, onRescue, onDecor, onAnnex, onFace, onShift, onClaim, onGuide, onNews, hunt, treesOf, friends, faceOf, tip, where }) {
   const modal = $('modal'), bodyEl = $('modalBody'), letter = modal.querySelector('.letter');
   let lastFocus = null;
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
@@ -162,7 +163,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   let color = 0, draft = '';
   let corner = 'notes';
   function board(said) {
-    if (said === 'hunt' || said === 'notes') { corner = said; said = ''; } const n = hunt().count(), tabs = el('div', 'tabs', [['notes', '쪽지'], ['hunt', `보물찾기${n ? ` ${n}` : ''}`]].map(([k, name]) => { const b = el('button', `tab${corner === k ? ' on' : ''}`, name); b.type = 'button'; b.setAttribute('aria-pressed', String(corner === k)); b.addEventListener('click', () => { if (corner === k) return; corner = k; audio.paper(); board(); bodyEl.scrollTop = 0; }); return b; }));
+    if (said === 'hunt' || said === 'notes') { corner = said; said = ''; } const n = hunt().count(), tabs = el('div', 'tabs', [['notes', '쪽지'], ['hunt', `보물찾기${n ? ` ${n}` : ''}`], ['news', '신문']].map(([k, name]) => { const b = el('button', `tab${corner === k ? ' on' : ''}`, name); b.type = 'button'; b.setAttribute('aria-pressed', String(corner === k)); b.addEventListener('click', () => { if (k === 'news') { onNews(); return; } if (corner === k) return; corner = k; audio.paper(); board(); bodyEl.scrollTop = 0; }); return b; }));
     if (corner === 'hunt') { show(...head('마을 게시판'), tabs, ...hunt().page()); return; }
     const t = el('textarea'); t.maxLength = TEXT.post; t.rows = 2; t.placeholder = '오늘 섬에서 있었던 일을 적어 보세요'; t.value = draft; t.setAttribute('aria-label', '게시판에 남길 글'); t.addEventListener('input', () => { draft = t.value; });
     const dabs = el('div', 'paint', NOTE_COLORS.map((c, i) => { const b = el('button', `dab${i === color ? ' on' : ''}`); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', `쪽지 색 ${i + 1}`); b.addEventListener('click', () => { color = i; board(); }); return b; }));
@@ -226,9 +227,12 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   /* ---------- 지도 ---------- */
   function map() {
     const c = document.createElement('canvas'), W = 1040, H = 760, q = 12, g = c.getContext('2d'); c.width = W; c.height = H; c.className = 'map'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', '종이섬 지도');
-    const X = (x) => W / 2 + x * q, Z = (z) => H / 2 - 12 + z * q, path = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); };
+    /* 겨울 섬에 있을 때는 지도도 왼쪽으로 옮겨서 보여요 */
+    const west = where().x < -42, X = (x) => W / 2 + (x + (west ? 46 : 0)) * q, Z = (z) => H / 2 - 12 + z * q, path = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo'](X(x), Z(z))); };
     g.fillStyle = '#A9D4F2'; g.fillRect(0, 0, W, H);
     g.lineJoin = 'round'; path(SAND); g.closePath(); g.fillStyle = '#F6DFAE'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 12; g.stroke(); g.fill(); path(GRASS); g.closePath(); g.fillStyle = pick(TINT.map, '#EAF2FB'); g.fill(); if (snowCover() > .4) { g.save(); g.globalAlpha = .75; g.fillStyle = '#F4F8FD'; g.fill(); g.restore(); }
+    path(WESTMAP.shore); g.closePath(); g.fillStyle = '#D3E4F6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 12; g.stroke(); g.fill(); path(WESTMAP.field); g.closePath(); g.fillStyle = '#FFFFFF'; g.fill();
+    if (isOpen('winter')) { g.fillStyle = '#8FB2DC'; g.fillRect(X(-49.8), Z(3.9), 12.4 * q, 2.3 * q); } if (west) { const P = SNOWY.pond; g.beginPath(); g.ellipse(X(P.x), Z(P.z), P.rx * q, P.rz * q, 0, 0, 7); g.fillStyle = '#BFE3F5'; g.fill(); g.beginPath(); g.ellipse(X(SNOWY.hill.x), Z(SNOWY.hill.z), 5.2 * q, 3.3 * q, 0, 0, 7); g.fillStyle = '#DCE8F7'; g.fill(); g.strokeStyle = '#B9CDE8'; g.lineWidth = 4; g.stroke(); }
     ROADS.forEach((r) => { path(r); g.strokeStyle = '#F0D9A8'; g.lineWidth = 24; g.lineCap = 'round'; g.stroke(); });
     g.save(); path(SAND); g.closePath(); g.clip(); g.beginPath(); for (let z = -30; z <= 30; z++) g[z > -30 ? 'lineTo' : 'moveTo'](X(riverX(z) - riverHalf(z)), Z(z)); for (let z = 30; z >= -30; z--) g.lineTo(X(riverX(z) + riverHalf(z)), Z(z)); g.closePath(); g.fillStyle = '#6FB9E8'; g.fill(); g.restore();
     g.beginPath(); g.ellipse(X(POND.x), Z(POND.z), POND.rx * q, POND.rz * q, 0, 0, 7); g.fillStyle = '#6FB9E8'; g.fill();
@@ -239,7 +243,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     treesOf().forEach((t) => { g.beginPath(); g.arc(X(t.x), Z(t.z), 8, 0, 7); g.fillStyle = t.kind === 'pine' ? '#3C9D6A' : LEAF[t.kind] ? LEAF[t.kind][0] : '#5DB56B'; g.fill(); });
     const cabin = (px, pz, wall, roof, s = 1) => { const x = X(px), y = Z(pz); g.fillStyle = wall; g.strokeStyle = '#5B4636'; g.lineWidth = 4; g.beginPath(); g.rect(x - 20 * s, y - 8 * s, 40 * s, 30 * s); g.fill(); g.stroke(); g.beginPath(); g.moveTo(x - 29 * s, y - 6 * s); g.lineTo(x, y - 32 * s); g.lineTo(x + 29 * s, y - 6 * s); g.closePath(); g.fillStyle = roof; g.fill(); g.stroke(); };
     cabin(PLACE.shop.x, PLACE.shop.z, '#FFF4E2', '#4FB38A', 1.25); cabin(PLACE.office.x, PLACE.office.z, '#FFF4E2', '#E8685C', 1.25);
-    houses().forEach((h) => cabin(h.x, h.z, HOME.wall[h.data.wall], HOME.roof[h.data.roof])); const sites = Object.keys(TOWN).map(siteOf).filter(Boolean); sites.forEach((s) => { if (isOpen(s.data.f)) cabin(s.x, s.z, '#E8EBF2', '#7E8FC4', 1.3); else { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.x) - 36, Z(s.z) - 24, 72, 48); g.setLineDash([]); } });
+    houses().forEach((h) => cabin(h.x, h.z, HOME.wall[h.data.wall], HOME.roof[h.data.roof])); const sites = HALLS.map(siteOf).filter(Boolean); sites.forEach((s) => { if (isOpen(s.data.f)) cabin(s.x, s.z, '#E8EBF2', '#7E8FC4', 1.3); else { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.x) - 36, Z(s.z) - 24, 72, 48); g.setLineDash([]); } });
     if (bridgeBuilt()) { g.fillStyle = '#C97B3F'; g.fillRect(X(PLACE.bridge.x - 3.4), Z(1.8), 6.8 * q, 2.4 * q); }
     bridges().forEach((t) => { const s = spanAt(t.z), w = (s.r - s.l) * q; if (!spanDone(t)) { g.setLineDash([8, 7]); g.lineWidth = 4; g.strokeStyle = '#B98A55'; g.strokeRect(X(s.l), Z(t.z - 1.2), w, 2.4 * q); g.setLineDash([]); return; } const c = { log: ['#A9764A'], stone: ['#B8BDCD'], cloud: ['#D8453A'], rainbow: ['#F26B5E', '#FFD84D', '#7CCB6A', '#5FB3E4', '#A98BE0'] }[t.data.f]; c.forEach((p, i) => { g.fillStyle = p; g.fillRect(X(s.l), Z(t.z - 1.2 + i * 2.4 / c.length), w, 2.4 * q / c.length + 1); }); });
     /* 이름은 모아 두었다가 서로 겹치지 않게 써요. 자리가 없으면 조금 비켜 쓰고, 그래도 없으면 덜 중요한 이름(뒤에 적은 것)은 빼요 */
@@ -247,7 +251,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
     const write = () => {
       const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
       g.font = `400 ${size}px "Single Day", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeStyle = '#FFFDF6'; const put = [], h = size * .92;
-      names.sort((a, b) => a.rank - b.rank).forEach((n) => {
+      names.filter((n) => n.x > -30 && n.x < W + 30).sort((a, b) => a.rank - b.rank).forEach((n) => {
         const w = g.measureText(n.t).width + 8, far = n.rank > 2 ? 1 : 2.2; let best = null;
         for (let dy = -far; dy <= far + .01; dy += .2) for (let dx = -1; dx <= 1; dx += .25) {
           const x = clamp(n.x + dx * w * .6, w / 2 + 8, W - w / 2 - 8), y = clamp(n.y + dy * h, h / 2 + 4, H - h / 2 - 4), cost = Math.hypot(x - n.x, y - n.y);
@@ -257,6 +261,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
       });
       put.forEach((p) => { g.strokeText(p.t, p.x, p.y); g.fillStyle = p.color; g.fillText(p.t, p.x, p.y); });
     };
+    if (west) { label('눈썰매', SNOWY.hill.x, SNOWY.hill.z, '#2F6FB0'); label('얼음낚시', SNOWY.pond.x, SNOWY.pond.z, '#2F6FB0'); label('눈사람 마당', SNOWY.yard.x, SNOWY.yard.z - 2, '#2F6FB0'); label('모닥불', SNOWY.fire.x, SNOWY.fire.z, '#B33429'); } else label(isOpen('winter') ? '겨울 섬' : siteOf('winter') ? '다리 공사 중' : '눈 덮인 섬', -42, 7.6, '#2F6FB0', 2);
     label('과수원', -26, 6, '#5B4636', 3); label('치즈네 숲', -13, -20, '#5B4636', 3); label('연못', POND.x, POND.z, '#5B4636', 2); label('상점', PLACE.shop.x, PLACE.shop.z, '#B33429'); if (bridgeBuilt()) label('풍차', PLACE.mill.x, PLACE.mill.z, '#B33429'); label('사무소', PLACE.office.x, PLACE.office.z, '#B33429'); label('광장', 0, 4, '#5B4636', 2); label('거북이', -26, 20, '#2F6FB0'); houses().forEach((h) => label(h.o === me.id ? '우리 집' : h.n, h.x, h.z + 3, h.o === me.id ? '#B33429' : '#5B4636', 0)); sites.forEach((s) => label(TOWN[s.data.f].name, s.x, s.z + 3.4, '#2F6FB0')); label(bridgeBuilt() ? '다리' : '공사 중', PLACE.bridge.x, 3, '#5B4636', 2); bridges().forEach((t) => label(spanDone(t) ? BRIDGES[t.data.f].name : '공사 중', t.x, t.z, '#2F6FB0', 2)); label('꽃들판', 29, -2, '#5B4636', 3); { const d = artDay(clockNow()); label(d.open ? '그림 장수' : d.left === 3 ? '순무 장수' : '장터', MARKET.x, MARKET.z, '#8E4F9E'); } label('바닷가', -20, 21.6, '#5B4636', 4); label('비행기', 5.6, 28); write();
     friends().filter((p) => !p.room).forEach((p) => { g.beginPath(); g.arc(X(p.x), Z(p.z), 12, 0, 7); g.fillStyle = '#3D8FD6'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 6; g.stroke(); g.fill(); });
     const at = where(); g.beginPath(); g.arc(X(at.x), Z(at.z), 15, 0, 7); g.fillStyle = '#E8483C'; g.strokeStyle = '#FFFDF6'; g.lineWidth = 7; g.stroke(); g.fill();
@@ -281,7 +286,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   /* 모으는 중인 것, 지을 수 있는 것, 아직 못 짓는 것, 다 지은 것 차례 */
   const orderOf = (f) => (isOpen(f) ? 3 : siteOf(f) ? 0 : canFound(f) ? 1 : 2);
   function buildings() {
-    return el('div', 'shop-list', Object.entries(TOWN).sort(([a], [b]) => orderOf(a) - orderOf(b)).map(([f, t]) => {
+    return el('div', 'shop-list', HALLS.map((f) => [f, TOWN[f]]).sort(([a], [b]) => orderOf(a) - orderOf(b)).map(([f, t]) => {
       const site = siteOf(f), open = isOpen(f), body = el('div', '', el('b', '', t.name, !open && t.later && !save.met[`plan:${f}`] ? el('small', 'first', '새 설계도') : null), el('p', '', t.note));
       if (!open && site) body.append(bar(site.data.paid, t.cost)); else if (!open && canFound(f)) body.append(price(t.cost)); else if (!open) body.append(el('p', 'hint', `섬 별점이 ${t.stars}개가 되면 지을 수 있어요.`));
       return el('div', `good${open ? ' has' : ''}`, icon(f, 60), body, open ? el('span', 'done-tag', '문 열었어요') : btn('설계도 보기', canFound(f) || site ? 'green' : 'plain', () => unfold(f)));
@@ -289,13 +294,18 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   }
   function blueprint(f, said) {
     const t = TOWN[f], site = siteOf(f), open = isOpen(f), can = canFound(f); if (!save.met[`plan:${f}`]) { save.met[`plan:${f}`] = 1; touch(); }
-    show(...head(t.name, (!open && said) || (open ? '다 같이 지은 건물이에요. 지금 바로 들어갈 수 있어요!' : site ? `${site.n}님이 자리를 정했어요. 이제 다 같이 솔방울을 모아요!` : can ? '아직 자리를 정하지 않았어요. 어디에 지을까요?' : `섬 별점이 ${t.stars}개가 되면 지을 수 있어요.`)),
-      el('div', 'plan', el('figure', '', photo(`plan:${f}`, 220)), el('div', '', el('b', '', '문을 열면'), el('ul', '', t.does.map((q) => el('li', '', q))), open ? null : el('p', 'cost', price(t.cost), '개를 모으면 완성!'))),
-      open ? null : site ? el('div', 'plan-do', bar(site.data.paid, t.cost), purse(), giveBtns(t.cost - site.data.paid, (n) => onGive(site, n), t.steps)) : can ? el('div', 'plan-do', btn('지을 자리 고르러 가기', 'green', () => { close(); onSite(f); }), el('p', 'hint', '자리만 정하는 데는 솔방울이 들지 않아요. 자리를 정한 친구는 꾸미기에서 다시 옮길 수 있어요.')) : null,
+    show(...head(t.name, (!open && said) || (t.fixed ? (open ? '다 같이 놓은 다리예요. 섬 왼쪽 바닷가에서 건너가요!' : site ? `${site.n}님이 공사를 시작했어요. 다 같이 솔방울을 모아요!` : '놓을 자리는 정해져 있어요. 바로 공사를 시작할까요?') : open ? '다 같이 지은 건물이에요. 지금 바로 들어갈 수 있어요!' : site ? `${site.n}님이 자리를 정했어요. 이제 다 같이 솔방울을 모아요!` : can ? '아직 자리를 정하지 않았어요. 어디에 지을까요?' : `섬 별점이 ${t.stars}개가 되면 지을 수 있어요.`)),
+      el('div', 'plan', el('figure', '', photo(`plan:${f}`, 220)), el('div', '', el('b', '', t.fixed ? '건너가면' : '문을 열면'), el('ul', '', t.does.map((q) => el('li', '', q))), open ? null : el('p', 'cost', price(t.cost), '개를 모으면 완성!'))),
+      open ? null : site ? el('div', 'plan-do', bar(site.data.paid, t.cost), purse(), giveBtns(t.cost - site.data.paid, (n) => onGive(site, n), t.steps)) : can && t.fixed ? el('div', 'plan-do', btn('공사 시작하기', 'green', async () => { if (working) return; working = true; letter.classList.add('waiting'); const r = await foundFixed(f); working = false; letter.classList.remove('waiting'); if (r === 'ok') { audio.fanfare(); onFound(f); } else audio.nibble(); if (page === 'town') town(r === 'ok' ? '공사를 시작했어요! 섬 왼쪽 바닷가에 팻말이 섰어요.' : r); }), el('p', 'hint', '섬 왼쪽 바닷가에 놓여요. 공사를 시작하는 데는 솔방울이 들지 않아요.')) : can ? el('div', 'plan-do', btn('지을 자리 고르러 가기', 'green', () => { close(); onSite(f); }), el('p', 'hint', '자리만 정하는 데는 솔방울이 들지 않아요. 자리를 정한 친구는 꾸미기에서 다시 옮길 수 있어요.')) : null,
       el('div', 'foot', btn('다른 설계도 보기', 'plain', () => unfold(null))));
   }
   function crossings() {
-    return el('div', '', el('div', 'shop-list', el('div', `good${bridgeBuilt() ? ' has' : ''}`, icon('path1', 60), (() => { const b = el('div', '', el('b', '', '동쪽 다리'), el('p', '', '체리와 코스모스가 피는 꽃들판으로 건너가요.')); if (!bridgeBuilt()) b.append(bar(world.bridge, BRIDGE_COST), giveBtns(BRIDGE_COST - world.bridge, (n) => onGive(null, n))); return b; })(), bridgeBuilt() ? el('span', 'done-tag', '놓였어요') : null)), spans());
+    return el('div', '', el('div', 'shop-list', el('div', `good${bridgeBuilt() ? ' has' : ''}`, icon('path1', 60), (() => { const b = el('div', '', el('b', '', '동쪽 다리'), el('p', '', '체리와 코스모스가 피는 꽃들판으로 건너가요.')); if (!bridgeBuilt()) b.append(bar(world.bridge, BRIDGE_COST), giveBtns(BRIDGE_COST - world.bridge, (n) => onGive(null, n))); return b; })(), bridgeBuilt() ? el('span', 'done-tag', '놓였어요') : null), westCard()), spans());
+  }
+  /* 겨울 섬 다리 */
+  function westCard() {
+    const t = TOWN.winter, site = siteOf('winter'), open = isOpen('winter'), b = el('div', '', el('b', '', t.name, !open && !save.met['plan:winter'] ? el('small', 'first', '새 설계도') : null), el('p', '', t.note)); if (!open) b.append(site ? bar(site.data.paid, t.cost) : price(t.cost));
+    return el('div', `good${open ? ' has' : ''}`, icon('winter', 60), b, open ? el('span', 'done-tag', '놓였어요') : btn('설계도 보기', 'green', () => unfold('winter')));
   }
   /* 다리 놓기 사업: 강에 다리를 더 놓아요. 아주 비싸서 여럿이 모아요 */
   let spanOk = false;

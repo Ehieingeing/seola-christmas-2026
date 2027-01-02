@@ -12,7 +12,7 @@ import { save, stockOf } from './save.js';
 
 const won = (n) => n.toLocaleString('ko-KR');
 /* 데려다줄 수 있는 곳의 이름 (자리는 game.js의 guide) */
-export const PLACES = { river: '강가', pond: '연못', sea: '남쪽 바닷가', deep: '서쪽 끝 바닷가', reef: '산호 바닷가', beach: '바닷가', forest: '숲', meadow: '들판', bug: '풀밭', flake: '들판', east: '꽃들판', rock: '바위', fruit: '과일나무', pine: '소나무', field: '내 밭', shop: '곰실 상점', office: '마을사무소', mill: '풍차 방앗간', market: '장터', dock: '비행기', turtle: '거북이가 있는 바닷가', museum: '박물관', aquarium: '수족관', observatory: '천문대', ranch: '햇살 목장' };
+export const PLACES = { river: '강가', pond: '연못', sea: '남쪽 바닷가', deep: '서쪽 끝 바닷가', reef: '산호 바닷가', beach: '바닷가', forest: '숲', meadow: '들판', bug: '풀밭', flake: '들판', east: '꽃들판', rock: '바위', fruit: '과일나무', pine: '소나무', field: '내 밭', shop: '곰실 상점', office: '마을사무소', mill: '풍차 방앗간', market: '장터', dock: '비행기', turtle: '거북이가 있는 바닷가', museum: '박물관', aquarium: '수족관', observatory: '천문대', ranch: '햇살 목장', winter: '겨울 섬' };
 /* 첫소리 힌트: 잉어 → ㅇㅇ */
 const FIRST = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 export const initials = (name) => [...name].map((c) => { const n = c.charCodeAt(0) - 0xAC00; return n >= 0 && n < 11172 ? FIRST[Math.floor(n / 588)] : c; }).join('');

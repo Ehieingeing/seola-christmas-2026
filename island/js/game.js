@@ -19,7 +19,7 @@ import { MOVE } from './lux.js';
 import { SEATS, EATS, USES, TREATS } from './plays.js';
 import { pose, startPose, endPose, slip, pickSeat, seatWire, serve, eating } from './pose.js';
 import { WATER, takeOff, followPlane, openCurtain, liftCurtain, landingRoute, flyAlong, spray } from '../../js/travel.js';
-import { HOME, newPlan, homeItems, MIXED, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HELLO, today } from './data.js';
+import { HOME, newPlan, homeItems, MIXED, ISLAND, EVENT_ISLAND, ITEMS, BIRDS, SONGS, PLAYERS, SETS, CATCH, WATERS, WILD, RARITY, WINGS, DINOS, BAG, FLOWERS, DIG_FOSSIL, MINERALS, FINDS, bonesOf, REGROW, BRIDGE_COST, BRIDGES, GOALS, RESIDENTS, KEEPERS, MOVE_IN, MOVE_IN_LATE, MEAL, TEA, SPA, TOWN, HALLS, HELLO, today } from './data.js';
 import { save, slots, touch, flush, addItem, roomFor, roomForAll, countOf, spend } from './save.js';
 import { openCharacter, whenMoved, peek, firstVisit, push, cloud } from './sync.js';
 import { packPlan, readPlan, world, watchWorld, loadWorld, whoAmI, connect, myHouse, siteOf, isOpen, bridgeBuilt, giveBridge, giveSite, fundBridge, spanDone, spansReady, edit, setHome, me, live, cropOf, growth, sprinkle } from './net.js';
@@ -67,6 +67,15 @@ import { createPanels, won, josa, ago } from './panels.js';
 import { share, loadShare, watchShare, flushShare } from './share.js';
 import { createGuestRoom } from './guestroom.js';
 import { createHunt } from './hunt.js';
+import { createWinter, inWest, WEST, foxArt, snowFace } from './winter.js';
+import { moleArt } from './turnipart.js';
+import { weaselArt } from './artstall.js';
+import { createAloft } from './aloft.js';
+import { createSled } from './sled.js';
+import { createIceFish } from './icefish.js';
+import { createNews, sightOf } from './news.js';
+import { createTearoom } from './tearoom.js';
+import { createCorners } from './corners.js';
 import { createBlossom } from './blossom.js';
 import { buildIsland, walkable, firm, groundY, onSand, PLACE, DOORS, POND, SAND, riverX, riverHalf, inside, terrain, state as ground } from './land.js';
 
@@ -200,7 +209,7 @@ async function start() {
   let social = null;
   /* 온 섬에 하나뿐인 명품 (limited.js) */
   const limited = createLimited({ coins, got(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }; s.n++; touch(); note(id, `${ITEMS[id].name}의 주인이 됐어요!`); drawGoal(); } });
-  const panels = createPanels({ onClaim: limited.claim, onGuide: guide, onEat: (id, text) => snack(id, text), audio, tip, where: here, onMove: startMove, onSite: startSite, onSpan: startSpan, onGive: giveTo, onRescue: rescue, onDecor: (tab) => interior(tab), onAnnex: (p) => goRoom(`home:${me.id}:${p}`, null, (r) => ({ x: 0, z: r.d / 2 - 2 })), onFace: () => exterior(), onShift: shiftBox, hunt: () => hunt, faceOf: (id, size) => book.face(id, size), onBuild: placeItem, onSpots: spotsFor, treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
+  const panels = createPanels({ onClaim: limited.claim, onGuide: guide, onEat: (id, text) => snack(id, text), audio, tip, where: here, onMove: startMove, onSite: startSite, onSpan: startSpan, onFound() { player.hop(1, true); }, onGive: giveTo, onRescue: rescue, onDecor: (tab) => interior(tab), onAnnex: (p) => goRoom(`home:${me.id}:${p}`, null, (r) => ({ x: 0, z: r.d / 2 - 2 })), onFace: () => exterior(), onNews: () => news.open(), onShift: shiftBox, hunt: () => hunt, faceOf: (id, size) => book.face(id, size), onBuild: placeItem, onSpots: spotsFor, treesOf: () => town.trees, onCoins: coins, onGoal: goalStep,
     onLook() { if (social) social.refresh(); },
     onStamp() { tidyRoom(); if (social) social.refresh(); }, onGoEra: goEra, onGoRelics: goRelics,
     onParty() { player.hop(1, true); bits.burst([pos.x, 2.4, pos.z], 70, CONFETTI, { speed: 3.8, life: 1.8 }); },
@@ -227,6 +236,7 @@ async function start() {
     if (key === 'fruit' || key === 'pine') { const list = town.trees.filter((t) => t.grown >= 1 && (key === 'pine') === (t.kind === 'pine') && (bridgeBuilt() || t.x < riverX(t.z))); return front(nearest(list.filter((t) => !((save.next[t.id] || 0) > now()))) || nearest(list), 1.3); }
     if (key === 'field') { const mine = [...world.things.values()].filter((t) => t.k === 'field' && t.o === me.id), ripe = mine.filter((t) => { const c = cropOf(t.data); return c && c.ripe; }); return front(nearest(ripe) || nearest(mine), .9); }
     if (DOORS[key]) return { x: DOORS[key].x, z: DOORS[key].z + .6 };
+    if (key === 'winter') return winter.open ? { x: winter.span.l - 1.4, z: winter.span.z } : { x: winter.span.r + 1, z: winter.span.z };
     if (TOWN[key]) { const s = siteOf(key); return s && front(s, TOWN[key].d / 2 + .3); }
     return { mill: { x: PLACE.mill.x, z: PLACE.mill.z + 2.9 }, market: { x: MARKET.x, z: MARKET.z + 2.1 }, dock: { x: PLACE.dock.x + .6, z: PLACE.dock.z - .4 }, turtle: { x: SHORE.x + 1.5, z: SHORE.z } }[key] || null;
   }
@@ -284,6 +294,8 @@ async function start() {
   } });
   /* 구름 낀 밤에는 폭죽으로 하늘을 열어요 (skyfire.js) */
   const skyfire = createSkyfire({ audio, bits, coins, tip, talk, scene_, pos, look: (cover) => gaze.open(signsUp(air), !!meteors(), cover), outside: () => !room && mode === 'play' && !leaving && !inSea(), quiet: () => mode === 'play' && !busy && !panels.open && !inSea(), weather() { air.at = 0; weather(); } }), lookUp = skyfire.lookUp;
+  const playing = (on) => { busy = on; if (on) release(); else canvasEl.focus({ preventScroll: true }); };
+  const sled = createSled({ renderer, art: () => art[save.who], audio, coins, gain, panels, tip, dark: () => moodName === 'dusk', still: reduceMotion, few: touchDevice, onOn: playing }), icefish = createIceFish({ audio, coins, gain, note, panels, tip, onOn: playing });
   const mill = createMill({ played: () => tally('mill'), audio, coins, gain, panels, tip, onOn(on) { busy = on; if (on) release(); else canvasEl.focus({ preventScroll: true }); } });
 
   /* ---------- 주말 대회 (contest.js) ---------- */
@@ -594,20 +606,34 @@ async function start() {
   /* 명품 타기 (lux.js의 seat). 폴짝 올라타서 한 바퀴 돌고, 타기 전 자리에 내려요. 점프를 누르면 먼저 내려요 */
   let ride = null;
   const RIDE_TUNE = 'C5:1 E5:1 G5:1 C6:1 G5:1 E5:1 D5:1 F5:1 A5:1 G5:3 C5:1 E5:1 G5:1 A5:1 G5:1 F5:1 E5:1 D5:1 E5:1 C5:3';
+  /* 열기구 (aloft.js): 섬 전체가 화면에 들어올 때까지 올라가요 */
+  const aloft = createAloft({ box: () => (winter.open ? { l: -87, r: 41, n: -33, s: 33 } : { l: -42, r: 41, n: -33, s: 33 }) }), airAt = new THREE.Vector3(), airFrom = new THREE.Vector3();
+  function panoOn(dt) {
+    const r = ride, { q, m } = r, on = smooth(r.t / .6); r.t += dt; if (r.t > .6 && !r.rose) { r.rose = true; aloft.start(); document.body.classList.add('aloft'); setTimeout(() => { if (ride === r) tip(touchDevice ? '끌면 둘러보고, 두 손가락을 벌리면 가까이 보여요' : '끌면 둘러보고, 마우스 바퀴를 굴리면 가까이 보여요', 5200); }, 5200); }
+    if (r.rose && !aloft.falling && r.t > m.sec) aloft.down(); if (r.rose && aloft.falling && !aloft.on) { endRide(ITEMS[q.i].use[1]); return; }
+    airFrom.set(q.x, q.y, q.z); aloft.spot(eye, airFrom, airAt); town.lift.y = airAt.y - q.y; town.lift.far = { x: airAt.x - q.x, z: airAt.z - q.z, rx: aloft.tilt, q: aloft.q };
+    const bob = Math.sin(clock * .9) * .07, y = .26 + .04, z = .1, a = aloft.tilt, sy = airAt.y + .24 + bob + y * Math.cos(a) - z * Math.sin(a), sz = airAt.z + y * Math.sin(a) + z * Math.cos(a);
+    player.update(dt, 0, 0, clock); player.root.position.set(r.from.x + (airAt.x - r.from.x) * on, r.from.y + (sy - r.from.y) * on + Math.sin(on * Math.PI) * 1.1 * (r.rose ? 0 : 1), r.from.z + (sz - r.from.z) * on); player.root.rotation.x = a; player.root.scale.setScalar(1 + (m.size - 1) * on); if (player.ghost) player.ghost.visible = false;
+  }
   function useLux(q) {
     const m = MOVE[q.i]; if (!m || !m.seat) { playWith({ use: q.i, x: q.x, z: q.z, y: q.y, ry: q.ry }); return; } if (posing) standUp(true);
     if (busy || !player) return; busy = true; release(); ride = { q, m, t: 0, up: 0, no: m.pick ? m.pick(clock) : 0, from: { x: pos.x, y: footY, z: pos.z } }; focusOn = { x: q.x, z: q.z, up: 0, far: true };
     audio.pop(); audio.melody(RIDE_TUNE, .24, 'triangle', .16); actLabel('내리기'); near = null; drawPrompt(); town.lift.id = q.id; town.lift.y = 0;
   }
+  /* 풍차 날개 타기: 발판에서 기다리면 제일 가까운 날개 끝에 매달려 한 바퀴 돌아요 */
+  const WING = 1.95, wingAt = (t, n) => { const a = -t * .6 + n * Math.PI / 2; return [Math.cos(a) * WING, 3.75 + Math.sin(a) * WING - .9, .5]; };
+  function windRide() { if (busy || !player) return; if (!save.met.wing) { save.met.wing = 1; touch(); } useSeat({ i: 'minimill', id: null, x: PLACE.mill.x, z: PLACE.mill.z + 1.8, y: 0, ry: 0, say: any(['슝~! 섬이 통째로 빙글 돌았어요', '꼭대기에서 바다가 보였어요!', '날개가 간질간질 웃은 것 같아요']) }, { sec: 10.6, size: .62, view: .9, pick: (t) => [0, 1, 2, 3].sort((a, b) => wingAt(t + .6, a)[1] - wingAt(t + .6, b)[1])[0], seat: (t, up, n) => wingAt(t, n) }); }
+  function useSeat(q, m) { if (posing) standUp(true); busy = true; release(); ride = { q, m, t: 0, up: 0, no: m.pick(clock), from: { x: pos.x, y: footY, z: pos.z } }; focusOn = { x: q.x, z: q.z, up: 0, far: true }; audio.pop(); audio.melody(RIDE_TUNE, .24, 'triangle', .16); actLabel('내리기'); near = null; drawPrompt(); }
   function rideOn(dt) {
+    if (ride.m.pano) { panoOn(dt); return; }      /* 섬 전체 둘러보기 */
     const r = ride, { q, m } = r, IN = .6, OUT = .7; r.t += dt;
     const live_ = clamp(r.t / IN, 0, 1), left = clamp((m.sec + IN - r.t) / OUT, 0, 1), on = smooth(Math.min(live_, left)); if (m.lift) { const g = clamp((r.t - IN) / m.sec, 0, 1); r.up = m.lift * Math.pow(Math.sin(g * Math.PI), .8); town.lift.y = r.up; }
     const [lx, ly, lz] = m.seat(clock, r.up, r.no), c = Math.cos(q.ry), s = Math.sin(q.ry), sx = q.x + lx * c + lz * s, sy = q.y + ly, sz = q.z - lx * s + lz * c, arc = Math.sin(on * Math.PI) * 1.1;
     player.update(dt, 0, 0, clock); player.root.position.set(r.from.x + (sx - r.from.x) * on, r.from.y + (sy - r.from.y) * on + arc, r.from.z + (sz - r.from.z) * on); player.root.scale.setScalar(1 + (m.size - 1) * on); focusOn.up = Math.max(0, sy - 1) * on * (m.view || .75);
-    if (r.t >= m.sec + IN) endRide(ITEMS[q.i].use[1]);
+    if (r.t >= m.sec + IN) endRide(q.say || ITEMS[q.i].use[1]);
   }
   function endRide(text) {
-    const r = ride; ride = null; busy = false; focusOn = null; town.lift.id = null; town.lift.y = 0; actLabel(null); player.root.scale.setScalar(1); player.root.position.set(r.from.x, r.from.y, r.from.z);
+    const r = ride; if (r.m.pano) { aloft.stop(); player.root.rotation.x = 0; town.lift.far = null; document.body.classList.remove('aloft'); viewDirty = true; viewX = 999; } ride = null; busy = false; focusOn = null; town.lift.id = null; town.lift.y = 0; actLabel(null); player.root.scale.setScalar(1); player.root.position.set(r.from.x, r.from.y, r.from.z);
     player.hop(.7, true); audio.pick(); if (text) { bits.burst([r.from.x, 1.6, r.from.z], 30, CONFETTI, { speed: 2.4 }); tip(text, 3200); }
   }
 
@@ -618,7 +644,7 @@ async function start() {
   /* 우리 집 어항: 주인은 물고기를 고르고, 놀러 온 친구는 바로 구경해요 */
   function aquaSpot(q) { if (room.homeOwner === me.id) { audio.splash(); panels.show('tankfish', { part: room.part, q }); return; } if (readTank(q[0], q[5]).fish.length) peer(q); else if (q[0] === 'fishbowl') playWith({ use: 'fishbowl', x: q[1], z: q[2], y: 0 }); else { audio.nibble(); tip('아직 비어 있는 수조예요. 어떤 친구가 이사 올까요?'); } }
   function roomSpot(s) {
-    if (s.box) { openBox(); return; } if (s.aqua) { aquaSpot(s.aqua); return; } if (s.bloom) { pluck(s); return; }
+    if (s.corner) { corners.run(s); return; } if (s.box) { openBox(); return; } if (s.aqua) { aquaSpot(s.aqua); return; } if (s.bloom) { pluck(s); return; }
     if (s.glow) { room.dark = !room.dark; audio.pop(); player.hop(.25); tidyRoom(); tip(room.dark ? '불을 껐더니 숨은 그림이 빛나요!' : '다시 환해졌어요', 3000); return; }
     if (s.exit) { leaveRoom(); return; } if (s.to) { goRoom(s.to, null, true); return; } if (s.use) { playWith(s); return; }
     if (s === room.board) { panels.show('town', { tab: 'build' }); return; } if (s.aisle) { panels.show('buy', s.aisle); return; }
@@ -676,11 +702,27 @@ async function start() {
 
   /* ---------- 섬 친구 친해지기 · 칭호 (notebook.js) ---------- */
   const plaques = createHonors({ panels, audio, bits, tip, pos, player: () => player });
-  const book = createNotebook({ todo: () => todo, panels, audio, bits, note, tip, talk, faces: () => guestArt, nameOf: (id) => VILLAGERS[id].name, player: () => player, onLook: () => { if (social) social.refresh(); },
+  /* 수첩에만 얼굴이 나오는 친구들 (밖에서 만나는 장수와 북극여우) */
+  const extraArt = {}; const faceOfAll = () => { if (!extraArt.fox) Object.assign(extraArt, { mole: moleArt(), weasel: weaselArt(), fox: foxArt(), snowman: snowFace() }); return { ...guestArt, ...extraArt }; };
+  const book = createNotebook({ todo: () => todo, panels, audio, bits, note, tip, talk, faces: faceOfAll, nameOf: (id) => VILLAGERS[id].name, player: () => player, onLook: () => { if (social) social.refresh(); },
     spotOf: (id) => { const n = npcs[id] || keepers[id], s = n && n.spot; return s ? { x: s.x, z: s.z, hop: (h) => n.hop(h) } : null; }, meet: (id, fn) => { const s = (npcs[id] || keepers[id]).spot; return scene_({ x: (s.x + pos.x) / 2, z: (s.z + pos.z) / 2 }, fn); } });
   /* 수첩과 주민 방에서 하는 일은 어느 친구에게나 같아요 */
   const present = (id) => [...(book.canGift(id) ? [['pal', '선물하기']] : []), ...(id !== 'squirrel' && guestroom.can(id) ? [['room', save.met[`gi:${id}`] ? '방 마저 꾸며 줄게' : '방 꾸며 줄까?']] : [])];
   const extra = (pick, id) => { if (pick === 'pal') book.gift(id); if (pick === 'room') setTimeout(() => guestroom.visit(id), 90); };
+
+  /* 신문·찻집 일손·건물마다 하나씩 더 있는 즐길 거리 */
+  const news = createNews({ panels, audio, coins, gain, note, face: (id, s) => book.face(id, s), photo: newsPhoto }), tearoom = createTearoom({ panels, audio, coins, gain, note, face: (id, s) => book.face(id, s) });
+  const corners = createCorners({ panels, audio, bits, tip, note, coins, gain, snack, face: (id, s) => book.face(id, s), pos, hop: (h) => player.hop(h), still: reduceMotion, confetti: CONFETTI, news, tearoom }); corners.onBath(() => tidyRoom());
+  /* 신문 사진: 섬의 한 곳을 비스듬히 내려다보고 찍어요 */
+  const shots = new Map();
+  function newsPhoto(w) {
+    if (shots.has(w)) return shots.get(w); const places = [['박물관', 'museum'], ['수족관', 'aquarium'], ['솔방울 찻집', 'cafe'], ['별빛 천문대', 'observatory'], ['햇살 목장', 'ranch']].filter(([, f]) => isOpen(f)).map(([n, f]) => { const s = siteOf(f); return [n, s.x, s.z + .5, 2.2]; }), at = sightOf(w, [['풍차 언덕', PLACE.mill.x, PLACE.mill.z + 1, 2.6], ['바닷가 선착장', PLACE.plane.x, PLACE.plane.z - 4, 1.4], ...places]);
+    const W = 560, H = 336, r = renderer.getPixelRatio(), cam = new THREE.PerspectiveCamera(36, W / H, .5, 220), out = document.createElement('canvas'), lit = player && player.root.visible; out.width = W; out.height = H; cam.position.set(at.x + 2.6, at.y + 4.4, at.z + 12.5); cam.lookAt(at.x, at.y - .5, at.z - .6); cam.updateMatrixWorld();
+    const v = { x: at.x, half: 34, near: at.z + 15, far: at.z - 64 }, see = SEE.w, q = Math.min(1, innerWidth / W, innerHeight / H); SEE.w = 0; land.flocks.forEach((f) => f.update(v)); town.frame(0, v, clock); if (room && player) player.root.visible = false;
+    renderer.setViewport(0, 0, W * q, H * q); renderer.setScissor(0, 0, W * q, H * q); renderer.setScissorTest(true); renderer.render(scene, cam); const g = out.getContext('2d'); g.filter = 'saturate(.82) contrast(1.04)'; g.drawImage(renderer.domElement, 0, renderer.domElement.height - H * q * r, W * q * r, H * q * r, 0, 0, W, H); g.filter = 'none';
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); SEE.w = see; if (player) player.root.visible = lit; viewDirty = true;
+    const shot = { canvas: out, text: `이 주의 풍경: ${at.name}` }; shots.set(w, shot); return shot;
+  }
 
   const HELPERS = ['squirrel', 'bear', 'turtle', 'turtle2', 'hedgehog', 'owl', 'capybara', 'beaver', 'rooster'];
   async function talkTo(id) {
@@ -694,7 +736,7 @@ async function start() {
         if (id === 'sheep') goalStep('sheep');
       }
       if (id === 'rooster') {
-        const pick = await talk.say(id, [first ? '자, 첫 동물을 골라 볼까?' : '꼬끼오! 어서 와! 다들 기다리고 있었어!'], [...(ranch.count ? [['care', '동물 돌볼래']] : []), ...(ranch.count < 3 ? [['new', ranch.count ? '새 동물 데려올래' : '골라 볼래']] : []), ...(!ranch.count && ranch.pals ? [['care', '친구네 동물 볼래']] : []), ['chat', '얘기하자'], ['bye', '다음에']]); if (pick === 'care') ranch.open(); if (pick === 'new') ranch.open({ pick: 1 }); if (pick === 'chat') await talk.say(id, chatOf(id)); return;
+        const pick = await talk.say(id, [first ? '자, 첫 동물을 골라 볼까?' : '꼬끼오! 어서 와! 다들 기다리고 있었어!'], [...(ranch.count ? [['care', '동물 돌볼래']] : []), ...(ranch.count < 3 ? [['new', ranch.count ? '새 동물 데려올래' : '골라 볼래']] : []), ...(!ranch.count && ranch.pals ? [['care', '친구네 동물 볼래']] : []), ['news', '신문 볼래'], ['chat', '얘기하자'], ['bye', '다음에']]); if (pick === 'news') setTimeout(() => news.open(), 80); if (pick === 'care') ranch.open(); if (pick === 'new') ranch.open({ pick: 1 }); if (pick === 'chat') await talk.say(id, chatOf(id)); return;
       }
       if (await book.greet(id)) return;
       if (id === 'penguin' && !save.rod) { save.rod = 1; touch(); audio.fanfare(); player.hop(.9, true); note('rod', '낚싯대를 받았어요!'); goalStep('rod'); return; }
@@ -716,7 +758,7 @@ async function start() {
         const fresh = id === 'turtle' ? gallery.pending().length : 0, pick = await talk.say(id, [first ? '자, 무엇을 할까?' : fresh ? '오호, 그림을 들고 왔구먼! 어디 한번 볼까?' : id === 'turtle' ? '어서 오게나. 천천히 둘러보게.' : '왔구나! 물고기들도 반가워해.'], [...(fresh ? [['art', `그림 감정해 주세요 (${fresh}점)`]] : []), ['give', '기증할래요'], ...(id === 'turtle2' ? [['trim', '수조 꾸미기']] : []), ...present(id), ['chat', '얘기하자'], ['bye', '둘러볼게요']]); if (pick === 'art') await gallery.appraise(); if (pick === 'give') panels.show('donate', r.room); if (pick === 'trim') panels.show('trims', {}); extra(pick, id); if (pick === 'chat') await talk.say(id, chatOf(id)); return;
       }
       if (id === 'hedgehog') {
-        const pick = await talk.say(id, [`...솔방울 차 한 잔에 ${TEA.price}개야.`], [['tea', '차 주세요'], ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]); extra(pick, id); if (pick === 'chat') await talk.say(id, chatOf(id)); if (pick !== 'tea') return;
+        const pick = await talk.say(id, [`...솔방울 차 한 잔에 ${TEA.price}개야.`], [['tea', '차 주세요'], ...(tearoom.done() ? [] : [['help', '일손 도울래요']]), ...present(id), ['chat', '얘기하자'], ['bye', '다음에']]); extra(pick, id); if (pick === 'help') { setTimeout(() => tearoom.open(), 80); return; } if (pick === 'chat') await talk.say(id, chatOf(id)); if (pick !== 'tea') return;
         if (save.coins < TEA.price) { audio.nibble(); await talk.say(id, ['...솔방울이 모자라네. 다음에 외상 말고 와.']); return; }
         coins(-TEA.price); save.boost = Date.now() + TEA.sec * 1000; touch(); audio.fanfare(); player.hop(.8, true); bits.burst([pos.x, 2.3, pos.z], 20, ['#FFFDF6', PAPER.yellow], { speed: 2, life: 1.2 }); await talk.say(id, [`...호로록. ${TEA.sec / 60}분 동안 걸음이 빨라질 거야.`]); return;
       }
@@ -744,7 +786,11 @@ async function start() {
         next = await talk.say('squirrel', ['바로 텐트 자리를 골라 볼까요?'], [['house', '지금 고를래요'], ['bye', '둘러보고 올게요']]); if (next === 'bye') await talk.say('squirrel', ['왼쪽 아래 집 짓기 버튼을 누르면 언제든 텐트를 칠 수 있어요!']); return;
       }
       /* 새로 생긴 마을 사업은 캐릭터마다 한 번, 다른 말보다 먼저 알려 줘요 */
-      const news = Object.keys(TOWN).filter((f) => TOWN[f].later && !isOpen(f) && !save.met[`news:${f}`]);
+      /* 겨울 놀이터 소식 */
+      if (!isOpen('winter') && !save.met['news:winter']) {
+        save.met['news:winter'] = 1; touch(); n.hop(.9, true); audio.pick(); next = await talk.say('squirrel', ['콩콩! 엄청난 소식이에요!', '섬 왼쪽 바다 건너에 눈 덮인 섬이 하나 있는 거 아세요? 거기에 겨울 놀이터를 만들기로 했어요!', `다리만 놓으면 눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 할 수 있어요. ${ISLAND.coin} ${won(TOWN.winter.cost)}개를 다 같이 모아 볼까요?`], [['west', '설계도 볼래요'], ['later', '조금 이따가요']]); if (next === 'west') return;
+      }
+      const news = HALLS.filter((f) => TOWN[f].later && !isOpen(f) && !save.met[`news:${f}`]);
       if (news.length) {
         n.hop(.9, true); audio.pick(); const names = news.map((f) => TOWN[f].name).join(', ');
         next = await talk.say('squirrel', ['콩콩! 마침 잘 오셨어요. 새 소식이 있어요!', `새 마을 사업이 생겼어요! ${josa(names, '을', '를')} 지을 수 있게 됐어요.`, '자리를 정하고 다 같이 솔방울을 모으면 문을 열어요. 설계도를 같이 볼까요?'], [['town', '설계도 볼래요'], ['later', '조금 이따가요']]);
@@ -761,7 +807,7 @@ async function start() {
       next = await talk.say('squirrel', [f ? `어서 오세요! ${TOWN[f].name}에 ${ISLAND.coin}이 ${won(TOWN[f].cost - siteOf(f).data.paid)}개 더 필요해요. 무엇을 도와드릴까요?` : '어서 오세요! 무엇을 도와드릴까요?'], [...(myHouse() ? [] : [move]), ['town', '마을 사업 상담'], ['rooms', '주민 방 꾸며 주기'], ['errand', '오늘의 부탁'], ...(myHouse() ? [['home', '집과 방 늘리기'], move] : []), ...present('squirrel'), ['chat', '얘기하자'], ['bye', '다음에']]);
       if (next === 'pal') book.gift('squirrel'); if (next === 'chat') await talk.say('squirrel', chatOf('squirrel'));
     });
-    if (next === 'house') startMove(); if (next === 'home') panels.show('home'); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
+    if (next === 'west') panels.show('town', { tab: 'bridge', f: 'winter' }); if (next === 'house') startMove(); if (next === 'home') panels.show('home'); if (next === 'town') panels.show('town', { tab: 'build' }); if (next === 'errand') panels.show('errand'); if (next === 'rooms') guestroom.open();
   }
   /* 집 자리 고르기, 시설 자리 고르기: 밖으로 나가서 바로 시작해요 */
   const outdoors = (fn) => { panels.close(); if (!save.kit) { audio.nibble(); tip('먼저 다람에게 말을 걸어 입주 신고를 해 주세요'); return; } if (room) leaveRoom(fn); else fn(); };
@@ -795,10 +841,21 @@ async function start() {
     });
   }
   async function siteTalk(t) {
-    const f = TOWN[t.data.f]; if (t.data.paid >= f.cost) { goRoom(t.data.f); return; }
+    const f = TOWN[t.data.f]; if (f.fixed) { await westTalk(t, f); return; } if (t.data.paid >= f.cost) { goRoom(t.data.f); return; }
     await scene_({ x: t.x, z: t.z + 1 }, async () => {
       const left = f.cost - t.data.paid, give = Math.min(left, save.coins), lines = [`${josa(f.name, '이', '가')} 들어설 자리예요. ${f.note}`, `${ISLAND.coin} ${won(f.cost)}개 가운데 ${won(t.data.paid)}개를 모았어요.`]; if (!give) { await talk.say('공사장', [...lines, `${ISLAND.coin}을 모아서 다시 와 주세요!`]); return; }
       const pick = await talk.say('공사장', lines, [['all', `${won(give)}개 내기`], ...(f.steps || [100]).filter((n) => give >= n * 2).reverse().map((n) => [`n${n}`, `${won(n)}개만 내기`]), ['no', '다음에']]); if (pick === 'no') return; const n = pick === 'all' ? give : Number(pick.slice(1)); if (await giveTo(t, n) && !isOpen(t.data.f)) tip(`고마워요! 이제 ${won(left - n)}개 남았어요`);
+    });
+  }
+
+  /* 겨울 섬 다리 공사장과 이름판 */
+  async function westTalk(t, f) {
+    if (t.data.paid >= f.cost) { await scene_({ x: pos.x, z: t.z }, () => talk.say('겨울 섬 다리', [`다 같이 ${ISLAND.coin} ${won(f.cost)}개를 모아서 놓았어요.`, '건너가면 일 년 내내 눈이 오는 겨울 놀이터예요!'])); return; }
+    await scene_({ x: pos.x - 1, z: t.z - .5 }, async () => {
+      const left = f.cost - t.data.paid, give = Math.min(left, save.coins), lines = [`${f.name} 공사장이에요. ${f.note}`, `${ISLAND.coin} ${won(f.cost)}개 가운데 ${won(t.data.paid)}개를 모았어요.`]; if (!give) { await talk.say('다리 공사장', [...lines, `${ISLAND.coin}을 모아서 다시 와 주세요!`]); return; }
+      const pick = await talk.say('다리 공사장', lines, [...f.steps.filter((n) => n < give).map((n) => [String(n), `${won(n)}개 내기`]), ['all', give === left ? `남은 ${won(give)}개 다 내기` : `가진 ${won(give)}개 다 내기`], ['no', '다음에']]); if (pick === 'no') return;
+      const n = pick === 'all' ? give : Number(pick); if (!await giveTo(t, n)) return; if (!isOpen('winter')) { tip(`고마워요! 이제 ${won(left - n)}개 남았어요`); return; }
+      focusOn = { x: winter.span.r - 5, z: t.z + 1, far: true }; for (let i = 0; i < 5; i++) setTimeout(() => { audio.knock(); bits.burst([winter.span.r - 1 - i * 2.2, 1.2, t.z], 26, CONFETTI, { speed: 4, life: 1.8 }); }, 300 + i * 180); player.hop(1, true); await wait(1600); await talk.say('다리 공사장', ['짜잔! 겨울 섬 다리가 놓였어요!', '눈사람도 만들고, 눈썰매도 타고, 얼음낚시도 하러 가요!']);
     });
   }
 
@@ -1054,9 +1111,10 @@ async function start() {
     addItem(id); save.met.bloom = today(); touch(); audio.pick(); player.hop(.4); bits.burst([s.x, 1.2, s.z - .5], 22, ['#F9BFD1', '#FFE27A', '#FFFDF6'], { speed: 1.6, up: 1.4 }); note(id, ITEMS[id].name); tip(`화단에서 ${josa(ITEMS[id].name, '을', '를')} 꺾었어요! 내일 또 피어요`);
   }
   const worldChanged = () => {
+    if (winter.set(isOpen('winter')) && mode === 'play' && !room) viewDirty = true;
     const fresh = town.sync(); tidyRoom(); keepRooms(); if (!firstWorld) tuneIn(); settleAt = Math.min(settleAt, clock + .4);
     things.forEach((t) => { if (t.zone && town.covered(t.x, t.z)) { removeThing(t); took(t.zone); } });
-    if (!firstWorld) fresh.forEach((b) => { if (!room && Math.abs(b.x - pos.x) < 40) bits.burst([b.x, 2.2, b.z], 50, CONFETTI, { speed: 4.2, life: 1.8 }); if (b.t.k === 'bridge' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(BRIDGES[b.t.data.f].name, '이', '가')} 놓였어요!`, 5000), 1500); } if (b.t.k === 'site' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(TOWN[b.t.data.f].name, '이', '가')} 문을 열었어요!`, 5000), 1500); } });
+    if (!firstWorld) fresh.forEach((b) => { if (!room && Math.abs(b.x - pos.x) < 40) bits.burst([b.x, 2.2, b.z], 50, CONFETTI, { speed: 4.2, life: 1.8 }); if (b.t.k === 'bridge' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(`짜잔! ${josa(BRIDGES[b.t.data.f].name, '이', '가')} 놓였어요!`, 5000), 1500); } if (b.t.k === 'site' && b.size === 2 && b.pop) { audio.fanfare(); setTimeout(() => tip(TOWN[b.t.data.f].fixed ? '짜잔! 겨울 섬 다리가 놓였어요! 섬 왼쪽 바닷가에서 건너가 보세요' : `짜잔! ${josa(TOWN[b.t.data.f].name, '이', '가')} 문을 열었어요!`, 5000), 1500); } });
     if (bridgeBuilt() && !opening) { if (!land.bridge.on) { land.bridge.set(true); if (!firstWorld) { audio.fanfare(); tip('짜잔! 다 같이 모은 솔방울로 동쪽 다리가 놓였어요!'); } } if (!save.goals.bridge && save.goals.office) { if (firstWorld) { save.goals.bridge = 1; touch(); } else goalStep('bridge'); } }
     limited.settle(); limited.news().forEach((q, i) => setTimeout(() => tip(`소식! ${q.n}님이 온 섬에 하나뿐인 ${josa(ITEMS[q.id].name, '을', '를')} 샀어요!`, 5200), 900 + i * 5400));
     if (firstWorld) spansReady(); else blossom.look(); firstWorld = false; drawGoal(); panels.refresh(); build.redraw();
@@ -1074,7 +1132,7 @@ async function start() {
     const t = TRIM[id]; if (room && room.id.startsWith('aquarium')) tidyRoom(); player.hop(.9, true); bits.burst([pos.x, 2.4, pos.z], 50, CONFETTI, { speed: 2.8, life: 1.8 }); live.send('show', { w: save.who });
     tip(room && room.id === t.hall ? `${josa(t.name, '이', '가')} 완성됐어요! 물속을 보세요` : `${josa(t.name, '이', '가')} 완성됐어요! 수족관의 ${t.where}에서 볼 수 있어요`, 5600);
   } });
-  watchShare(() => { if (!player) return; trims.mend(); skyfire.sync(); if (room && (room.guest || room.id.startsWith('aquarium'))) { room.refresh(); guestroom.draw(); } panels.redraw('trims'); panels.redraw('guests'); if (panels.is('board')) panels.refresh(); ranch.gather(); shareNews(); });
+  watchShare(() => { if (!player) return; trims.mend(); skyfire.sync(); if (room && (room.guest || room.id.startsWith('aquarium'))) { room.refresh(); guestroom.draw(); } winter.men(); if (room && room.id === 'spa') room.refresh(); panels.redraw('trims'); panels.redraw('guests'); if (panels.is('board')) panels.refresh(); ranch.gather(); shareNews(); });
   const hunt = createHunt({ panels, audio, bits, tip, coins, pos, scene, groundY, player: () => player, shovel: () => !!save.kit, busy: () => busy || mode !== 'play' || build.on, outside: () => !room && !away && !riding, clearAt: (x, z) => firm(x, z) && !town.covered(x, z), canGive: panels.canGive,
     face: (who) => Object.assign(new Image(48, 48), { src: CAST[who].src, alt: '', className: 'face' }), got(id) { const s = save.seen[id] = save.seen[id] || { n: 0, max: 0 }, fresh = !s.n; s.n++; note(id, fresh ? `${ITEMS[id].name} 새로 발견!` : null); drawGoal(); }, talk: (x, z, [who, lines]) => scene_({ x, z }, () => talk.say(who, lines)) });
   const blossom = createBlossom({ audio, bits, tip, note, town, pos, player: () => player, ready: () => mode === 'play' && !busy && !room && !away && !build.on && !panels.open && !talk.open && world.mode !== 'offline' && clock - arrived > 6, pour: (t, n) => sprinkleOn(t, n) });
@@ -1094,8 +1152,11 @@ async function start() {
     const say = () => { if (panels.open || mode !== 'play' || talk.open) { setTimeout(say, 1500); return; } if (unread()) tip(list.length > 1 ? `우체통에 새 편지가 ${list.length}통 있어요!` : `${list[0].n}에게서 ${list[0].g ? '선물이 든 ' : ''}편지가 왔어요! 우체통을 열어 보세요`, 5000); }; setTimeout(say, first ? 5200 : 300);
   });
 
+  /* ---------- 겨울 놀이터 (winter.js): 섬 왼쪽, 겨울 섬 다리를 놓으면 갈 수 있어요 ---------- */
+  const winter = createWinter({ still: reduceMotion, scene, land, panels, audio, bits, tip: (...a) => tip(...a), note, talk: { say: (...a) => talk.say(...a), get open() { return talk.open; } }, scene_: (...a) => scene_(...a), pos, vel, cast, tween: (...a) => tween(...a), hop: (...a) => player.hop(...a), snack: (...a) => snack(...a), touchDevice, free: () => free(), confetti: CONFETTI, founded: () => !!siteOf('winter'),
+    onSled: () => sled.open(), onFish: () => icefish.open(), onPlan: () => { if (!save.kit) { tip('먼저 마을사무소의 다람에게 입주 신고를 해 주세요'); return; } panels.show('town', { tab: 'bridge', f: 'winter' }); } });
   const spots = [
-    { ...PLACE.plane, h: 3.2, r: 5, label: '비행기 타기', weak: true, run: planeTalk }, { x: SHORE.x + 1.5, z: SHORE.z, h: 2.9, r: 2.9, label: '별주부에게 말 걸기', run: turtleTalk },
+    ...winter.spots, { x: PLACE.mill.x - 1.55, z: PLACE.mill.z + 2.75, h: 2.3, r: 1.35, label: '풍차 날개 타기', run: windRide }, { ...PLACE.plane, h: 3.2, r: 5, label: '비행기 타기', weak: true, run: planeTalk }, { x: SHORE.x + 1.5, z: SHORE.z, h: 2.9, r: 2.9, label: '별주부에게 말 걸기', run: turtleTalk },
     { x: PLACE.bridge.x - 3.3, z: 3, h: 2.6, r: 2.6, label: '다리 공사 돕기', on: () => !bridgeBuilt(), run: bridgeTalk },
     { ...DOORS.shop, h: 2.7, r: 1.7, label: '곰실 상점 들어가기', run: () => goRoom('shop') }, { ...DOORS.office, h: 3.1, r: 1.9, label: '마을사무소 들어가기', run: () => goRoom('office') },
     { ...POST, h: 1.5, r: 1.25, label: '우체통 열기', run: () => panels.show('mail', {}) },
@@ -1130,7 +1191,7 @@ async function start() {
   }
   function act() {
     if (mode === 'fly') { skipFlight(); return; }
-    if (ride) { if (ride.t > .8) endRide(''); return; }
+    if (ride) { if (ride.m.pano && aloft.on) { if (!aloft.falling) { aloft.down(); actLabel('내려가는 중', true); } return; } if (ride.t > .8) endRide(''); return; }
     if (reel()) return;
     if (room && room.press) { room.press(); return; }
     if (talk.open) { talk.next(); return; }
@@ -1194,12 +1255,14 @@ async function start() {
     if (mode === 'fly') { skipFlight(); return; }
     if (e.pointerType === 'touch') {
       if (e.isPrimary) { touches.clear(); pinch = null; } touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touches.size === 2 && ride && aloft.on) { press = null; pinch = { d: spread(), z: aloft.near, sky: 1 }; return; }
       if (touches.size === 2 && (free() || build.on)) { build.cancel(); release(); pinch = { d: spread(), z: zoom }; zoomGoal = zoom; return; } if (touches.size > 1) return;
     }
     if (reel()) return;
     if (talk.open) { talk.next(); return; }
     if (build.on && !panels.open) { try { canvasEl.setPointerCapture(e.pointerId); } catch { /* 이미 떨어진 손가락 */ } if (e.button === 2) build.turn(); else build.down(e); return; }
     if (hold.on) { hold.close(); return; }
+    if (ride && aloft.on && !press) { try { canvasEl.setPointerCapture(e.pointerId); } catch { /* 이미 떨어진 손가락 */ } press = { id: e.pointerId, sky: 1, cx: e.clientX, cy: e.clientY }; return; }
     if (!free() || press) return;
     if (e.button === 2 && hold.openAt(e.clientX, e.clientY)) return;
     try { canvasEl.setPointerCapture(e.pointerId); } catch { /* 이미 떨어진 손가락 */ }
@@ -1209,6 +1272,7 @@ async function start() {
   });
   canvasEl.addEventListener('pointermove', (e) => {
     if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pinch.sky) { if (touches.size === 2) aloft.near = pinch.z * pinch.d / spread(); return; } if (press && press.sky) { if (e.pointerId === press.id) { aloft.pan(e.clientX - press.cx, e.clientY - press.cy, innerHeight); press.cx = e.clientX; press.cy = e.clientY; } return; }
     if (pinch) { if (touches.size === 2) zoomGoal = clamp(pinch.z * pinch.d / spread(), ZOOM.min, ZOOM.max); return; }
     if (build.on) { build.move(e); return; }
     if (!press || e.pointerId !== press.id) { if (free() && e.pointerType === 'mouse') canvasEl.style.cursor = spotAt(e.clientX, e.clientY) ? 'pointer' : ''; return; }
@@ -1219,12 +1283,12 @@ async function start() {
   const lift = (e) => {
     touches.delete(e.pointerId); if (pinch) { if (!touches.size) pinch = null; return; }
     if (build.on) { build.up(e); return; }
-    if (!press || e.pointerId !== press.id) return; hold.drop();
+    if (!press || e.pointerId !== press.id) return; if (press.sky) { press = null; return; } hold.drop();
     if (!press.moved && e.type === 'pointerup') { goal = aim(e); if (goal) spotMark.show(goal.x, goal.z, goal); }
     press = null; stick.on = false; stick.x = stick.y = 0; $('stick').classList.remove('on');
   };
   canvasEl.addEventListener('pointerup', lift); canvasEl.addEventListener('pointercancel', lift);
-  canvasEl.addEventListener('wheel', (e) => { e.preventDefault(); if (mode === 'play') zoomGoal = clamp(zoomGoal * (1 + Math.sign(e.deltaY) * .09), ZOOM.min, ZOOM.max); }, { passive: false });
+  canvasEl.addEventListener('wheel', (e) => { e.preventDefault(); if (ride && aloft.on) { aloft.near *= 1 + Math.sign(e.deltaY) * .12; return; } if (mode === 'play') zoomGoal = clamp(zoomGoal * (1 + Math.sign(e.deltaY) * .09), ZOOM.min, ZOOM.max); }, { passive: false });
   ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
   $('actBtn').addEventListener('click', act); $('prompt').addEventListener('click', act);
   $('musicBtn').addEventListener('click', () => audio.toggle());
@@ -1247,7 +1311,7 @@ async function start() {
   const walk = createWalk(() => {
     if (away) return { key: away.id, x0: -away.w / 2, x1: away.w / 2, z0: -away.d / 2, z1: away.d / 2, list: away.colliders, canWalk, home: [away.dock.x, away.dock.z] };
     if (room) { const k = room.keeper && keepers[room.keeper]; return { key: room.id + room.w, x0: -room.w / 2, x1: room.w / 2, z0: -room.d / 2, z1: room.d / 2, list: k ? [...room.colliders, { x: k.root.position.x, z: k.root.position.z, r: .4 }] : room.colliders, canWalk, home: [0, room.d / 2 - .8] }; }
-    return { key: `out${land.bridge.on ? 1 : 0}${ground.spans.map((s) => `|${s.z}`).join('')}`, x0: -41, x1: 41, z0: -28, z1: 32.4, list: [...land.colliders, ...town.colliders, ...Object.values(npcs).map((n) => ({ x: n.spot.x, z: n.spot.z, r: .36 }))], canWalk, home: [DOORS.office.x, DOORS.office.z + .6] };
+    const far = winter.open; return { key: `out${land.bridge.on ? 1 : 0}${far ? 'w' : ''}${ground.spans.map((s) => `|${s.z}`).join('')}`, x0: far ? -86 : -41, x1: 41, z0: -28, z1: 32.4, list: [...(pos.x < -30 ? winter.solids() : []), ...land.colliders, ...town.colliders, ...Object.values(npcs).map((n) => ({ x: n.spot.x, z: n.spot.z, r: .36 }))], canWalk, home: [DOORS.office.x, DOORS.office.z + .6] };
   });
   /* ---------- 반려동물 (pet.js): 나를 졸졸 따라다니고, 가끔 반짝이는 땅을 찾아 줘요 ---------- */
   const pets = createPets({ audio, bits, coins, tip, panels, cast, scene, getRoom: () => room, pos, goalStep, route: walk.route, env: { floorY, canWalk, clear: walk.clear }, free: () => free() && !fishing && !talk.open, onChange() { if (social) social.refresh(); },
@@ -1350,7 +1414,8 @@ async function start() {
         }
       }
     }
-    const grip = 1 - Math.exp(-dt * 13), top = (save.shoes ? 7.4 : 5.8) * (save.boost > Date.now() ? MEAL.speed : 1);
+    /* 언 연못 위에서는 미끌미끌 */
+    const grip = 1 - Math.exp(-dt * (!room && winter.icy(pos.x, pos.z) ? 2.1 : 13)), top = (save.shoes ? 7.4 : 5.8) * (save.boost > Date.now() ? MEAL.speed : 1) * (room ? 1 : winter.slow());
     vel.x += (ix * top - vel.x) * grip; vel.z += (iz * top - vel.z) * grip;
     const power = Math.hypot(ix, iz), bx = pos.x, bz = pos.z, p = walk.step(pos, vel.x, vel.z, dt, power ? ix / power : 0, power ? iz / power : 0, power);
     pos.x = p.x; pos.z = p.z;
@@ -1363,7 +1428,7 @@ async function start() {
     if (room && !away && !room.up && !busy && mayLeave && vel.z > 1.5 && Math.abs(pos.x - (room.outX || 0)) < .9 && pos.z > room.d / 2 - .42) { if (room.back) goRoom(room.back.to, null, true); else leaveRoom(); return; }
     const stepped = player.update(dt, speed, vel.x / 5, clock); footY += (floorY(pos.x, pos.z) - footY) * Math.min(1, dt * 14); player.root.position.set(pos.x, footY, pos.z); slip(player, dt); eating(player, dt);
     if (stepped && inSea()) { for (let i = 0; i < 2; i++) bits.add([pos.x + (Math.random() - .5) * .5, .25, pos.z + .1], [(Math.random() - .5) * .5, .7 + Math.random() * .5, 0], i ? '#FFFFFF' : '#CFF3F8', { life: 1.1, size: .55, gravity: -.2 }); if (Math.random() < .3) audio.bubble(); }
-    else if (stepped) { audio.step(false); if (!room && (onSand(pos.x, pos.z) || (XMAS || skyfx && skyfx.cover > .45) && Math.abs(pos.x) > 1.4 && Math.hypot(pos.x / 7.2, (pos.z - 4) / 4.8) > 1) && pos.z < 26) prints.add(pos.x, pos.z, vel.x, vel.z); }
+    else if (stepped) { audio.step(false); if (!room && (onSand(pos.x, pos.z) || (XMAS || skyfx && skyfx.cover > .45) && Math.abs(pos.x) > 1.4 && Math.hypot(pos.x / 7.2, (pos.z - 4) / 4.8) > 1) && pos.z < 26 && !(pos.x < -36 && (winter.icy(pos.x, pos.z) || !inWest(pos.x, pos.z) && pos.x < winter.span.r))) prints.add(pos.x, pos.z, vel.x, vel.z); }
   }
   function updateThings(dt) {
     things.forEach((t) => {
@@ -1376,7 +1441,7 @@ async function start() {
   }
 
   function findNear() {
-    near = null; if (!free()) return; if (posing) { near = posing.t > .5 ? seatSpot() : null; return; }
+    near = null; if (!free()) return; if (winter.rolling) { near = winter.act; return; } if (posing) { near = posing.t > .5 ? seatSpot() : null; return; }
     let best = 9; allSpots().forEach((s) => { const far = Math.hypot(s.x - pos.x, s.z - pos.z) / s.r; if (far >= 1) return; const d = far + (s.weak ? .25 : 0); if (d < best) { best = d; near = s; } });
   }
   const promptEl = $('prompt'), actEl = $('actBtn');
@@ -1405,9 +1470,10 @@ async function start() {
   addEventListener('resize', resize);
   function cameraFor(t, z, far) {
     if (room && !away) { const q = clamp(z, .62, 1.35) * (aspect < .8 ? 1.12 : 1) * (room.roomy || 1), wide = Math.tan(camera.fov * Math.PI / 360) * 10.8 * q * aspect, lim = Math.max(0, room.w / 2 - wide + .5); wantLook.set(clamp(t.x, -lim, lim), build.on ? .2 : 1.2 + Math.max(0, (room.tall || 0) - 3.4) * .3, build.on ? .9 : -.5 + t.z * (.22 + clamp((room.d - 7.6) * .1, 0, .5)));      /* 넓은 전시관에서는 앞뒤로도 따라가요 */ wantEye.set(wantLook.x, wantLook.y + 4.4 * q, wantLook.z + 10 * q); if (room.gaze) room.gaze(t, q, wantLook, wantEye); return; }
-    const tall = aspect < .8 ? 1.12 : 1, x = away ? clamp(t.x, -away.reach, away.reach) : clamp(t.x, -33, 33);
+    const tall = aspect < .8 ? 1.12 : 1, x = away ? clamp(t.x, -away.reach, away.reach) : clamp(t.x, winter.open ? WEST.x - 9 : -36, 33);
     wantLook.set(x, 1.75 + (far ? .2 : focusOn ? -.6 : 0) + (t.up || 0), t.z - 1); wantEye.set(x, 2.6 + 5.2 * z * tall + (z > 1.4 ? (z - 1.4) * 5 : 0), t.z + 14 * z * tall);
   }
+  const airE = new THREE.Vector3(), airL = new THREE.Vector3(); let sunWide = 1;
   function moveCamera(dt) {
     if (mode === 'fly') {
       const p = plane.root.position, q = smooth((flyT - .5) / .5); cameraFor(PLACE.dock, 1);
@@ -1417,7 +1483,7 @@ async function start() {
       camSpeed += ((focusOn ? 4 : 7) - camSpeed) * Math.min(1, dt * .8); zoom += (zoomGoal - zoom) * Math.min(1, dt * 4);
       if (build.on) { const f = build.focus, q = Math.max(zoom, .95); cameraFor(room ? f : { x: f.x, z: f.z + 2.6 + clamp(build.cover - .25, 0, .2) * 30 }, room ? zoom : q, true); if (!room) wantEye.y += 4.2 * q; const e = 1 - Math.exp(-dt * 7); eye.lerp(wantEye, e); look.lerp(wantLook, e); }
       else if (watch.wet) { if (watch.on) watch.frame(dt, aspect, wantEye, wantLook); const q = watch.cut() ? 1 : 1 - Math.exp(-dt * 9); eye.lerp(wantEye, q); look.lerp(wantLook, q); }
-      else { const sat = posing && player.root.position; cameraFor(focusOn || (sat ? { x: sat.x, z: sat.z + .9, up: Math.max(0, sat.y - 1) * .7 } : pos), focusOn ? focusOn.zoom || (focusOn.far ? Math.max(.95, Math.min(zoom, 1.25)) : .8) : zoom, focusOn && focusOn.far); const q = watch.cut() ? 1 : 1 - Math.exp(-dt * camSpeed); eye.lerp(wantEye, q); look.lerp(wantLook, q); }
+      else { const sat = posing && player.root.position; cameraFor(focusOn || (sat ? { x: sat.x, z: sat.z + .9, up: Math.max(0, sat.y - 1) * .7 } : pos), focusOn ? focusOn.zoom || (focusOn.far ? Math.max(.95, Math.min(zoom, 1.25)) : .8) : zoom, focusOn && focusOn.far); const q = watch.cut() ? 1 : 1 - Math.exp(-dt * camSpeed); if (ride && aloft.on) { airE.lerp(wantEye, q); airL.lerp(wantLook, q); eye.copy(airE); look.copy(airL); aloft.frame(dt, aspect, lens(), eye, look); } else { eye.lerp(wantEye, q); look.lerp(wantLook, q); airE.copy(eye); airL.copy(look); if (ride && ride.rose) aloft.frame(dt, aspect, lens(), eye, look); } }
     }
     if (room) { room.watching = watch.wet; room.face = watch.wet ? watch.face : 0; } const f = watch.wet ? watch.fov : lens(); if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
     camera.position.copy(eye); camera.lookAt(look); camera.updateMatrixWorld(); if (room && !away) return;
@@ -1425,16 +1491,18 @@ async function start() {
     H.uniforms.shift.value = Math.max(0, pitch + .285 - .04) / (camera.fov * Math.PI / 180); H.uniforms.slide.value = eye.x * .012; H.uniforms.aspect.value = aspect;
     const narrow = clamp(aspect / 1.6, .3, 1.1); H.moon.position.x = H.halo.position.x = 15.5 * narrow; H.moon.position.y = H.halo.position.y = aspect < .8 ? -2.5 : 1.4;
     const dist = clamp(Math.abs(wantEye.z - wantLook.z) - 1, 7, 40); scene.fog.near += ((mode === 'fly' ? 44 : dist * 2.11) - scene.fog.near) * Math.min(1, dt * 5); scene.fog.far = scene.fog.near + 48;
-    sun.target.position.set(look.x, 0, look.z - 3); sun.position.set(look.x - 11, 22, look.z + 13);
+    /* 높이 올라가면 안개를 걷고, 그림자와 바다를 넓게 */
+    const air_ = ride && ride.m.pano ? aloft.q : 0, clear = smooth(air_ * 2.4); if (air_) { scene.fog.near += (16 - scene.fog.near) * clear; scene.fog.far = scene.fog.near + 48 + 6000 * clear * clear; } H.group.visible = air_ < .5; { const w = air_ > .25 ? aloft.span / 52 : 1; if (w !== sunWide) { sunWide = w; Object.assign(sun.shadow.camera, { left: -26 * w, right: 26 * w, top: 24 * w, bottom: -20 * w, far: 74 * w }); sun.shadow.camera.updateProjectionMatrix(); } }
+    sun.target.position.set(look.x, 0, look.z - 3); sun.position.set(look.x - 11 * sunWide, 22 * sunWide, look.z + 13 * sunWide); if (sunWide > 1) { sun.target.position.set((WEST.x - 20 + 41) / 2 * (winter.open ? 1 : 0), 0, 0); sun.position.set(sun.target.position.x - 11 * sunWide, 22 * sunWide, 13 * sunWide); }
     /* 화면에 들어올 만한 나무와 꽃만 골라 그려요 */
     view.half = (eye.z - look.z + 34) * Math.tan(camera.fov * Math.PI / 360) * Math.max(aspect, .7) + 5; view.x = look.x; view.near = eye.z + 3; view.far = eye.z - 62;
-    if (away) return;
+    if (away) return; if (air_ > .05) { view.half = 999; view.near = 999; view.far = -999; }
     if (viewDirty || Math.abs(viewX - look.x) > 2 || Math.abs(viewZ - eye.z) > 2 || clock < shaking) { viewDirty = false; viewX = look.x; viewZ = eye.z; land.flocks.forEach((f) => f.update(view)); }
   }
 
   /* 캐릭터(꾸미는 중에는 옮기는 물건) 앞을 가린 집이나 나무는 그 둘레만 비쳐 보이게 (paper.js의 SEE) */
   function seeThrough() {
-    const it = build.on ? !room && build.subject : null; if (!player || mode !== 'play' || build.on && !it || leaving || watch.wet || ride && ride.m.pick) { SEE.w = 0; return; }
+    const it = build.on ? !room && build.subject : null; if (!player || mode !== 'play' || build.on && !it || leaving || watch.wet || ride && (ride.m.pick || ride.m.pano)) { SEE.w = 0; return; }
     const at = it || (ride ? player.root.position : pos), front = it ? it.front : .2, wide = it ? it.wide : ride ? .75 : 1.75, mid = ride ? ride.m.size : 1;
     camera.updateMatrixWorld(); const y = it ? 0 : player.root.position.y, drop = room && !away ? 0 : bendDrop(at.z, camera.position.z), h = renderer.domElement.height, w = renderer.domElement.width;
     v3.set(at.x, y + mid - drop, at.z).applyMatrix4(camera.matrixWorldInverse); const far = -v3.z; if (far < 1) { SEE.w = 0; return; }
@@ -1470,6 +1538,7 @@ async function start() {
   let greeted = false;
   function welcome() {
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500);
+    if (save.kit && !XMAS) setTimeout(() => { if (mode === 'play' && !panels.open && !busy && news.unread() && save.met.papert !== news.issueNow()) { save.met.papert = news.issueNow(); touch(); audio.paper(); tip('꼬끼오! 새 종이섬 신문이 나왔어요. 게시판이나 마을사무소에서 읽어 보세요', 6500); } }, 27000);
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode !== 'play') return; const two = turnip.news() && gallery.news(); turnip.tell(); if (two) setTimeout(() => { if (mode === 'play') gallery.tell(); }, 7000); else gallery.tell(); }, 13500);
     if (cloud.cut) { tip(`섬의 물건 값이 새로 정해졌어요. 가진 솔방울도 3분의 1로 바뀌었어요 (${won(cloud.cut)}개 → ${won(save.coins)}개)`, 7000); cloud.cut = 0; return; }
     if (how === 'back' || how === 'merged') { tip(`${CAST[save.who].name}의 기록을 불러왔어요! ${how === 'merged' ? '따로 놀던 기록도 하나로 합쳤어요' : '하던 곳부터 이어서 해요'}`, 4600); return; }
@@ -1487,7 +1556,7 @@ async function start() {
     requestAnimationFrame(frame);
     const raw = (t - last) / 1000; last = t; const dt = Math.min(raw, mode === 'play' && !leaving ? .05 : .12); clock += dt;
     tweens.forEach((w) => { w.t = Math.min(1, w.t + dt / w.sec); w.fn(w.t); if (w.t >= 1) { tweens.delete(w); w.done(); } });
-    applyMood(Math.min(1, dt * 2.5)); if (xmas && !room) xmas.update(dt, clock, look, mood.glow); weather(); if (away) away.update(dt, clock); if (skyfx) skyfx.update(dt, clock, look, air, air.pile, !room); land.water.update(clock, look); land.sails.rotation.z = -clock * .6;
+    applyMood(Math.min(1, dt * 2.5)); if (xmas && !room) xmas.update(dt, clock, look, mood.glow); weather(); if (away) away.update(dt, clock); if (skyfx) skyfx.update(dt, clock, look, air, air.pile, !room, winter.here() ? 0 : ride && aloft.q > .1 ? 0 : 1); land.water.update(clock, look, ride && aloft.q > .2 ? 2.4 : 1); land.sails.rotation.z = -clock * .6;
     town.trees.forEach((q) => { if (q.shake > 0) { q.shake = Math.max(0, q.shake - dt * 1.4); q.tilt = Math.sin(q.shake * 26) * .12 * q.shake; q.fruit.tilt = q.tilt; } });
     land.rocks.forEach((r) => { if (r.bounce > 0) { r.base = r.base || r.s; r.bounce = Math.max(0, r.bounce - dt * 4); r.s = r.base * (1 - Math.sin(r.bounce * Math.PI) * .12); } });
     land.heaven.clouds.forEach((c, i) => { c.position.x = c.userData.x + Math.sin(clock * .05 + i * 2) * 2.5; c.rotation.z = Math.sin(clock * .4 + i) * .015; });
@@ -1496,10 +1565,10 @@ async function start() {
       if (!room || away && away.sea) { if (!riding && !room) turtle.look = Math.hypot(pos.x - SHORE.x, pos.z - SHORE.z) < 6 ? clamp(Math.atan2(SHORE.z - pos.z, pos.x - SHORE.x - 1.4), -.9, 1.2) * .8 : 0; turtle.update(clock, room && gait === 'rest' ? 'float' : gait); }
       if (riding) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(backAt()); } else if (leaving || hopping && mode === 'play') { /* 비행기가 데려가요 */ } else if (mode === 'fly') { if (!offing) { player.update(dt, 0, 0, clock); if (player.ghost) player.ghost.visible = false; player.root.position.copy(seatAt()); player.body.rotation.z += fly.roll * .5; } } else if (ride) rideOn(dt); else movePlayer(dt);
       [...Object.values(npcs), ...Object.values(keepers)].forEach((n) => { if (talk.open && !guestroom.here && $('talkName').textContent === n.info.name && $('talkNext').hidden) n.talking = .1; roam(n, dt); if (!busy && Math.random() < dt * .06) n.hop(.4); });
-      skyfire.update(clock); turnip.update(dt, clock, mode === 'play' && free() && !room); gallery.update(dt, clock, mode === 'play' && free() && !room); guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving && !plaques.tick(clock)) { book.tick(clock); if (!away && !inSea()) todo.tick(clock); } grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
+      skyfire.update(clock); turnip.update(dt, clock, mode === 'play' && free() && !room); gallery.update(dt, clock, mode === 'play' && free() && !room); winter.update(dt, clock, mode === 'play' && !room && !leaving, air.sky === 'snow', ride ? smooth(aloft.q * 1.5) : 0); land.far.position.y = ride ? -26 * smooth(aloft.q * 1.5) : 0; guestroom.update(dt, clock); ranch.update(dt, clock); hunt.update(dt, clock); if (mode === 'play' && !room) blossom.update(dt, clock); pets.update(dt, clock, mode === 'play' && !leaving && !(room && build.on)); settle(); if (mode === 'play' && !busy && !panels.open && !leaving && !plaques.tick(clock)) { book.tick(clock); if (!away && !inSea()) todo.tick(clock); } grow(); updateThings(dt); birds.update(dt, clock, view, !room && mode === 'play'); records.update(dt, clock, !room && mode === 'play'); findNear(); drawPrompt(); prints.update(dt); updateRod(dt); drawCoins(dt);
       if (mode === 'play' && !leaving && clock > posAt) { posAt = clock + 3; const p = here(); if (!save.pos || Math.hypot(save.pos[0] - p.x, save.pos[1] - p.z) > .5) { save.pos = [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]; touch(); } }
     }
-    moveCamera(dt); bits.update(dt); seeThrough(); if (mill.on) mill.frame(dt); else if (gaze.on) gaze.frame(dt); else if (!covered) renderer.render(room ? room.scene : scene, camera);      /* 대회 중이나 바닷속으로 내려가는 동안에는 섬이 안 보여서 그리지 않아요 */
+    moveCamera(dt); bits.update(dt); seeThrough(); if (mill.on) mill.frame(dt); else if (sled.on) sled.frame(dt); else if (icefish.on) icefish.frame(dt); else if (gaze.on) gaze.frame(dt); else if (!covered) renderer.render(room ? room.scene : scene, camera);      /* 대회 중이나 바닷속으로 내려가는 동안에는 섬이 안 보여서 그리지 않아요 */
     if (mode === 'play' && !document.hidden) { if (raw > .2) return; slow += raw > .031 ? 1 : 0; if (++frames >= 90) { if (slow > 55 && pixelRatio <= 1) sun.castShadow = false; if (slow > 55 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - .35); renderer.setPixelRatio(pixelRatio); resize(); } slow = frames = 0; } }
   }
 
@@ -1511,7 +1580,7 @@ async function start() {
       const s = new Sticker(key, guests[key]), { x, z } = PLACE[key]; cast.push(s); scene.add(s.root); s.root.position.set(x, 0, z); npcs[key] = s;
       s.spot = { x, z, h: s.info.height + .5, r: 2.4, label: `${s.info.name}에게 말 걸기`, run: () => talkTo(key) };
     });
-    rainwear(); turnip.arrive(); gallery.arrive();
+    rainwear(); turnip.arrive(); gallery.arrive(); winter.arrive();
     social = createSocial({ getSeat: () => seatWire(posing), onFeed: (at) => { if (room && room.feed && (!room.dive || watch.wet)) room.feed(at); }, onEat: (p, id) => serve(p.sticker, id, (n, sip) => { if (!room || p.room === room.id) munch(p.sticker, n, sip, (TREATS[id] || {}).fill); }), pets, scene, art, cast, pos, vel, project, audio, bits, tip, talk, scene_, coins, note, panels, onLift(px) { if (px !== lifted) { lifted = px; resize(); } }, groundY: floorY, getRoom: () => room, getPlayer: () => player, isPlaying: () => mode === 'play' && !leaving, isBusy: () => busy || panels.open || build.on || mode !== 'play', onSky: (name, till) => skyfire.heard(name, till), onFire(name) { if (newyear) { tip(`${josa(name, '이', '가')} 불꽃을 쏘아 올렸어요!`); newyear.fireworks(); } }, onCount(n) { $('crowdText').textContent = `친구들 ${n + 1}명`; $('menuCount').textContent = n; $('menuCount').hidden = !n; } });
     $('picker').hidden = true; canvasEl.focus({ preventScroll: true }); drawGoal(); checkMail(); loadShare();
     if (arrive && !reduceMotion) { mode = 'fly'; landed = false; flyT = 0; eye.set(-6, 10, 52); look.set(-16, 9, 10); audio.plane(FLY); setTimeout(() => { if (mode === 'fly' && !landed) $('skipBtn').hidden = false; }, 1200); return; }
@@ -1550,6 +1619,6 @@ async function start() {
     });
     $('picker').hidden = false;
   }
-  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) window.island = { skyfire, gallery, turnip, watch, ranch, hunt, blossom, share, loadShare, flushShare, guestroom, aloft, winter, sled, icefish, news, tearoom, corners, windRide, gaze, birds, records, tuneIn, sail, voyage, story, turtle, enterRoom, swallow, sneeze, book, mill, contest, pets, air, weather, weigh, inSeason, get fishing() { return fishing; }, mail, checkMail, inbox, world, me, walk, canWalk, get goal() { return goal; }, set goal(g) { goal = g; }, town, build, places, goRoom, leaveRoom, get room() { return room; }, bits, talk, get social() { return social; }, pos, save, land, things, schools, npcs, scene, camera, renderer, panels, view, coins, get state() { return { mode, busy, near: shownLabel, fishing: fishing && fishing.phase, pixelRatio, zoom, goal }; }, go(x, z) { pos.x = x; pos.z = z; cameraFor(pos, zoom); eye.copy(wantEye); look.copy(wantLook); }, zoomTo(z) { zoom = zoomGoal = z; }, act };
 }
 start().catch((e) => { console.error(e); window.showFallback(); });
