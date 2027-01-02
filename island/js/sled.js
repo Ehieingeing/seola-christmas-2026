@@ -9,12 +9,14 @@ import { save, touch } from './save.js';
 import { share, bookOf, jot, penName } from './share.js';
 import { WHO } from './mail.js';
 import { dayNo } from './trip.js';
+import { weekNo } from './weather.js';
+import { inCase } from './champs.js';
 import { Flock } from './land.js';
 import { sledKit } from './winter.js';
 import { el, btn, head, won, josa } from './panels.js';
 
 const HALF = Math.PI / 2, SNOW = '#FFFDF6', clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
-export const weekNo = (d = dayNo()) => Math.floor((d + 3) / 7);      /* 월요일에 바뀌어요 */
+export { weekNo };
 const NAMES = ['토끼 발자국 길', '고드름 굽이길', '북극곰 등줄기', '뽀드득 비탈', '은빛 다람쥐길', '얼음꽃 골짜기', '눈송이 회오리', '펭귄 미끄럼길'];
 /* 메달: 이 시간(0.01초)보다 빠르면 받아요. 상품은 한 번씩 */
 export const SLED = { paid: 3, pay: 60, miss: 150, medals: [{ name: '완주', at: 99999, gift: 'skigoggles' }, { name: '은메달', at: 4000, gift: 'minisled' }, { name: '금메달', at: 3300, gift: 'sledcup' }] };
@@ -137,14 +139,14 @@ export function createSled({ renderer, art, audio, coins, gain, panels, tip, con
     const S = G.run, t = S.time(), C = G.course; stop(); const m = save.met, day = dayNo(), old = week(), best = mine() ? mine().b || mine().t : 0; if (m['sled:d'] !== day) { m['sled:d'] = day; m['sled:n'] = 0; }
     last = { t, miss: S.miss, hit: S.hit, gates: C.gates.length, rec: !best || t < best, wk: !old || t < old, pay: 0, won: [] }; m['sled:all'] = (m['sled:all'] || 0) + 1; if (m['sled:n'] < SLED.paid) { m['sled:n']++; last.pay = SLED.pay; coins(SLED.pay); }
     while ((m['sled:medal'] || 0) < SLED.medals.length && t <= SLED.medals[m['sled:medal'] || 0].at) { const p = SLED.medals[m['sled:medal'] || 0]; m['sled:medal'] = (m['sled:medal'] || 0) + 1; gain(p.gift); last.won.push(p); }
-    touch(); if (last.wk || last.rec) jot((q) => { const o = q.sled && q.sled.w === weekNo() ? q.sled.t : 99999, b = q.sled ? q.sled.b || q.sled.t : 99999; q.sled = { t: Math.min(o, t), w: weekNo(), d: day, b: Math.min(b, t) }; }, true); if (last.won.length || last.rec) audio.fanfare(); panels.show('sled');
+    touch(); if (last.wk || last.rec) jot((q) => { const o = q.sled && q.sled.w === weekNo() ? q.sled.t : 99999, b = q.sled ? q.sled.b || q.sled.t : 99999, h = q.sled ? { ...q.sled.h, [q.sled.w]: q.sled.t } : {}; h[weekNo()] = Math.min(o, t); q.sled = { t: Math.min(o, t), w: weekNo(), d: day, b: Math.min(b, t), h }; }, true); if (last.won.length || last.rec) audio.fanfare(); panels.show('sled');
   }
   function page() {
     const C = courseOf(weekNo()), list = WHO.map((w) => [w, bookOf(w).sled]).filter(([, s]) => s && s.w === weekNo()).sort((a, b) => a[1].t - b[1].t), got = save.met['sled:medal'] || 0, all = WHO.map((w) => [w, bookOf(w).sled]).filter(([, s]) => s).map(([w, s]) => [w, s.b || s.t]).sort((a, b) => a[1] - b[1])[0];
-    const res = last ? el('div', 'mill-result', last.rec ? el('em', '', '내 최고 기록!') : last.wk ? el('em', '', '이번 주 최고 기록!') : null, el('strong', '', clock_(last.t)), el('p', '', `깃발 ${last.gates - last.miss}/${last.gates}${last.miss ? ` · 놓친 깃발 +${(last.miss * SLED.miss / 100).toFixed(1)}초` : ' · 하나도 놓치지 않았어요!'}${last.hit ? ` · 꽈당 ${last.hit}번` : ''}`), last.pay ? el('p', '', `${ISLAND.coin} ${last.pay}개를 받았어요`) : null, ...last.won.map((p) => el('p', 'won', icon(p.gift, 44), `${p.name} 상품: ${ITEMS[p.gift].name}`))) : null; last = null;
+    const res = last ? el('div', 'mill-result', last.rec ? el('em', '', '내 최고 기록!') : last.wk ? el('em', '', '이번 주 최고 기록!') : null, el('strong', '', clock_(last.t)), el('p', '', `깃발 ${last.gates - last.miss}/${last.gates}${last.miss ? ` · 놓친 깃발 +${(last.miss * SLED.miss / 100).toFixed(1)}초` : ' · 하나도 놓치지 않았어요!'}${last.hit ? ` · 꽈당 ${last.hit}번` : ''}`), last.pay ? el('p', '', `${ISLAND.coin} ${last.pay}개를 받았어요`) : null, ...last.won.map((p) => el('p', 'won', icon(p.gift, 44), `${p.name} 상품: ${ITEMS[p.gift].name}${ITEMS[p.gift].cased ? `. ${inCase()}` : ''}`))) : null; last = null;
     panels.fill(...head('눈썰매 언덕', `이번 주 코스는 "${C.name}"이에요. 코스는 월요일마다 바뀌어요.`), res, el('div', 'foot', btn(res ? '한 번 더!' : '출발!', 'green', start)), el('p', 'hint', '왼쪽 오른쪽 방향키를 누르거나, 화면을 누른 채 옆으로 끌어서 방향을 바꿔요. 빨강과 파랑 깃발 사이로 지나가면 빨라지고, 놓치면 1.5초가 더해져요.'),
       el('span', 'lbl top', '이번 주 기록'), list.length ? el('ol', 'ranks', list.map(([w, s], i) => el('li', w === save.who ? 'mine' : '', el('i', `no n${i + 1}`, String(i + 1)), Object.assign(new Image(36, 36), { src: CAST[w].src, alt: '' }), el('b', '', penName(w)), el('span', '', clock_(s.t))))) : el('p', 'hint', '이번 주에는 아직 아무도 타지 않았어요. 첫 기록을 남겨 보세요!'), all ? el('p', 'hint', `지금까지 가장 빠른 기록은 ${penName(all[0])}님의 ${clock_(all[1])}예요.`) : null,
-      el('span', 'lbl top', '상품'), el('div', 'shop-list', SLED.medals.map((p, i) => el('div', `good${i < got ? ' has' : ''}`, icon(p.gift, 46), el('div', '', el('b', '', ITEMS[p.gift].name), el('p', '', i ? `${clock_(p.at)} 안에 들어오면 받는 ${p.name} 상품` : '끝까지 내려오면 받아요')), i < got ? el('span', 'done-tag', '받았어요') : null))), el('p', 'hint', `하루 ${SLED.paid}번까지는 탈 때마다 ${ISLAND.coin} ${SLED.pay}개도 받아요.`));
+      el('span', 'lbl top', '상품'), el('div', 'shop-list', SLED.medals.map((p, i) => el('div', `good${i < got ? ' has' : ''}`, icon(p.gift, 46), el('div', '', el('b', '', ITEMS[p.gift].name), el('p', '', i ? `${clock_(p.at)} 안에 들어오면 받는 ${p.name} 상품` : '끝까지 내려오면 받아요')), i < got ? el('span', 'done-tag', '받았어요') : null))), el('p', 'hint', `하루 ${SLED.paid}번까지는 탈 때마다 ${ISLAND.coin} ${SLED.pay}개도 받아요. 그 주에 가장 빨랐던 친구의 진열장에는 월요일에 트로피가 놓여요.`));
   }
   panels.add('sled', page);
   return { get on() { return !!G; }, frame, start, stop, open() { last = null; panels.show('sled'); }, get game() { return G; } };

@@ -54,9 +54,10 @@ export const FURNITURE = {
     luckypouch: { name: '2027 복주머니', event: true, note: '새해 인사를 여섯 번 하고 받았어요. 올해도 복이 가득!' },
     floursack: { name: '밀가루 포대', note: '풍차 방앗간 대회 동메달 상품이에요. 폴폴~' },
     minimill: { name: '꼬마 풍차', note: '풍차 방앗간 대회 금메달 상품이에요. 진짜 풍차랑 똑 닮았죠?' },
-    millcup: { name: '황금 풍차 트로피', note: '하루 1등만 받는 트로피예요. 반짝반짝!' },
-    fishcup: { name: '황금 물고기 트로피', note: '토요 낚시 대회에서 우승했어요. 월척의 증거!' },
-    bugcup: { name: '황금 나비 트로피', note: '일요 곤충 대회에서 우승했어요. 팔랑팔랑 반짝반짝!' },
+    /* cased: 트로피는 가방에 들어가지 않고 진열장(trophycase)에 저절로 놓여요 */
+    millcup: { name: '황금 풍차 트로피', cased: 1, note: '하루 1등만 받는 트로피예요. 집의 트로피 진열장에 저절로 놓여요.' },
+    fishcup: { name: '황금 물고기 트로피', cased: 1, note: '토요 낚시 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
+    bugcup: { name: '황금 나비 트로피', cased: 1, note: '일요 곤충 대회에서 우승했어요. 집의 트로피 진열장에 저절로 놓여요.' },
     lavalamp: { name: '방울 램프', cost: 280, use: ['바라보기', '몽글... 몽글... 마음이 느긋해져요', 'love'], note: '방울이 올라갔다가 내려갔다가. 끝이 없어요.' },
     fossilstand: { name: '화석 진열대', make: { ammonite: 1, stone: 2 }, note: '우리 집이 곧 박물관이에요.' }
   }),

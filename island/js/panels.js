@@ -47,7 +47,7 @@ export function createPanels({ onEat, audio, onGot, onParty, onStamp, onGoEra, o
   function show(...kids) { bodyEl.replaceChildren(...kids.flat().filter(Boolean)); }
   let page = '';
   function open(render, name) {
-    if (modal.hidden) { lastFocus = document.activeElement; onOpen(); } page = name;
+    if (modal.hidden) { lastFocus = document.activeElement; onOpen(); } page = name; modal.dataset.page = name || '';
     modal.hidden = false; render(); bodyEl.scrollTop = 0; letter.focus({ preventScroll: true });
   }
   function close() { if (modal.hidden) return; if ($('tip').parentNode === modal) $('notes').before($('tip')); modal.hidden = true; page = ''; bodyEl.replaceChildren(); onClose(); if (lastFocus && lastFocus.isConnected && lastFocus.closest('.dock')) $('menuBtn').focus({ preventScroll: true }); }

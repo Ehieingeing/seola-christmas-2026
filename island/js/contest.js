@@ -8,6 +8,7 @@ import { save, touch } from './save.js';
 import { me, sendContest, readContest } from './net.js';
 import { kday } from './weather.js';
 import { kindOf, waterOf, dayName, remember, champions, winnerFrame } from './winners.js';
+import { inCase } from './champs.js';
 import { PLACE, state } from './land.js';
 import { MORE } from './furniture.js';
 import { el, btn, head, won, josa } from './panels.js';
@@ -51,7 +52,7 @@ export function createContest({ audio, coins, gain, panels, tip, trophies }) {
   const waiting = () => (ranks ? ranks.prizes.filter((p) => !C().got[p.d] && kindOf(p.d)) : []);
   function claim(p) {
     const k = kindOf(p.d), c = C(); if (c.got[p.d]) return; c.got[p.d] = 1; c.got = Object.fromEntries(Object.keys(c.got).sort().slice(-20).map((d) => [d, 1])); coins(CONTEST.rank[p.r - 1]); audio.fanfare(); let said = `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개를 받았어요!`;
-    if (p.r === 1 && !c.cup[k]) { c.cup[k] = 1; gain(CONTEST[k].cup); said = `${josa(ITEMS[CONTEST[k].cup].name, '과', '와')} ${said}`; } touch(); page(said);
+    if (p.r === 1) { if (!c.cup[k]) { c.cup[k] = 1; gain(CONTEST[k].cup); } said += ` ${inCase()}`; } touch(); page(said);
   }
   const about = (d) => { const k = kindOf(d); return k === 'fish' ? `${WATERS[waterOf(d)]} 낚시` : '곤충'; };
   /* 다가오는 대회: [며칠 뒤, 날짜] */
@@ -71,7 +72,7 @@ export function createContest({ audio, coins, gain, panels, tip, trophies }) {
   function page(said) {
     const k = kind(), c = C();
     panels.fill(...head('주말 대회', said || (k ? `오늘은 ${CONTEST[k].name}! 밤 12시에 끝나요.` : '토요일은 낚시, 일요일은 곤충! 신청하지 않아도 저절로 참가해요.')),
-      waiting().map((p) => { const q = kindOf(p.d); return el('div', 'good', icon(p.r === 1 ? CONTEST[q].cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${q === 'fish' ? '낚시' : '곤충'} 대회 ${p.r}등`), el('p', '', p.r === 1 && !c.cup[q] ? `${ISLAND.coin} ${CONTEST.rank[0]}개 + ${ITEMS[CONTEST[q].cup].name}` : `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p))); }),
+      waiting().map((p) => { const q = kindOf(p.d); return el('div', 'good', icon(p.r === 1 ? CONTEST[q].cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${q === 'fish' ? '낚시' : '곤충'} 대회 ${p.r}등`), el('p', '', p.r === 1 ? `${ISLAND.coin} ${CONTEST.rank[0]}개 + ${ITEMS[CONTEST[q].cup].name}` : `${ISLAND.coin} ${CONTEST.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p))); }),
       el('div', 'win-wall', champions().map(winnerFrame)), el('div', 'btns', btn('지난 1등 모두 보기', 'plain', () => trophies({ tab: k || 'fish' }))),
       k ? mine(k) : null,
       coming().filter(([n]) => n || !k).slice(0, 2).map(([n, d]) => el('div', 'good go', icon(CONTEST[kindOf(d)].icon, 50), el('div', '', el('b', '', `${dayName(d)} ${kindOf(d) === 'fish' ? '토요일' : '일요일'}`), el('p', '', `${about(d)} 대회`)), el('span', 'ct-left', n === 1 ? '내일!' : `${n}일 뒤`))),

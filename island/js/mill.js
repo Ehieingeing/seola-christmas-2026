@@ -6,6 +6,7 @@ import { iconCanvas, icon } from './icons.js';
 import { save, touch } from './save.js';
 import { me, sendScore, readRanks } from './net.js';
 import { el, btn, head, won } from './panels.js';
+import { inCase } from './champs.js';
 
 const FW = 10, FH = 13, CATCH = 2.75, HALF = 1.12;      /* 마당의 가로·세로, 바구니 높이와 반폭. 화면 크기와 상관없이 모두 똑같아요 */
 const FOOD = [...new Set(MILL.orders.flatMap((o) => Object.keys(o.need)))], BAD = ['stone', 'boot'];
@@ -142,7 +143,7 @@ export function createMill({ played, audio, coins, gain, panels, tip, onOn }) {
   async function load() { loading = true; const r = await readRanks(); loading = false; if (r) ranks = r; panels.redraw('mill'); }
   /* 지난 순위 상품: 하루에 하나씩, 이레 안에 와서 받아요 */
   const waiting = () => (ranks ? ranks.prizes.filter((p) => !M().got[p.d]) : []);
-  function claim(p) { M().got[p.d] = 1; const keep = Object.keys(M().got).sort().slice(-20); M().got = Object.fromEntries(keep.map((k) => [k, 1])); coins(MILL.rank[p.r - 1]); audio.fanfare(); let text = `${ISLAND.coin} ${MILL.rank[p.r - 1]}개를 받았어요!`; if (p.r === 1 && !M().cup) { M().cup = 1; gain(MILL.cup); text = `${ITEMS[MILL.cup].name}와 ${text}`; } touch(); page(text); }
+  function claim(p) { M().got[p.d] = 1; const keep = Object.keys(M().got).sort().slice(-20); M().got = Object.fromEntries(keep.map((k) => [k, 1])); coins(MILL.rank[p.r - 1]); audio.fanfare(); let text = `${ISLAND.coin} ${MILL.rank[p.r - 1]}개를 받았어요!`; if (p.r === 1) { if (!M().cup) { M().cup = 1; gain(MILL.cup); } text += ` ${inCase()}`; } touch(); page(text); }
   const dayName = (d) => { const [, m, q] = d.split('-').map(Number); return `${m}월 ${q}일`; };
   function table() {
     const list = ranks ? ranks[tab] : null, tabs = el('div', 'tabs', [['today', '오늘 순위'], ['best', '최고 기록']].map(([k, t]) => { const b = el('button', `tab${tab === k ? ' on' : ''}`, t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.addEventListener('click', () => { tab = k; audio.pop(); page(); }); return b; }));
@@ -158,11 +159,11 @@ export function createMill({ played, audio, coins, gain, panels, tip, onOn }) {
   function page(said) {
     const m = M(), left = m.day === today() ? Math.max(0, MILL.paid - m.n) : MILL.paid;
     panels.fill(...head(`${MILL.name} 대회`, said || '바람에 날려 온 재료를 바구니로 받아 주문을 완성해요!'), result(),
-      waiting().map((p) => el('div', 'good', icon(p.r === 1 ? MILL.cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${p.r}등 상품`), el('p', '', p.r === 1 && !m.cup ? `${ISLAND.coin} ${MILL.rank[0]}개 + ${ITEMS[MILL.cup].name}` : `${ISLAND.coin} ${MILL.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p)))),
+      waiting().map((p) => el('div', 'good', icon(p.r === 1 ? MILL.cup : 'coin', 52), el('div', '', el('b', '', `${dayName(p.d)} ${p.r}등 상품`), el('p', '', p.r === 1 ? `${ISLAND.coin} ${MILL.rank[0]}개 + ${ITEMS[MILL.cup].name}` : `${ISLAND.coin} ${MILL.rank[p.r - 1]}개`)), btn('받기', 'green', () => claim(p)))),
       el('div', 'good go', icon('minimill', 56), el('div', '', el('b', '', last ? '한 번 더!' : `${MILL.sec}초 도전`), el('p', '', left ? `오늘 ${left}번 더 하면 점수만큼 ${ISLAND.coin}도 받아요` : `오늘 ${ISLAND.coin}은 다 받았어요. 순위 도전은 계속!`)), btn('시작', 'green', start)),
       el('p', 'hint', '빛나는 재료가 지금 필요한 재료예요. 연달아 받을수록 점수가 커지고, 돌멩이와 장화는 피하세요!'), table(),
       el('span', 'lbl top', `메달 상품 (내 최고 ${won(m.best)}점)`), el('div', 'medals', MILL.medals.map((p, i) => el('div', i < m.medal ? 'got' : '', icon(p.gift, 46), el('b', '', `${p.name} ${won(p.at)}점`), el('span', '', i < m.medal ? '받았어요 ✓' : `${ITEMS[p.gift].name} + ${p.coins}`)))),
-      el('p', 'hint', `날마다 밤 12시에 순위를 정해요. 다음 날 풍차에 오면 1등 ${MILL.rank[0]}개(첫 우승은 ${ITEMS[MILL.cup].name}도!), 2등 ${MILL.rank[1]}개, 3등 ${MILL.rank[2]}개를 받아요.`));
+      el('p', 'hint', `날마다 밤 12시에 순위를 정해요. 다음 날 풍차에 오면 1등 ${MILL.rank[0]}개(트로피도 진열장에 놓여요!), 2등 ${MILL.rank[1]}개, 3등 ${MILL.rank[2]}개를 받아요.`));
   }
   panels.add('mill', page);
   return { get on() { return !!G; }, frame, open() { last = null; panels.show('mill'); load(); }, start, get game() { return G; } };

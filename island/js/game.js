@@ -1579,6 +1579,8 @@ async function start() {
   function welcome() {
     setTimeout(() => { if (mode === 'play' && !panels.open && !busy) tellLot(); }, 34000);
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode === 'play') contest.hello(); }, 6500); setTimeout(() => trophies.load(), 1500);
+    /* 예전에 가방으로 받은 트로피가 진열장으로 옮겨진 것을 한 번 알려줘요 */
+    if (!save.met.cased) { const had = Object.keys(save.seen).some((i) => ITEMS[i] && ITEMS[i].cased); if (!had) { save.met.cased = 1; touch(); } else setTimeout(() => { if (mode === 'play' && !panels.open && !busy && !save.met.cased) { save.met.cased = 1; touch(); tip('이제 트로피는 가방 대신 집의 트로피 진열장에 저절로 놓여요', 6000); } }, 15000); }
     if (save.kit && !XMAS) setTimeout(() => { if (mode === 'play' && !panels.open && !busy && news.unread() && save.met.papert !== news.issueNow()) { save.met.papert = news.issueNow(); touch(); audio.paper(); tip('꼬끼오! 새 종이섬 신문이 나왔어요. 게시판이나 마을사무소에서 읽어 보세요', 6500); } }, 27000);
     if (Object.keys(save.goals).length > 1) setTimeout(() => { if (mode !== 'play') return; const two = turnip.news() && gallery.news(); turnip.tell(); if (two) setTimeout(() => { if (mode === 'play') gallery.tell(); }, 7000); else gallery.tell(); }, 13500);
     if (cloud.cut) { tip(`섬의 물건 값이 새로 정해졌어요. 가진 솔방울도 3분의 1로 바뀌었어요 (${won(cloud.cut)}개 → ${won(save.coins)}개)`, 7000); cloud.cut = 0; return; }

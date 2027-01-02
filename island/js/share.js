@@ -24,9 +24,9 @@ function tidy(raw) {
     deco: Object.fromEntries(Object.entries(obj(d.deco)).filter(([k, v]) => /^[a-z]{2,16}$/.test(k) && num(v, 1, 1e5, 0)).slice(0, 40).map(([k, v]) => [k, Math.floor(v)])),
     /* sky: 내가 쏜 폭죽으로 하늘이 열려 있는 때 (skyfire.js) */
     sky: num(d.sky, 0, 1e14),
-    /* snow: 겨울 놀이터에 세운 내 눈사람 (winter.js) · sled: 눈썰매 최고 기록(0.01초)과 그날 · bath: 온천에 푼 입욕제와 그때 (corners.js) */
+    /* snow: 겨울 놀이터에 세운 내 눈사람 (winter.js) · sled: 눈썰매 최고 기록(0.01초)과 그날, h는 주마다의 최고 기록 (champs.js) · bath: 온천에 푼 입욕제와 그때 (corners.js) */
     snow: obj(d.snow).b ? { b: num(d.snow.b, .3, 1.3, .8), h: num(d.snow.h, .15, 1.1, .55), hat: whole(d.snow.hat, 0, 3), nose: whole(d.snow.nose, 0, 2), scarf: whole(d.snow.scarf, 0, 5), arms: whole(d.snow.arms, 0, 2), t: line(d.snow.t, 6) || '눈송송', d: whole(d.snow.d, 0, 1e6) } : null,
-    sled: obj(d.sled).t ? { t: whole(d.sled.t, 500, 99999), d: whole(d.sled.d, 0, 1e6), w: whole(d.sled.w, 0, 1e6), b: whole(d.sled.b, 0, 99999) } : null, bath: obj(d.bath).at ? { c: whole(d.bath.c, 0, 9), at: num(d.bath.at, 0, 1e14) } : null,
+    sled: obj(d.sled).t ? { t: whole(d.sled.t, 500, 99999), d: whole(d.sled.d, 0, 1e6), w: whole(d.sled.w, 0, 1e6), b: whole(d.sled.b, 0, 99999), h: Object.fromEntries(Object.entries(obj(d.sled.h)).filter(([k, v]) => /^\d{4,5}$/.test(k) && num(v, 500, 99999, 0)).slice(-120).map(([k, v]) => [k, Math.round(v)])) } : null, bath: obj(d.bath).at ? { c: whole(d.bath.c, 0, 9), at: num(d.bath.at, 0, 1e14) } : null,
     /* me: 수첩에 보이는 내 소개 (people.js) */
     me: tidyMe(d.me),
     rev: whole(d.rev, 0, 1e9), n: line(d.n, TEXT.name), rooms, likes: mark(d.likes, 60), found: mark(d.found, 80), pats: mark(d.pats, 30),

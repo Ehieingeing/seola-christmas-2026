@@ -7,7 +7,8 @@ import { save, touch } from './save.js';
 import { KINDS, kindOf, winOf, days } from './champs.js';
 import { bigCanvas } from './icons.js';
 
-export { kindOf };import { el, josa } from './panels.js';
+import { el, josa } from './panels.js';
+export { kindOf };
 
 const KEEP = 20, W = 520, H = 410, TAU = Math.PI * 2;
 /* 낚시 대회의 물은 주마다 바뀌어요 */
@@ -37,30 +38,37 @@ const pictures = {}, load = (src) => pictures[src] || (pictures[src] = new Promi
 function sheet(g, color, draw, lift = 4) { g.save(); g.shadowColor = 'rgba(70,45,20,.3)'; g.shadowBlur = lift * 1.6; g.shadowOffsetY = lift * .7; g.fillStyle = color; g.beginPath(); draw(); g.closePath(); g.fill(); g.restore(); }
 const wave = (g, y, a, n, p) => () => { g.moveTo(-20, H + 20); for (let x = -20; x <= W + 20; x += 8) g.lineTo(x, y + Math.sin(x / W * TAU * n + p) * a); g.lineTo(W + 20, H + 20); };
 const ray = (g, x, y, r, n) => () => { for (let i = 0; i < n; i++) { const a = i / n * TAU, b = a + TAU / n / 2; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); g.lineTo(x, y); } };
+/* 풍차와 눈썰매는 잡은 것이 없어서 그 대회의 기념품을 들고 찍어요 */
+const PROP = { mill: 'minimill', sled: 'minisled' }, FIELD = { bug: ['#FFF0C4', '#CFE7A6', '#9CCF78', '#74B45F'], mill: ['#FFE9C9', '#F6D98C', '#EBC062', '#D9A544'], sled: ['#C9E2F4', '#E4F1FA', '#F3F9FD', '#FFFFFF'] };
+const held = (win) => win.i || PROP[win.k];
 function backdrop(g, win) {
-  const fish = win.k === 'fish', c = fish ? WATER[waterOf(win.d)] : ['#FFF0C4', '#CFE7A6', '#9CCF78', '#74B45F']; g.fillStyle = c[0]; g.fillRect(0, 0, W, H);
+  const fish = win.k === 'fish', c = fish ? WATER[waterOf(win.d)] : FIELD[win.k]; g.fillStyle = c[0]; g.fillRect(0, 0, W, H);
   g.save(); g.globalAlpha = .5; g.fillStyle = '#FFFDF6'; g.beginPath(); ray(g, W / 2, 210, 460, 14)(); g.fill(); g.restore();
   if (fish) { sheet(g, c[3], wave(g, 196, 9, 1.2, .6)); [0, 1, 2].forEach((i) => sheet(g, i === 1 ? c[2] : c[1], wave(g, 226 + i * 34, 7, 3.2 + i * .6, i * 2))); }
-  else { [0, 1, 2].forEach((i) => sheet(g, c[i + 1], wave(g, 206 + i * 44, 15 - i * 3, 1 + i * .5, i * 1.9 + .4))); [[52, 300, PAPER.pink], [104, 352, PAPER.yellow], [434, 296, PAPER.purple], [478, 350, PAPER.red], [392, 372, PAPER.orange], [26, 378, PAPER.blue]].forEach(([x, y, q]) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; sheet(g, q, () => g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 7.5, 0, TAU), 1.5); } sheet(g, '#FFF3B8', () => g.arc(x, y, 6, 0, TAU), 1); }); }
+  else [0, 1, 2].forEach((i) => sheet(g, c[i + 1], wave(g, 206 + i * 44, 15 - i * 3, 1 + i * .5, i * 1.9 + .4)));
+  /* 밀밭에는 밀 이삭, 눈 언덕에는 썰매 깃발과 눈송이 */
+  if (win.k === 'mill') [[34, 316], [80, 346], [122, 322], [398, 320], [440, 346], [488, 314]].forEach(([x, y], n) => { g.save(); g.translate(x, y); g.rotate((n % 2 ? 1 : -1) * .09); sheet(g, '#B98332', () => g.rect(-2, -20, 4, 110), 1.5); for (let i = 0; i < 4; i++) [-1, 1].forEach((s) => sheet(g, i % 2 ? '#F2C14E' : '#E5A93A', () => g.ellipse(s * 8, -i * 15, 6, 11, s * .5, 0, TAU), 1.5)); sheet(g, '#F2C14E', () => g.ellipse(0, -62, 6, 12, 0, 0, TAU), 1.5); g.restore(); });
+  if (win.k === 'sled') { [[60, 350, PAPER.red], [122, 306, PAPER.blue], [404, 306, PAPER.red], [466, 350, PAPER.blue]].forEach(([x, y, q]) => { sheet(g, '#9A6A42', () => g.rect(x - 3, y - 92, 6, 110), 2); sheet(g, q, () => { g.moveTo(x + 3, y - 92); g.lineTo(x + 46, y - 75); g.lineTo(x + 3, y - 58); }, 2.5); }); [[40, 92], [104, 148], [166, 84], [360, 88], [420, 156], [482, 96], [30, 190], [494, 204]].forEach(([x, y]) => sheet(g, '#FFFFFF', () => g.arc(x, y, 6, 0, TAU), 1.5)); }
+  if (win.k === 'bug') { [[52, 300, PAPER.pink], [104, 352, PAPER.yellow], [434, 296, PAPER.purple], [478, 350, PAPER.red], [392, 372, PAPER.orange], [26, 378, PAPER.blue]].forEach(([x, y, q]) => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; sheet(g, q, () => g.arc(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 7.5, 0, TAU), 1.5); } sheet(g, '#FFF3B8', () => g.arc(x, y, 6, 0, TAU), 1); }); }
   /* 가랜드와 1등 시상대 */
   for (let i = 0; i < 13; i++) { const x = i * 43 + 2, y = 14 + Math.sin(i / 12 * Math.PI) * 24; sheet(g, [PAPER.red, '#FFFDF6', PAPER.yellow, PAPER.blue][i % 4], () => { g.moveTo(x - 17, y); g.lineTo(x + 17, y); g.lineTo(x, y + 34); }, 2.5); }
   sheet(g, '#C98A4B', () => g.rect(W / 2 - 128, H - 50, 256, 70), 6); sheet(g, '#E3B982', () => g.rect(W / 2 - 138, H - 62, 276, 18), 4);
   sheet(g, '#FFE27A', () => { for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, r = i % 2 ? 19 : 16; g.lineTo(W / 2 + Math.cos(a) * r, H - 22 + Math.sin(a) * r); } }, 2); g.fillStyle = '#9A5A1E'; g.font = '400 27px "Single Day", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', W / 2, H - 21);
 }
 async function develop(c, win) {
-  const g = c.getContext('2d'); backdrop(g, win); const [img] = await Promise.all([load(CAST[win.w].src), document.fonts ? document.fonts.load('400 27px "Single Day"').catch(() => 0) : 0]), q = HOLD[win.w], size = (ITEMS[win.i].big || .72) / .72, large = size > 1.5;
+  const g = c.getContext('2d'); backdrop(g, win); const [img] = await Promise.all([load(CAST[win.w].src), document.fonts ? document.fonts.load('400 27px "Single Day"').catch(() => 0) : 0]), q = HOLD[win.w], id = held(win), size = (ITEMS[id].big || .72) / .72, large = size > 1.5;
   const h = 318, w = h * img.naturalWidth / img.naturalHeight, x = W / 2 - w / 2 - (win.w === 'seola' || large ? 26 : 0), y = H - 54 - h; g.clearRect(0, 0, W, H); backdrop(g, win);
   const body = () => g.drawImage(img, x, y, w, h); g.save(); g.shadowColor = 'rgba(70,45,20,.35)'; g.shadowBlur = 9; g.shadowOffsetY = 4; body(); g.restore();
-  const s = win.k === 'bug' ? 148 : large ? 226 : 186 * Math.min(win.w === 'puppy' ? 1.3 : 1.12, size); g.save(); g.translate(x + (large ? q.side : q.x) * w, y + (q.y - (large && q.lift || 0)) * h); g.rotate(q.tilt); g.shadowColor = 'rgba(60,40,20,.4)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.drawImage(bigCanvas(win.i), -s / 2, -s / 2, s, s); g.restore();
+  const s = win.k === 'bug' ? 148 : win.k === 'mill' ? 150 : win.k === 'sled' ? 168 : large ? 226 : 186 * Math.min(win.w === 'puppy' ? 1.3 : 1.12, size); g.save(); g.translate(x + (large ? q.side : q.x) * w, y + (q.y - (large && q.lift || 0)) * h); g.rotate(q.tilt); g.shadowColor = 'rgba(60,40,20,.4)'; g.shadowBlur = 8; g.shadowOffsetY = 4; g.drawImage(bigCanvas(id), -s / 2, -s / 2, s, s); g.restore();
   q.hands.filter(([a]) => !large || a > .5).forEach(([a, b, rx, ry]) => { g.save(); g.beginPath(); g.ellipse(x + a * w, y + b * h, rx * w, ry * w, 0, 0, TAU); g.clip(); body(); g.restore(); });
 }
 const shots = {};
 export function winnerPhoto(win) {
-  const key = `${win.d}:${win.w}:${win.i}`, c = el('canvas'); c.width = W; c.height = H; c.setAttribute('role', 'img'); c.setAttribute('aria-label', holding(win));
+  const key = win.i ? `${win.d}:${win.w}:${win.i}` : `${win.k}:${win.w}`, c = el('canvas'); c.width = W; c.height = H; c.setAttribute('role', 'img'); c.setAttribute('aria-label', holding(win));
   const paste = (from) => c.getContext('2d').drawImage(from, 0, 0); if (shots[key]) { shots[key].then(paste); return c; }
   const first = document.createElement('canvas'); first.width = W; first.height = H; shots[key] = develop(first, win).then(() => first).catch((e) => { console.warn('island winner', e); delete shots[key]; return first; }); shots[key].then(paste); return c;
 }
-export const holding = (win) => `${josa(ITEMS[win.i].name, '을', '를')} 든 ${win.n}님`;
+export const holding = (win) => `${josa(ITEMS[held(win)].name, '을', '를')} 든 ${win.n}님`;
 /* 대회장에 거는 액자 */
 export function winnerFrame(win) {
   const t = CONTEST[win.k]; if (!win.d) return el('figure', 'win-frame none', el('div', 'win-pic', el('i', '', '?')), el('figcaption', '', el('b', '', t.name), el('span', '', '첫 1등을 기다려요')));

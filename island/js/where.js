@@ -31,8 +31,8 @@ const night = () => { const s = sunNow(); return `밤 (해가 진 뒤부터 뜨�
 const to = (w) => `${w}${(w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '을' : '를'}`;
 const SEA = { river: '강', pond: '연못', sea: '남쪽 바다', deep: '서쪽 끝 깊은 바다', reef: '동쪽 다리 건너 산호 바다' };
 const PRIZE = () => ({
-  ...Object.fromEntries(MILL.medals.map((m) => [m.gift, [`${MILL.name} 대회에서 한 번에 ${won(m.at)}점을 넘으면 받아요`, '', 'mill']])), [MILL.cup]: [`${MILL.name} 대회에서 하루 1등을 하면 다음 날 받아요`, '', 'mill'],
-  ...Object.fromEntries(['fish', 'bug'].flatMap((k) => { const c = CONTEST[k], day = ['일요일', 0, 0, 0, 0, 0, '토요일'][c.day]; return [[c.gift, [`${c.name}에서 서로 다른 ${c.best}가지를 기록하면 받아요`, day, '', c.day]], [c.cup, [`${c.name}에서 처음 1등을 하면 받아요`, day, '', c.day]]]; })),
+  ...Object.fromEntries(MILL.medals.map((m) => [m.gift, [`${MILL.name} 대회에서 한 번에 ${won(m.at)}점을 넘으면 받아요`, '', 'mill']])), [MILL.cup]: [`${MILL.name} 대회에서 하루 1등을 하면 다음 날 집의 트로피 진열장에 놓여요`, '', 'mill'],
+  ...Object.fromEntries(['fish', 'bug'].flatMap((k) => { const c = CONTEST[k], day = ['일요일', 0, 0, 0, 0, 0, '토요일'][c.day]; return [[c.gift, [`${c.name}에서 서로 다른 ${c.best}가지를 기록하면 받아요`, day, '', c.day]], [c.cup, [`${c.name}에서 1등을 하면 집의 트로피 진열장에 놓여요`, day, '', c.day]]]; })),
   conchbread: ['바다 나라에 사는 빵빵이네 빵집에서 팔아요', '', 'turtle']
 });
 

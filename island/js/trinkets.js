@@ -10,7 +10,7 @@ Object.assign(FURNITURE,
   G('prop', {
     icelantern: { name: '얼음 등불', cost: 1600, note: '녹지 않는 얼음 속에 작은 불이 살아요.' },
     icefishstool: { name: '얼음낚시 의자', note: '겨울 놀이터 얼음낚시에서 250점을 넘으면 받아요.' },
-    sledcup: { name: '황금 썰매 트로피', note: '겨울 놀이터 눈썰매에서 금메달을 따면 받아요.' },
+    sledcup: { name: '황금 썰매 트로피', cased: 1, note: '겨울 놀이터 눈썰매에서 금메달을 따거나 그 주 1등을 하면 집의 트로피 진열장에 저절로 놓여요.' },
     snowglobe: { name: '종이섬 스노볼', use: ['흔들기', '사르르... 작은 종이섬에 눈이 내려요', 'cold'], note: '겨울 놀이터에서 눈사람 세 명을 만들면 그 눈사람이 편지로 보내 줘요.' },
     newsstack: { name: '묶은 신문 뭉치', note: '종이섬 신문의 낱말 퀴즈를 세 번 풀면 받아요.' },
     brushjar: { name: '유물 솔 통', note: '박물관 로비의 작업대에서 유물을 열 번 솔질하면 받아요.' },

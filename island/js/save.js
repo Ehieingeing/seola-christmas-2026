@@ -32,7 +32,7 @@ export function clean(raw) {
   s.rod = num(raw.rod, 0, 2); s.shoes = num(raw.shoes, 0, 1);
   if (typeof raw.key === 'string' && /^[0-9a-f]{40}$/.test(raw.key)) s.key = raw.key;
   if (typeof raw.name === 'string') s.name = [...raw.name].slice(0, 8).join('');
-  const own = (id) => typeof id === 'string' && Object.hasOwn(ITEMS, id) && inStash(id);
+  const own = (id) => typeof id === 'string' && Object.hasOwn(ITEMS, id) && inStash(id) && !ITEMS[id].cased;
   Object.entries(obj(raw.stash)).forEach(([id, n]) => { if (own(id) && num(n, 0)) s.stash[id] = num(n, 0, 999); });
   ['head', 'hand'].forEach((k) => { const id = obj(raw.wear)[k]; if (own(id) && ITEMS[id].slot === k) s.wear[k] = id; });
   Object.entries(obj(raw.visit)).slice(-30).forEach(([k, v]) => { if (typeof v === 'string') s.visit[k] = v.slice(0, 10); });
@@ -98,6 +98,7 @@ export const slots = () => BAG.size[save.cap];
 export const roomForAll = (id, n) => inStash(id) || save.bag.reduce((s, b) => s + (b.id === id ? Math.max(0, BAG.stack - b.n) : 0), 0) + (slots() - save.bag.length) * BAG.stack >= n;
 export const roomFor = (id) => inStash(id) || save.bag.some((b) => b.id === id && b.n < BAG.stack) || save.bag.length < slots();
 export function addItem(id) {
+  if (ITEMS[id].cased) return true;      /* 트로피는 진열장에 있어요 (champs.js) */
   if (inStash(id)) { save.stash[id] = (save.stash[id] || 0) + 1; touch(); return true; }
   const slot = save.bag.find((b) => b.id === id && b.n < BAG.stack);
   if (slot) slot.n++;
@@ -115,6 +116,7 @@ export function takeItems(index, n) {
 export const countOf = (id) => (inStash(id) ? save.stash[id] || 0 : save.bag.reduce((t, b) => t + (b.id === id ? b.n : 0), 0));
 /* 종류로 빼기: 모자라면 하나도 빼지 않아요 */
 export function spend(id, n = 1) {
+  if (ITEMS[id].cased) return true;
   if (countOf(id) < n) return false;
   if (inStash(id)) { save.stash[id] -= n; if (!save.stash[id]) delete save.stash[id]; touch(); return true; }
   for (let i = save.bag.length - 1; i >= 0 && n > 0; i--) if (save.bag[i].id === id) n -= takeItems(i, n);

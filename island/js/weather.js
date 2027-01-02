@@ -10,6 +10,8 @@ export const clockNow = () => base + Date.now() - start;
 
 /* 한국 날짜 (ago일 전, 음수면 뒤) 와 그날의 요일 (0 일요일 ~ 6 토요일) */
 export const kday = (ago = 0) => new Date(clockNow() + KST - ago * 864e5).toISOString().slice(0, 10);
+/* 월요일에 바뀌는 주 번호 (눈썰매 코스, 신문) */
+export const weekNo = (d = Math.floor(Date.parse(kday()) / 864e5)) => Math.floor((d + 3) / 7);
 export const dowOf = (day) => new Date(`${day}T00:00:00Z`).getUTCDay();
 
 export const PARTS = ['새벽', '오전', '오후', '저녁'];
